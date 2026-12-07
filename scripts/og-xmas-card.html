@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <link
+      rel="stylesheet"
+      href="../node_modules/pretendard/dist/web/variable/pretendardvariable.css"
+    />
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        width: 1200px;
+        height: 600px;
+        overflow: hidden;
+      }
+      body {
+        font-family: "Pretendard Variable", sans-serif;
+        position: relative;
+        background: linear-gradient(180deg, #06351f 0%, #0c5234 46%, #1e7a4b 100%);
+      }
+      .layer {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      .garland {
+        position: absolute;
+        top: 0;
+        left: 0;
+      }
+      .drift {
+        position: absolute;
+        left: 0;
+        bottom: 0;
+        width: 100%;
+        height: 120px;
+      }
+      .flake {
+        position: absolute;
+        color: #fff;
+      }
+      .flake path {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.9;
+        stroke-linecap: round;
+      }
+      .bulb {
+        filter: drop-shadow(0 0 7px rgba(255, 201, 77, 0.95));
+      }
+
+      .copy {
+        position: absolute;
+        left: 88px;
+        top: 168px;
+        width: 620px;
+        z-index: 2;
+      }
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        font-size: 24px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: rgba(255, 255, 255, 0.82);
+        margin-bottom: 22px;
+      }
+      .eyebrow::before {
+        content: "";
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        background: #e0243c;
+        box-shadow: 0 0 0 5px rgba(224, 36, 60, 0.26);
+      }
+      h1 {
+        font-size: 68px;
+        font-weight: 800;
+        line-height: 1.22;
+        letter-spacing: -0.045em;
+        color: #fff;
+        word-break: keep-all;
+      }
+      .sub {
+        margin-top: 20px;
+        font-size: 34px;
+        font-weight: 600;
+        letter-spacing: -0.035em;
+        color: rgba(255, 255, 255, 0.8);
+      }
+      .cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 20px;
+        margin-top: 40px;
+        padding: 20px 26px 20px 38px;
+        border-radius: 999px;
+        background: #fff6e3;
+        box-shadow: 0 16px 36px rgba(3, 20, 12, 0.4);
+      }
+      .cta b {
+        font-size: 33px;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        color: #06351f;
+      }
+      .cta i {
+        display: grid;
+        place-items: center;
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        background: #0131ff;
+        font-style: normal;
+        color: #fff;
+        font-size: 27px;
+        line-height: 1;
+      }
+
+      .hero {
+        position: absolute;
+        right: 56px;
+        top: 150px;
+        width: 430px;
+        z-index: 2;
+      }
+      .hero::before {
+        content: "";
+        position: absolute;
+        inset: -8% -6% 2%;
+        background: radial-gradient(
+          circle at 50% 54%,
+          rgba(226, 245, 234, 0.3) 0%,
+          rgba(226, 245, 234, 0.13) 46%,
+          rgba(226, 245, 234, 0) 70%
+        );
+      }
+      .hero img {
+        position: relative;
+        display: block;
+        width: 100%;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="layer" id="layer"></div>
+    <div class="copy">
+      <div class="eyebrow">크리스마스</div>
+      <h1>나를 이렇게 정확하게<br />설명한다고?</h1>
+      <p class="sub">친구와의 케미까지 한 번에</p>
+      <div class="cta"><b>무료로 3분 만에 보러가기</b><i>→</i></div>
+    </div>
+    <div class="hero">
+      <img src="../src/assets/img/splash-blocks-xmas.webp" alt="" />
+    </div>
+    <script>
+      const W = 1200,
+        SWAGS = 5,
+        SAG = 30,
+        TOP = 8,
+        SAMPLES = 240,
+        H = 92;
+      const NEEDLE = ["#1e7a4b", "#2c9460", "#3fae74", "#57c78c"];
+      const seeded = (s) => () => (s = (s * 1664525 + 1013904223) % 4294967296) / 4294967296;
+      const FLAKE =
+        '<path d="M12 1.5V22.5M3.1 6.75 20.9 17.25M3.1 17.25 20.9 6.75"/><path d="M12 4.8 9.2 3M12 4.8 14.8 3M12 19.2 9.2 21M12 19.2 14.8 21"/><path d="M5.9 8.4 5.6 5.1M5.9 8.4 2.9 9.7M18.1 15.6 18.4 18.9M18.1 15.6 21.1 14.3"/><path d="M5.9 15.6 2.9 14.3M5.9 15.6 5.6 18.9M18.1 8.4 21.1 9.7M18.1 8.4 18.4 5.1"/>';
+
+      const r = seeded(1225),
+        period = W / SWAGS,
+        parts = [];
+      const stem = Array.from({ length: SAMPLES + 1 }, (_, i) => {
+        const x = (W * i) / SAMPLES;
+        return { x, y: TOP + SAG * Math.sin(Math.PI * ((x % period) / period)) };
+      });
+      stem.forEach(({ x, y }) => {
+        for (let k = 0; k < 2; k++) {
+          const a = r() * Math.PI * 2,
+            len = 8 + r() * 11;
+          parts.push(
+            `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x + len * Math.cos(a)).toFixed(1)}" y2="${(y + len * Math.sin(a)).toFixed(1)}" stroke="${NEEDLE[Math.floor(r() * 4)]}" stroke-width="${(1.3 + r() * 1.1).toFixed(1)}" stroke-linecap="round"/>`,
+          );
+        }
+      });
+      stem.forEach(({ x, y }, i) => {
+        if (i % 14) return;
+        if ((i / 14) % 3 === 2) {
+          parts.push(
+            `<circle cx="${x.toFixed(1)}" cy="${(y + 6).toFixed(1)}" r="4.4" fill="#e0243c"/><circle cx="${(x + 9).toFixed(1)}" cy="${(y + 2).toFixed(1)}" r="3.6" fill="#a7152a"/>`,
+          );
+        } else {
+          parts.push(
+            `<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" y2="${(y + 9).toFixed(1)}" stroke="#eafff4" stroke-opacity=".4" stroke-width="1.3"/><circle class="bulb" cx="${x.toFixed(1)}" cy="${(y + 14).toFixed(1)}" r="5.4" fill="#ffc94d"/>`,
+          );
+        }
+      });
+      const bowAt = (x) =>
+        `<g transform="translate(${x - 34} 1) scale(0.68)"><path d="M46 32C46 32 28 7 15 13 2 19 8 41 27 41 36 41 46 32 46 32Z" fill="#e0243c"/><path d="M54 32C54 32 72 7 85 13 98 19 92 41 73 41 64 41 54 32 54 32Z" fill="#e0243c"/><path d="M44 38 29 72 45 63Z" fill="#a7152a"/><path d="M56 38 71 72 55 63Z" fill="#a7152a"/><ellipse cx="50" cy="34" rx="10" ry="9" fill="#a7152a"/></g>`;
+      [period, period * 3].forEach((x) => parts.push(bowAt(x)));
+
+      const flakes = [];
+      for (let i = 0; i < 26; i++) {
+        const leftSide = i % 2 === 0;
+        // 글줄은 왼쪽 88px 에서 시작한다. 왼쪽 띠는 거기 닿지 않도록 좁히고 크기도 줄인다.
+        const size = leftSide ? 12 + Math.round(r() * 11) : 14 + Math.round(r() * 20);
+        const left = leftSide ? r() * 3 : 60 + r() * 34;
+        const top = 8 + r() * 62;
+        flakes.push(
+          `<svg class="flake" viewBox="0 0 24 24" style="left:${left.toFixed(1)}%;top:${top.toFixed(1)}%;width:${size}px;height:${size}px;opacity:${(0.5 + r() * 0.45).toFixed(2)}">${FLAKE}</svg>`,
+        );
+      }
+
+      document.getElementById("layer").innerHTML =
+        `<svg class="garland" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" fill="none">${parts.join("")}</svg>` +
+        flakes.join("") +
+        `<svg class="drift" viewBox="0 0 1200 120" preserveAspectRatio="none"><path d="M0 58C170 22 330 70 540 48 760 24 980 62 1200 36V120H0Z" fill="#d7e6dc"/><path d="M0 76C150 44 340 92 548 70 790 44 1000 80 1200 54V120H0Z" fill="#fff"/></svg>`;
+    </script>
+  </body>
+</html>

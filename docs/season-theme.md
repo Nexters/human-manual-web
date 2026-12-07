@@ -57,6 +57,37 @@ QA 는 날짜를 바꾸지 말고 `?season=xmas` 와 `?season=off` 를 375px 폭
 `src/assets/img/splash-blocks-xmas.webp` 를 지우고 `HomeScreen` 의 네 줄과
 `splashAssets.ts` 의 삼항 분기를 되돌리면 된다.
 
+## 카톡 공유 카드 (OG 이미지)
+
+랜딩을 공유했을 때 뜨는 카드도 시즌을 탄다. `public/og-main-xmas.jpg` (2400×1200).
+
+봇은 JS 를 실행하지 않아 `index.html` 의 정적 `<meta og:*>` 만 읽는다. 그래서 시즌 판정은
+랜딩과 같은 `season.ts` 가 아니라 **`middleware.ts`** 가 한다 — 봇 요청일 때만 가로채
+`og:image` 와 `twitter:image` 를 시즌 카드로 바꾸고, 문구는 `index.html` 의 정적 값을
+그대로 둔다.
+
+- 기간은 `middleware.ts` 안에 `XMAS_FROM` / `XMAS_TO` 로 **따로 박혀 있다.** `season.ts` 는
+  Vite 전용 `import.meta.env` 를 써서 엣지 런타임에서 깨지기 때문이다. **기간을 바꿀 때는
+  두 곳을 같이 고쳐야 한다.**
+- 엣지는 UTC 로 돌지만 사용자는 한국에 있어서 **KST 기준**으로 판정한다. 12/31 23시 KST 는
+  시즌 안, 1/1 00시 KST 는 시즌 밖이다.
+- 결과·케미·친구초대 링크의 카드는 건드리지 않는다. 그쪽은 원래 미들웨어가 채우던 대로다.
+
+### 카드를 고칠 때
+
+디자인은 `scripts/og-xmas-card.html` 에 있고 아래로 다시 찍는다.
+
+```bash
+node scripts/render-og-card.mjs scripts/og-xmas-card.html public/og-main-xmas.jpg
+```
+
+**반드시 새 파일명으로 저장할 것.** 카카오톡은 HTML 과 이미지를 따로 캐싱해서, 같은
+파일명으로 이미지만 갈아끼우면 캐시를 지워도 옛날 이미지가 계속 나간다. 파일명을 올렸으면
+`middleware.ts` 의 경로도 같이 고쳐야 한다.
+
+이미 공유된 링크의 카드는 카카오가 캐싱해둔 것이라 바로 바뀌지 않는다. 시즌 카드는 새로
+공유되는 링크부터 적용된다.
+
 ## 디자인 메모
 
 인스타그램 광고 소재(`pakit` 저장소 `marketing/instagram/xmas.py`)와 같은 언어로 간다 —

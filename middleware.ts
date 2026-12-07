@@ -40,8 +40,22 @@ function esc(value: string): string {
 
 interface OgMeta {
   image: string;
-  title: string;
-  description: string;
+  // 이미지만 바꾸고 문구는 index.html 의 정적 값을 그대로 쓰고 싶을 때는 비운다.
+  title?: string;
+  description?: string;
+}
+
+// 랜딩 공유 카드는 시즌을 탄다. 기간 판정을 `src/lib/season.ts` 에서 가져오지 않는 이유는
+// 그 모듈이 Vite 전용 `import.meta.env` 를 써서 엣지 런타임에서 깨지기 때문이다.
+// 기간을 바꿀 때는 두 곳을 같이 고쳐야 한다.
+const XMAS_FROM = "2026-12-01";
+const XMAS_TO = "2026-12-31";
+
+// 엣지는 UTC 로 돌지만 사용자는 한국에 있다. KST 기준 날짜로 판정해야 12/31 밤에
+// 카드가 먼저 내려가거나 1/1 아침까지 남아있지 않는다.
+function isXmasSeason(now: Date): boolean {
+  const kst = new Date(now.getTime() + 9 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  return XMAS_FROM <= kst && kst <= XMAS_TO;
 }
 
 // 카톡 카드 문구는 "호기심 유발" 방향. 명사(noun)에 조사를 직접 붙이면 받침에 따라
@@ -103,6 +117,12 @@ async function resolveOgMeta(url: URL, origin: string): Promise<OgMeta | null> {
     };
   }
 
+  // 위 어디에도 걸리지 않은 기본 랜딩. 시즌 동안에는 공유 카드만 크리스마스로 바꾸고
+  // 문구는 index.html 의 정적 값을 그대로 둔다.
+  if (url.pathname === "/" && isXmasSeason(new Date())) {
+    return { image: `${origin}/og-main-xmas.jpg` };
+  }
+
   return null;
 }
 
@@ -128,22 +148,10 @@ export default async function middleware(req: Request) {
   const metaTag = (attr: string, value: string) =>
     new RegExp(`<meta\\s+[^>]*?${attr}="${value}"[^>]*?/?>`, "i");
 
-  const patched = html
-    .replace(
-      metaTag("property", "og:title"),
-      `<meta property="og:title" content="${esc(og.title)}" />`,
-    )
-    .replace(
-      metaTag("property", "og:description"),
-      `<meta property="og:description" content="${esc(og.description)}" />`,
-    )
+  let patched = html
     .replace(metaTag("property", "og:image"), `<meta property="og:image" content="${og.image}" />`)
     .replace(metaTag("property", "og:image:width"), "")
     .replace(metaTag("property", "og:image:height"), "")
-    .replace(
-      metaTag("name", "twitter:description"),
-      `<meta name="twitter:description" content="${esc(og.description)}" />`,
-    )
     .replace(
       metaTag("name", "twitter:image"),
       `<meta name="twitter:image" content="${og.image}" />`,
@@ -152,6 +160,29 @@ export default async function middleware(req: Request) {
       '<meta property="og:site_name"',
       `<meta property="og:url" content="${esc(req.url)}" />\n    <meta property="og:site_name"`,
     );
+
+  if (og.title) {
+    patched = patched
+      .replace(
+        metaTag("property", "og:title"),
+        `<meta property="og:title" content="${esc(og.title)}" />`,
+      )
+      .replace(
+        metaTag("name", "twitter:title"),
+        `<meta name="twitter:title" content="${esc(og.title)}" />`,
+      );
+  }
+  if (og.description) {
+    patched = patched
+      .replace(
+        metaTag("property", "og:description"),
+        `<meta property="og:description" content="${esc(og.description)}" />`,
+      )
+      .replace(
+        metaTag("name", "twitter:description"),
+        `<meta name="twitter:description" content="${esc(og.description)}" />`,
+      );
+  }
 
   return new Response(patched, {
     headers: {
