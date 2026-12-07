@@ -8,7 +8,7 @@ import { useAssessmentResult } from "@/hooks/useAssessment";
 import { useMyResultStore } from "@/stores/myResultStore";
 import { startKakaoLogin } from "@/lib/auth";
 import blocks from "@/assets/img/splash-blocks.png";
-import christmasBlocks from "@/assets/img/splash-blocks-xmas.png";
+import christmasBlocks from "@/assets/img/splash-blocks-xmas.webp";
 import logo from "@/assets/img/logo.png";
 import Button from "@/components/shared/Button";
 import ShareNodesIcon from "@/components/shared/icons/ShareNodesIcon";

@@ -1,6 +1,6 @@
 import logo from "@/assets/img/logo.png";
 import splashBlocks from "@/assets/img/splash-blocks.png";
-import splashBlocksXmas from "@/assets/img/splash-blocks-xmas.png";
+import splashBlocksXmas from "@/assets/img/splash-blocks-xmas.webp";
 import { activeSeason } from "@/lib/season";
 
 // 랜딩이 실제로 그릴 히어로 이미지를 기다려야 한다. 시즌이 켜지면 캐릭터가 시즌 에셋으로

@@ -27,13 +27,13 @@ QA 는 날짜를 바꾸지 말고 `?season=xmas` 와 `?season=off` 를 375px 폭
 
 ## 구성
 
-| 파일                                    | 역할                                            |
-| --------------------------------------- | ----------------------------------------------- |
-| `src/lib/season.ts`                     | 지금 켜야 할 시즌 하나를 고른다                 |
-| `src/components/season/SeasonDecor.tsx` | 시즌 → 장식 컴포넌트 분기. 시즌이 없으면 `null` |
-| `src/components/season/XmasDecor.tsx`   | 가랜드·내리는 눈. `season-xmas.css` 를 import   |
-| `src/styles/season-xmas.css`            | `[data-season="xmas"]` 오버라이드 전부          |
-| `src/assets/img/splash-blocks-xmas.png` | 시즌 히어로 캐릭터(산타 모자 토끼)              |
+| 파일                                     | 역할                                            |
+| ---------------------------------------- | ----------------------------------------------- |
+| `src/lib/season.ts`                      | 지금 켜야 할 시즌 하나를 고른다                 |
+| `src/components/season/SeasonDecor.tsx`  | 시즌 → 장식 컴포넌트 분기. 시즌이 없으면 `null` |
+| `src/components/season/XmasDecor.tsx`    | 가랜드·내리는 눈. `season-xmas.css` 를 import   |
+| `src/styles/season-xmas.css`             | `[data-season="xmas"]` 오버라이드 전부          |
+| `src/assets/img/splash-blocks-xmas.webp` | 시즌 히어로 캐릭터(산타 모자 토끼)              |
 
 `HomeScreen` 은 루트에 `data-season` 을 걸고 `<SeasonDecor />` 를 렌더링하고 캐릭터를 삼항
 분기하는 네 줄만, `src/constants/splashAssets.ts` 는 프리로드 대상 한 줄만 시즌을 참조한다.
@@ -54,7 +54,7 @@ QA 는 날짜를 바꾸지 말고 `?season=xmas` 와 `?season=off` 를 375px 폭
 `SCHEDULE` 항목을 지운다.
 
 전부 지우려면 `season.ts`, `src/components/season/`, `src/styles/season-*.css`,
-`src/assets/img/splash-blocks-xmas.png` 를 지우고 `HomeScreen` 의 네 줄과
+`src/assets/img/splash-blocks-xmas.webp` 를 지우고 `HomeScreen` 의 네 줄과
 `splashAssets.ts` 의 삼항 분기를 되돌리면 된다.
 
 ## 디자인 메모
@@ -76,8 +76,8 @@ QA 는 날짜를 바꾸지 말고 `?season=xmas` 와 `?season=off` 를 375px 폭
 이어진다.
 
 **눈 표면은 캐릭터의 밑동에 맞춘다.** 장식 레이어가 본문보다 뒤에 있어서, 눈더미 마루를
-캐릭터 하단까지 올리면 캐릭터가 눈 위에 올라탄 것처럼 보인다. 지금 값은 `splash-blocks-xmas.png`
-의 실제 불투명 영역(렌더링 기준 캐릭터 박스 상단 +16px ~ 하단 -19px)을 재서 맞춘 것이다.
+캐릭터 하단까지 올리면 캐릭터가 눈 위에 올라탄 것처럼 보인다. 지금 값은 `splash-blocks-xmas.webp`
+의 실제 불투명 영역(이미지 높이의 6.7%~91.7% 구간)을 재서 맞춘 것이다.
 캐릭터 에셋이나 히어로 위쪽 구성을 바꾸면 이 값도 다시 재야 한다.
 
 반대로 **버튼은 반드시 눈밭 쪽**이어야 한다. 브랜드 블루 CTA 가 어두운 초록 위에서는 대비를
@@ -145,7 +145,7 @@ CTA 사이(약 24px)에 끼워, 카드가 눈 위에 놓인 모양으로 만든�
 
 ### 캐릭터 에셋
 
-시즌 캐릭터(`splash-blocks-xmas.png`)는 배경이 **투명**이다. 반면 기본
+시즌 캐릭터(`splash-blocks-xmas.webp`)는 배경이 **투명**이다. 반면 기본
 캐릭터(`splash-blocks.png`)는 알파 채널은 있지만 배경이 **흰색으로 채워져 있어서**(모서리
 픽셀 `rgba(255,255,255,255)`) 흰색이 아닌 배경 위에 올리면 사각형이 드러난다. 시즌이 꺼지면
 장식 레이어 자체가 렌더링되지 않으므로 문제되지 않지만, 다른 시즌을 만들 때는 이 차이를
