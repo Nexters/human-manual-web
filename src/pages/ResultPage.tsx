@@ -5,11 +5,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import SaveResultPrompt from "@/components/auth/SaveResultPrompt";
 import Hero from "@/components/result/hero";
 import UnboxingKit from "@/components/result/unboxingKit";
+import ProductSpec from "@/components/result/productSpec";
 import KeyFeatures from "@/components/result/keyFeatures";
 import WhatItCanDo from "@/components/result/whatItCanDo";
 import Warning from "@/components/result/warning";
 import Charging from "@/components/result/charging";
-import Compatible from "@/components/result/compatible";
 import RelationShelf from "@/components/result/relationShelf";
 import ShareResult from "@/components/result/shareResult";
 import FriendChemiTestModal from "@/components/result/FriendChemiTestModal";
@@ -90,16 +90,7 @@ export default function ResultPage() {
     );
   }
 
-  const {
-    overview,
-    unboxing_kit,
-    features,
-    character_story,
-    can_do,
-    warnings,
-    charging,
-    compatible_friends,
-  } = data;
+  const { overview, unboxing_kit, features, character_story, can_do, warnings, charging } = data;
   // 닉네임은 이 결과지의 주인 것을 쓴다. 내 스토어 값을 쓰면 남의 결과지를 열었을 때
   // 남의 캐릭터에 내 이름이 붙는다.
   const resultNickname = data.participant.nickname;
@@ -267,7 +258,6 @@ export default function ResultPage() {
       <Hero
         title={heroTitle}
         subtitle={overview.adjective}
-        badge={overview.rarity}
         toy={{ imageUrl: overview.image_url, name: overview.noun }}
         packaging={{
           imageUrl: unboxing_kit.packaging.image_url,
@@ -301,18 +291,17 @@ export default function ResultPage() {
       {/* ------- 충전 방법 UI ------ */}
       <Charging charging={charging} />
 
-      {/* ------- 친구 궁합 UI------ */}
-      <Compatible compatibleFriends={compatible_friends} />
-
-      {/* ------- 관계 진열장(케미 랭킹) UI ------ */}
-      {/* 조회에 성공한 빈 진열장도 보여주되 조회 실패를 빈 기록으로 표시하지 않는다. */}
-      {rankingData && (
-        <RelationShelf
-          nickname={resultNickname}
-          friends={rankingData.rankings}
-          onSelectFriend={(friendResultCode) => navigateToCompatibility(id ?? "", friendResultCode)}
-        />
-      )}
+      {/* ------- 제품 사양(한 장 요약) UI ------
+          본문을 다 읽은 뒤에 한 장으로 가져가는 자리다. 심쿵버튼·AS 방법·주의사항이
+          앞 섹션들의 문장을 요약한 것이라 그보다 앞에 두면 결론부터 보여주게 된다. */}
+      <ProductSpec
+        nickname={resultNickname}
+        overview={overview}
+        unboxingKit={unboxing_kit}
+        canDo={can_do}
+        warnings={warnings}
+        resultCode={id ?? ""}
+      />
 
       {/* ------- 결과지 공유 UI ------ */}
       <ShareResult
@@ -332,6 +321,18 @@ export default function ResultPage() {
         onSendChemiTest={openChemiTestModal}
         onViewChemi={() => void handleViewChemi()}
       />
+
+      {/* ------- 관계 진열장(케미 랭킹) UI ------
+          케미를 봐야 선반이 차므로 케미 보기 뒤에 둔다. 앞에 두면 처음 온 사람에게 빈 선반을
+          먼저 보여주게 되고, 정작 선반을 채울 버튼은 그 아래로 밀린다. */}
+      {/* 조회에 성공한 빈 진열장도 보여주되 조회 실패를 빈 기록으로 표시하지 않는다. */}
+      {rankingData && (
+        <RelationShelf
+          nickname={resultNickname}
+          friends={rankingData.rankings}
+          onSelectFriend={(friendResultCode) => navigateToCompatibility(id ?? "", friendResultCode)}
+        />
+      )}
 
       {/* ------- 쿠팡 파트너스 광고 ------ */}
       <CoupangPartnersAd />

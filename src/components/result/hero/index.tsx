@@ -16,7 +16,6 @@ interface KitItem {
 interface HeroProps {
   title?: string;
   subtitle?: string;
-  badge?: string;
   toy: KitItem;
   packaging: KitItem;
   openingTool: KitItem;
@@ -30,7 +29,6 @@ const TOP_BAR_HEIGHT = 124;
 export default function Hero({
   title = "팽이 지은",
   subtitle = "새벽 2시에도 카톡 폭격하는",
-  badge = "상위 4%",
   toy,
   packaging,
   openingTool,
@@ -82,18 +80,20 @@ export default function Hero({
 
       {/* ----- 상단 배지 & 타이틀 섹션 ----- */}
       <div className="relative z-10 flex flex-col items-center gap-4 px-5 pt-[100px]">
-        <div className="rounded-full bg-sub-3 px-4 py-2">
-          <Typography variant="h3" className="text-gray-08">
-            {badge}
-          </Typography>
-        </div>
-
         <div className="flex flex-col items-center gap-1 text-center">
+          {/* 형용사가 이 결과의 개성이라 가장 잘 보여야 한다. 다만 "…했다고 하는"은
+              뒤의 결과명이 붙어야 말이 되는 수식어구라, 배지로 감싸면 문장이 중간에서
+              끊긴다. 형광펜은 글자 위에 얹히기만 해서 흐름을 그대로 두고 강조한다. 인라인
+              요소의 padding-bottom은 줄 높이를 바꾸지 않으므로, 글자는 그대로 둔 채 자국만
+              3px 내려 글자를 덜 덮는다. 줄바꿈될 때도 각 줄에 칠해지도록
+              box-decoration-break를 쓴다. */}
           <Typography
             variant="sb2"
-            className="text-[22px] leading-[1.35] font-semibold text-white break-keep"
+            className="text-[25px] leading-[1.4] font-bold text-white break-keep"
           >
-            {subtitle}
+            <span className="rounded-sm px-1.5 pb-[3px] shadow-[inset_0_-11px_0_#ff85d1] [box-decoration-break:clone] [-webkit-box-decoration-break:clone]">
+              {subtitle}
+            </span>
           </Typography>
           <p
             className="text-[30px] leading-[1.2] font-normal tracking-[-0.04em] text-white break-keep"
@@ -119,22 +119,13 @@ export default function Hero({
           className="absolute inset-0 -z-10 bg-gradient-to-b from-transparent via-gray-00/90 via-40% to-gray-00"
           aria-hidden
         />
-        <Typography
-          variant="sb3"
-          className="mb-2 px-5 text-center font-bold text-gray-09 break-keep"
-        >
-          같은 장난감이 나와도,{" "}
-          <span className="underline decoration-point decoration-[4px] underline-offset-4">
-            설명서는 다 달라요.
-          </span>
-        </Typography>
         <button
           type="button"
           onClick={handleScrollToContent}
           className="flex flex-col items-center gap-1"
         >
           <Typography variant="sb3" className="text-gray-09">
-            나만의 사용 설명서 보러가기
+            장난감 설명서 보러가기
           </Typography>
           <span className="flex flex-col items-center gap-0 -space-y-1">
             <ChevronLeftIcon className="rotate-180 w-3 h-3 text-gray-08" />

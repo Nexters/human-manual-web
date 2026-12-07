@@ -79,7 +79,7 @@ export default function TraitSlider({
           <ul className="flex flex-col gap-3">
             <li className="flex items-start before:mr-2 before:text-gray-08 before:content-['•']">
               <Typography variant="me3" className="text-gray-08 min-w-16 shrink-0">
-                {leftLabel}형
+                {leftLabel}
               </Typography>
               <Typography variant="me3" className="text-gray-05 break-keep">
                 {leftDescription}
@@ -87,7 +87,7 @@ export default function TraitSlider({
             </li>
             <li className="flex items-start before:mr-2 before:text-gray-08 before:content-['•']">
               <Typography variant="me3" className="text-gray-08 min-w-16 shrink-0">
-                {rightLabel}형
+                {rightLabel}
               </Typography>
               <Typography variant="me3" className="text-gray-05 break-keep">
                 {rightDescription}

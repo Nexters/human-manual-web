@@ -1,6 +1,7 @@
 import SectionTitle from "@/components/result/SectionTitle";
 import TraitSlider from "./TraitSlider";
 import TraitTypeCard from "./TraitTypeCard";
+import { TRAIT_AXES } from "@/constants/traitAxes";
 import type { UnboxingKitOutput } from "@/types/assessment";
 
 interface UnboxingKitProps {
@@ -48,36 +49,18 @@ export default function UnboxingKit({ unboxingKit }: UnboxingKitProps) {
         <SectionTitle title="성향 분석" subtitle="나는 이런 사람이에요" />
 
         {/* ----- 성향 슬라이더 -----
-            axis_scores 값은 항상 rightLabel(100점 방향)의 강도를 뜻한다. */}
+            라벨은 제품 사양 카드와 같아야 해서 TRAIT_AXES 한 곳에서 읽는다. */}
         <div className="flex flex-col gap-6">
-          <TraitSlider
-            leftLabel="거리조절"
-            rightLabel="밀착"
-            value={axis_scores.attachment}
-            leftDescription="각자의 시간은 꼭 필요해요"
-            rightDescription="함께 있는 시간이 힘이 돼요"
-          />
-          <TraitSlider
-            leftLabel="탐색"
-            rightLabel="직진"
-            value={axis_scores.expression}
-            leftDescription="돌려서 말하는 게 편해요"
-            rightDescription="속마음을 숨김없이 말해요"
-          />
-          <TraitSlider
-            leftLabel="탐험"
-            rightLabel="루틴"
-            value={axis_scores.routine}
-            leftDescription="새로운 도전이 제일 재밌어요"
-            rightDescription="익숙한 게 편하고 안심돼요"
-          />
-          <TraitSlider
-            leftLabel="테토"
-            rightLabel="에겐"
-            value={axis_scores.egen}
-            leftDescription="표현은 서툴러도 마음은 진심이에요"
-            rightDescription="감정도 섬세하게 표현하는 편이에요"
-          />
+          {TRAIT_AXES.map((axis) => (
+            <TraitSlider
+              key={axis.key}
+              leftLabel={axis.leftLabel}
+              rightLabel={axis.rightLabel}
+              value={axis_scores[axis.key]}
+              leftDescription={axis.leftDescription}
+              rightDescription={axis.rightDescription}
+            />
+          ))}
         </div>
       </div>
     </>

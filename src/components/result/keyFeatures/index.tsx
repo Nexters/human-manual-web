@@ -1,5 +1,6 @@
 import Typography from "@/components/shared/Typography";
 import SectionTitle from "@/components/result/SectionTitle";
+import { TAG_COLORS } from "@/constants/tagColors";
 import type { FeatureOutput } from "@/types/assessment";
 
 interface KeyFeaturesProps {
@@ -8,21 +9,10 @@ interface KeyFeaturesProps {
   storyDescription: string;
 }
 
-// TODO: 백엔드에서 태그별 배경색/글자색 필드를 내려주면 feature.tag_bg_color, feature.tag_text_color로 교체
-const TAG_COLORS = [
-  { bg: "#FFE0E0", text: "#B21200" },
-  { bg: "#E6E0FF", text: "#5F00B2" },
-  { bg: "#E0F3FF", text: "#0068B2" },
-  { bg: "#FFEFE0", text: "#B26B00" },
-] as const;
 const DEFAULT_TAG = "열정";
 
 // ------- KeyFeatures UI ------
-export default function KeyFeatures({
-  features,
-  storyTitle,
-  storyDescription,
-}: KeyFeaturesProps) {
+export default function KeyFeatures({ features, storyTitle, storyDescription }: KeyFeaturesProps) {
   return (
     <div className="flex flex-col gap-6 px-5 py-8">
       {/* ----- 상단 타이틀 섹션 ----- */}

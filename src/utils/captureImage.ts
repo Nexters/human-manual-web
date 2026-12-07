@@ -3,6 +3,8 @@ import { toBlob } from "html-to-image";
 /** 캡처 대상 DOM을 벗어나지 않도록, 실제 렌더 너비만큼만 잘라낸다. */
 async function captureElement(element: HTMLElement) {
   return toBlob(element, {
+    // 저장 버튼이나 안내 아이콘처럼 화면에서만 쓰는 요소는 그림에서 뺀다.
+    filter: (node) => !(node instanceof HTMLElement) || node.dataset.captureHide === undefined,
     // 원격 캐릭터 이미지가 캐시된 채로 CORS 없이 그려지는 걸 막는다.
     cacheBust: true,
     pixelRatio: Math.min(window.devicePixelRatio || 1, 2),

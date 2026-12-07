@@ -89,7 +89,6 @@ export default function DevKitPage() {
           <Hero
             title={`${item.noun} 지은`}
             subtitle="옷 예쁘게 입고 플러팅 했다고 하는"
-            badge="희귀도 3.2%"
             toy={{ imageUrl: asset("characters", item.id), name: item.noun }}
             packaging={{ imageUrl: asset("packaging_boxes", box.id), name: box.name }}
             openingTool={{ imageUrl: asset("opening_tools", tool.id), name: tool.name }}
