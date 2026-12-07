@@ -128,7 +128,7 @@
 /* 모션을 줄인 환경에서는 떨어뜨리지 않고 흩뿌려진 상태로 둔다. */
 @media (prefers-reduced-motion: reduce) {
   .pakit-xmas-flake {
-    top: calc(var(--flake-rest-top) * 0.4);
+    top: calc(var(--flake-rest-top) * var(--xmas-field));
     animation: none;
   }
   .pakit-xmas-flake-art {

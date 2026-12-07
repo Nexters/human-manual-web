@@ -141,8 +141,8 @@ function buildSnow(): JSX.Element[] {
       animationDuration: `${fall.toFixed(1)}s`,
       // 세로로도 고르게 퍼지도록 떨어지는 주기를 index 로 나눠 어긋나게 출발시킨다.
       animationDelay: `${(-(index / count) * fall).toFixed(1)}s`,
-      // 모션을 줄인 환경에서는 떨어뜨리지 않고 이 높이에 그대로 둔다.
-      "--flake-rest-top": `${(4 + (index / count) * 70).toFixed(2)}%`,
+      // 모션을 줄인 환경에서 멈춰 설 높이. 하늘 높이에 대한 비율이라 단위가 없다.
+      "--flake-rest-top": (0.05 + (index / count) * 0.8).toFixed(3),
     } as CSSProperties;
     return (
       <span key={index} className="pakit-xmas-flake" style={style}>
