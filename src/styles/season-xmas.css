@@ -1,0 +1,209 @@
+/* 크리스마스 시즌 테마.
+   `data-season="xmas"` 가 붙어 있는 동안에만 적용된다. 시즌이 꺼지면 선택자가 아예
+   매치되지 않으므로 `home.css` 의 기존 선언이 그대로 남는다. 여기서는 home.css 를
+   고치지 않고 덮어쓰기만 한다.
+
+   팔레트는 인스타그램 광고 소재와 같다(금색·베리 레드·크림·솔잎 초록).
+
+   다만 랜딩은 광고가 아니라 제품 화면이라 두 가지를 지킨다.
+   1) 배경을 초록으로 덮지 않는다. 로고 워드마크가 검정이고 본문이 회색이라 어두운
+      바탕에서는 읽히지 않는다.
+   2) 브랜드 블루 CTA 와 카카오 노랑은 건드리지 않는다. 화면에서 제일 강한 색은 계속
+      "테스트 시작하기" 여야 하고, 파란 CTA 가 따뜻한 시즌 색들 사이에서 차가운 앵커
+      역할도 한다. 장식을 CTA 와 같은 색으로 만들면 둘이 경쟁하면서 위계가 무너진다.
+
+   크리스마스 신호는 대부분 산타 모자를 쓴 캐릭터 에셋이 맡는다. 여기 장식은 거들기만
+   하므로 얇게 유지한다. */
+
+[data-season="xmas"] {
+  --xmas-gold: #ffc94d;
+  --xmas-berry: #e0243c;
+  --xmas-berry-dark: #a7152a;
+  --xmas-cream: #fff6e3;
+  --xmas-sky-top: #06351f;
+  --xmas-sky-mid: #0c5234;
+  /* 아래로 갈수록 밝힌다. 캐릭터가 검정 토끼라 짙은 초록 위에서는 실루엣이 된다. */
+  --xmas-sky-bottom: #1e7a4b;
+
+  /* 딥그린 하늘의 높이. 눈밭이 캐릭터(또는 결과 카드) 바로 위에서 시작하도록 맞춘다.
+     히어로 위쪽은 전부 고정 높이라서, 화면 높이에 흔들리는 % 보다 픽셀이 안전하다.
+     참여자 알약은 API 가 죽으면 빠지므로 네 조합을 모두 잡아둔다. */
+  --xmas-field: 502px;
+  /* 눈더미 높이. 신규 방문 화면은 캐릭터 밑동까지 올라와야 해서 두껍고, 재방문 화면은
+     참여자 알약과 결과 카드 사이가 16px 뿐이라 얇은 이랑으로 깐다. */
+  --xmas-drift-h: 90px;
+}
+.pakit-home:has(.pakit-participants) .pakit-xmas {
+  --xmas-field: 548px;
+}
+.pakit-home:has(.pakit-hero-returning) .pakit-xmas {
+  --xmas-field: 546px;
+  --xmas-drift-h: 44px;
+}
+.pakit-home:has(.pakit-hero-returning):has(.pakit-participants) .pakit-xmas {
+  --xmas-field: 592px;
+  --xmas-drift-h: 44px;
+}
+
+/* 장식 레이어. 버튼 클릭을 가로채지 않는다. */
+.pakit-xmas {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* 딥그린 밤하늘. 가랜드·로고·소개문이 이 위에 놓이고, 그 아래는 흰 눈밭이다.
+   캐릭터(검정 토끼)와 버튼은 눈밭 쪽에 두어야 한다. 딥그린 위에 올리면 검정 토끼가
+   실루엣으로 뭉개지고 파란 CTA 도 대비를 잃는다. */
+.pakit-xmas::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--xmas-field);
+  background: linear-gradient(
+    180deg,
+    var(--xmas-sky-top) 0%,
+    var(--xmas-sky-mid) 42%,
+    var(--xmas-sky-bottom) 100%
+  );
+}
+
+/* 하늘과 눈밭의 경계. 아래쪽은 페이지의 흰 배경과 그대로 이어진다. */
+.pakit-xmas-drift {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: var(--xmas-drift-h);
+  top: calc(var(--xmas-field) - var(--xmas-drift-h));
+}
+
+.pakit-xmas-garland {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+.pakit-xmas-bulb {
+  filter: drop-shadow(0 0 4px rgba(255, 201, 77, 0.9));
+}
+
+/* 눈은 딥그린 하늘 안에서만 내린다. 흰 눈밭 위에서는 흰 눈이 보이지 않으므로
+   떨어지는 거리를 하늘 높이로 끊는다. */
+.pakit-xmas-flake {
+  position: absolute;
+  top: -40px;
+  animation-name: pakit-xmas-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+.pakit-xmas-flake-art {
+  display: block;
+  height: auto;
+  color: #fff;
+  animation-name: pakit-xmas-sway;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  animation-direction: alternate;
+}
+.pakit-xmas-flake-art path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.9;
+  stroke-linecap: round;
+}
+@keyframes pakit-xmas-fall {
+  to {
+    transform: translate3d(0, calc(var(--xmas-field) + 40px), 0);
+  }
+}
+@keyframes pakit-xmas-sway {
+  from {
+    transform: translateX(-9px) rotate(-18deg);
+  }
+  to {
+    transform: translateX(9px) rotate(18deg);
+  }
+}
+/* 모션을 줄인 환경에서는 떨어뜨리지 않고 흩뿌려진 상태로 둔다. */
+@media (prefers-reduced-motion: reduce) {
+  .pakit-xmas-flake {
+    top: calc(var(--flake-rest-top) * 0.4);
+    animation: none;
+  }
+  .pakit-xmas-flake-art {
+    animation: none;
+  }
+}
+
+/* 본문이 장식 위에 오게 한다. offset 없는 relative 라 위치는 움직이지 않는다. */
+[data-season="xmas"] .pakit-hero {
+  position: relative;
+  z-index: 1;
+}
+
+/* 가랜드가 걸릴 자리를 비운다. 늘어지는 부분은 로고 양옆 여백으로 떨어진다. */
+[data-season="xmas"] .pakit-hero:not(.pakit-hero-returning) {
+  padding-top: 64px;
+}
+[data-season="xmas"] .pakit-hero-returning {
+  padding-top: 78px;
+}
+
+/* 로고 워드마크는 검정이라 하늘 위에서 안 보인다. PNG 한 장뿐이라 흰색으로 눕힌다.
+   3D 광택이 사라지므로, 흰색 로고 에셋이 생기면 그걸로 교체하는 편이 낫다. */
+[data-season="xmas"] .pakit-hero h1 img {
+  filter: brightness(0) invert(1);
+}
+
+/* 눈빛 같은 옅은 빛을 깔아 검정 토끼가 초록 하늘에서 떨어져 보이게 한다. */
+[data-season="xmas"] .pakit-hero:not(.pakit-hero-returning) .pakit-hero-character {
+  background: radial-gradient(
+    circle at 50% 52%,
+    rgba(226, 245, 234, 0.3) 0%,
+    rgba(226, 245, 234, 0.14) 46%,
+    rgba(226, 245, 234, 0) 68%
+  );
+}
+
+[data-season="xmas"] .pakit-tagline {
+  color: var(--xmas-gold);
+}
+[data-season="xmas"] .pakit-hero-description,
+[data-season="xmas"] .pakit-returning-intro p {
+  color: rgba(255, 255, 255, 0.82);
+}
+[data-season="xmas"] .pakit-returning-intro h1 {
+  color: #fff;
+}
+
+/* 회색 알약은 하늘 위에서 탁해 보여서 반투명 흰색으로 바꾼다. */
+[data-season="xmas"] .pakit-participants {
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+}
+[data-season="xmas"] .pakit-participants span {
+  background: var(--xmas-gold);
+}
+
+/* 재방문 화면의 내 결과 카드. 딥그린 하늘 위에 뜨는 큰 면이라 흰색으로 두면 화면이
+   허옇게 뜬다. 광고 소재와 같은 크림으로 간다.
+   결과 캐릭터(`api.pakit.kr/assets/characters/*.png`)는 16종 전부 배경이 투명이라
+   크림 위에 올려도 사각형이 드러나지 않는다(모서리 알파 0, 투명 픽셀 43~80%).
+   새 캐릭터를 추가할 때는 투명 배경인지 먼저 확인해야 한다. */
+[data-season="xmas"] .pakit-character-display {
+  border-color: #ecd5ab;
+  background: var(--xmas-cream);
+  box-shadow: 0 12px 30px rgba(3, 25, 15, 0.26);
+}
+[data-season="xmas"] .pakit-character-display:hover {
+  border-color: var(--xmas-gold);
+}
+
+/* 크림 바탕에서는 회색 보조 텍스트의 대비가 4.3:1 로 떨어진다(흰 바탕에서는 4.65:1).
+   AA 를 넘기도록 한 단계 어둡게 내린다. */
+[data-season="xmas"] .pakit-result-heading p,
+[data-season="xmas"] .pakit-result-link {
+  color: #4e5968;
+}

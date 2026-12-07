@@ -8,9 +8,12 @@ import { useAssessmentResult } from "@/hooks/useAssessment";
 import { useMyResultStore } from "@/stores/myResultStore";
 import { startKakaoLogin } from "@/lib/auth";
 import blocks from "@/assets/img/splash-blocks.png";
+import christmasBlocks from "@/assets/img/splash-blocks-xmas.png";
 import logo from "@/assets/img/logo.png";
 import Button from "@/components/shared/Button";
 import ShareNodesIcon from "@/components/shared/icons/ShareNodesIcon";
+import SeasonDecor from "@/components/season/SeasonDecor";
+import { activeSeason } from "@/lib/season";
 
 export default function HomeScreen({
   participantCount,
@@ -54,8 +57,10 @@ export default function HomeScreen({
         }
       : null;
   const openChemiTest = useChemiShareModal(result ?? undefined);
+  const season = activeSeason();
   return (
-    <div className="pakit-home">
+    <div className="pakit-home" data-season={season ?? undefined}>
+      <SeasonDecor season={season} />
       <section className={`pakit-hero${result ? " pakit-hero-returning" : ""}`}>
         {!result && (
           <>
@@ -102,7 +107,11 @@ export default function HomeScreen({
             </span>
           </Link>
         ) : (
-          <img src={blocks} alt="" className="pakit-hero-character" />
+          <img
+            src={season === "xmas" ? christmasBlocks : blocks}
+            alt=""
+            className="pakit-hero-character"
+          />
         )}
         <div className="pakit-home-actions">
           {result ? (
