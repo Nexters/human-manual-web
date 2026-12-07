@@ -66,6 +66,12 @@ QA 는 날짜를 바꾸지 말고 `?season=xmas` 와 `?season=off` 를 375px 폭
 `og:image` 와 `twitter:image` 를 시즌 카드로 바꾸고, 문구는 `index.html` 의 정적 값을
 그대로 둔다.
 
+**문구는 상시 카드와 똑같이 간다.** 바뀌는 건 그림뿐이다. 궁합·선물처럼 크리스마스에
+맞춘 훅도 검토했지만, 이 카드는 "모두"를 향하는 자리라 상시 문구를 유지하기로 했다.
+덕분에 시즌용으로 새로 쓴 문구가 하나도 없어서, `index.html` 의 문구만 고치면 시즌
+카드에도 그대로 따라온다(카드 이미지의 글자는 `scripts/og-xmas-card.html` 에서 같이
+고쳐야 한다).
+
 - 기간은 `middleware.ts` 안에 `XMAS_FROM` / `XMAS_TO` 로 **따로 박혀 있다.** `season.ts` 는
   Vite 전용 `import.meta.env` 를 써서 엣지 런타임에서 깨지기 때문이다. **기간을 바꿀 때는
   두 곳을 같이 고쳐야 한다.**
