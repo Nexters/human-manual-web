@@ -17,6 +17,7 @@ import SupportPage from "@/pages/SupportPage";
 import MyArchivePage from "@/pages/MyArchivePage";
 import PaymentHistoryPage from "@/pages/PaymentHistoryPage";
 import PremiumReportPage from "@/pages/PremiumReportPage";
+import { devRoutes } from "./devRoutes";
 
 export const router = createBrowserRouter([
   {
@@ -30,6 +31,7 @@ export const router = createBrowserRouter([
       { path: "/my/payments", element: <PaymentHistoryPage /> },
       { path: "/my/premium", element: <PaymentHistoryPage kind="premium" /> },
       { path: "/my/premium/:orderId", element: <PremiumReportPage /> },
+      ...devRoutes,
       { path: "/", element: <OnboardingPage /> },
       { path: "/test/:number", element: <QuestionPage /> },
       { path: "/unboxing", element: <UnboxingPage /> },

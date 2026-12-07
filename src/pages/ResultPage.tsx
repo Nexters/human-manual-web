@@ -268,8 +268,15 @@ export default function ResultPage() {
         title={heroTitle}
         subtitle={overview.adjective}
         badge={overview.rarity}
-        tags={overview.tags}
-        imageUrl={overview.image_url}
+        toy={{ imageUrl: overview.image_url, name: overview.noun }}
+        packaging={{
+          imageUrl: unboxing_kit.packaging.image_url,
+          name: unboxing_kit.packaging.name,
+        }}
+        openingTool={{
+          imageUrl: unboxing_kit.opening_tool.image_url,
+          name: unboxing_kit.opening_tool.name,
+        }}
         isTopBarDark={isPastHero}
       />
       <SaveResultPrompt resultCode={id ?? ""} />

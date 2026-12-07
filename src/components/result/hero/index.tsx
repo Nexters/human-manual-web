@@ -6,14 +6,20 @@ import { useFriendNavigate } from "@/hooks/useFriendNavigate";
 import { useInitialViewportHeight } from "@/hooks/useInitialViewportHeight";
 import HeroTopBar from "./TopBar";
 import ChevronLeftIcon from "@/components/shared/icons/ChevronLeftIcon";
-import HeroTag from "./Bubble";
+import KitComposite from "./KitComposite";
+
+interface KitItem {
+  imageUrl?: string;
+  name: string;
+}
 
 interface HeroProps {
   title?: string;
   subtitle?: string;
   badge?: string;
-  tags?: string[];
-  imageUrl?: string;
+  toy: KitItem;
+  packaging: KitItem;
+  openingTool: KitItem;
   isTopBarDark?: boolean;
 }
 
@@ -21,18 +27,13 @@ interface HeroProps {
 // 다음 섹션 제목이 상단바에 가리지 않는다.
 const TOP_BAR_HEIGHT = 124;
 
-const TAG_POSITIONS = [
-  "absolute top-[2%] right-[2%]",
-  "absolute bottom-[15%] left-[-3%]",
-  "absolute bottom-[-5%] right-[7%]",
-] as const;
-
 export default function Hero({
   title = "팽이 지은",
   subtitle = "새벽 2시에도 카톡 폭격하는",
   badge = "상위 4%",
-  tags = ["도파민 MAX", "장난꾸러기", "혼자서도 잘놀아요"],
-  imageUrl,
+  toy,
+  packaging,
+  openingTool,
   isTopBarDark = false,
 }: HeroProps) {
   const navigate = useNavigate();
@@ -103,17 +104,13 @@ export default function Hero({
         </div>
       </div>
 
-      {/* 캐릭터 아래에는 태그와 안내 문구에 필요한 공간만 확보한다. */}
+      {/* 장난감 하나만 보여주면 같은 MBTI끼리 결과가 똑같아 보인다. 상자와 도구까지
+          같이 놓아 256가지 조합이 첫 화면에서 바로 드러나게 한다. */}
       <div
-        className="absolute left-1/2 z-10 h-[320px] w-[320px] -translate-x-1/2 -translate-y-1/2"
-        style={{ top: characterCenterY }}
+        className="absolute left-1/2 z-10 w-full -translate-x-1/2 -translate-y-1/2"
+        style={{ top: characterCenterY - 35, aspectRatio: "610 / 420" }}
       >
-        <img src={imageUrl} alt={title} className="h-full w-full object-contain" />
-        {tags.map((tag, idx) => (
-          <HeroTag key={idx} className={TAG_POSITIONS[idx]}>
-            {tag}
-          </HeroTag>
-        ))}
+        <KitComposite toy={toy} packaging={packaging} openingTool={openingTool} />
       </div>
 
       {/* ----- 하단 CTA 섹션 ----- */}
