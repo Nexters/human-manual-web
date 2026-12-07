@@ -44,6 +44,13 @@
   font-weight: 600;
   color: #4e5968;
 }
+.pakit-hero-description {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #6b7684;
+  word-break: keep-all;
+}
 .pakit-participants {
   display: inline-flex;
   align-items: center;

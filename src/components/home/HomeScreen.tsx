@@ -63,6 +63,11 @@ export default function HomeScreen({
               <img src={logo} alt="Pakit" />
             </h1>
             <p className="pakit-tagline">나를 닮은 장난감을 만나다</p>
+            <p className="pakit-hero-description">
+              내 성향을 알아보고,
+              <br />
+              친구와의 케미도 확인해요.
+            </p>
           </>
         )}
         {result && (
