@@ -5,10 +5,13 @@ import Typography from "@/components/shared/Typography";
 import { useCompatibility } from "@/hooks/useCompatibility";
 import { useKakaoPayCheckout } from "@/hooks/useKakaoPayCheckout";
 import { useToast } from "@/hooks/useToast";
+import { useAuth } from "@/hooks/useAuth";
 import { takeResultCode } from "@/lib/resultCode";
 import { getPendingGenderSelection } from "@/lib/paymentFlow";
+import { startKakaoLogin } from "@/lib/auth";
 import { reportPaths } from "@/components/relationshipReport/reportFlow";
 import { getPaymentResultErrorMessage } from "@/api/payment";
+import KakaoLoginButton from "@/components/auth/KakaoLoginButton";
 import kakaoPayLogo from "@/assets/img/payment/kakaopay-payment.png";
 
 function LoadingView() {
@@ -26,6 +29,7 @@ export default function RelationshipGuideCheckoutPage() {
   const [searchParams] = useSearchParams();
   const mine = takeResultCode(searchParams.get("mine")) ?? "";
   const friend = takeResultCode(searchParams.get("friend")) ?? "";
+  const auth = useAuth();
   const { data, isLoading, isError } = useCompatibility(mine, friend);
   const { open: openToast } = useToast();
   const [genderSelection] = useState(() => getPendingGenderSelection(mine, friend));
@@ -77,20 +81,51 @@ export default function RelationshipGuideCheckoutPage() {
     );
   }
 
-  if (!genderSelection) {
+  if (auth.isPending) {
+    return (
+      <div className="flex min-h-dvh flex-col bg-white">
+        {topBar}
+        <LoadingView />
+      </div>
+    );
+  }
+
+  if (auth.isError) {
     return (
       <div className="flex min-h-dvh flex-col bg-white">
         {topBar}
         <div className="flex flex-1 flex-col items-center justify-center gap-5 px-5 text-center">
           <Typography variant="me2" className="text-gray-07">
-            두 사람의 성별을 먼저 선택해주세요.
+            로그인 상태를 확인하지 못했어요. 잠시 후 다시 시도해주세요.
           </Typography>
-          <Link
-            to={reportPaths.gender(mine, friend)}
+          <button
+            type="button"
+            onClick={() => void auth.refetch()}
             className="rounded-[12px] bg-gray-09 px-5 py-3 text-white"
           >
-            성별 선택하기
-          </Link>
+            다시 시도
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!auth.data) {
+    return (
+      <div className="flex min-h-dvh flex-col bg-white">
+        {topBar}
+        <div className="flex flex-1 flex-col items-center justify-center gap-5 px-5 text-center">
+          <div className="flex flex-col gap-2">
+            <Typography variant="h2" className="text-gray-09">
+              결제를 계속하려면 로그인해주세요
+            </Typography>
+            <Typography variant="me2" className="text-gray-06 break-keep">
+              로그인하면 구매한 설명서가 있는지 확인하고 이어서 진행할게요.
+            </Typography>
+          </div>
+          <KakaoLoginButton
+            onClick={() => startKakaoLogin(window.location.pathname + window.location.search)}
+          />
         </div>
       </div>
     );
@@ -122,6 +157,25 @@ export default function RelationshipGuideCheckoutPage() {
           <Typography variant="me2" className="text-gray-07">
             주문 정보를 불러오지 못했어요. 잠시 후 다시 시도해주세요.
           </Typography>
+        </div>
+      </div>
+    );
+  }
+
+  if (!genderSelection) {
+    return (
+      <div className="flex min-h-dvh flex-col bg-white">
+        {topBar}
+        <div className="flex flex-1 flex-col items-center justify-center gap-5 px-5 text-center">
+          <Typography variant="me2" className="text-gray-07">
+            두 사람의 성별을 먼저 선택해주세요.
+          </Typography>
+          <Link
+            to={reportPaths.gender(mine, friend)}
+            className="rounded-[12px] bg-gray-09 px-5 py-3 text-white"
+          >
+            성별 선택하기
+          </Link>
         </div>
       </div>
     );
