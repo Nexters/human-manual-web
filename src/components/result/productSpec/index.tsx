@@ -39,6 +39,9 @@ const STICKER = "#FFF3C9";
 // 라벨과 보조 글자에 쓰는 라벤더. 종이색 위에서 대비 4.5:1을 넘는 값으로 골랐다.
 const MUTED = "#635C9E";
 const BOX_TINT = "#F2F4FF";
+// 저장한 그림에서 카드 바깥을 채우는 색. 화면의 페이지색(#f9fafb)을 그대로 쓰면 종이색과
+// 거의 같아, 흰 배경 위에 올렸을 때 카드 테두리가 사라진다. 한 단계 눌러 카드를 띄운다.
+const CAPTURE_MAT = "#E9ECF7";
 
 /**
  * "A요. B요." 꼴에서 뒷문장만 꺼낸다. 한 문장뿐이면 통째로 쓴다.
@@ -111,18 +114,21 @@ export default function ProductSpec({
   // 덮어서 띄운다.
   const [isGuideOpen, setGuideOpen] = useState(false);
   const [isSaving, setSaving] = useState(false);
-  const cardRef = useRef<HTMLDivElement>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
   const { open: openToast } = useToast();
 
   // 카드만 이미지로 떨궈 바로 공유할 수 있게 한다. 화면에서만 쓰는 버튼과 안내 아이콘은
   // data-capture-hide로 표시해 두어 그림에는 찍히지 않는다.
+  // 카드가 아니라 카드를 감싼 여백 틀을 찍는다. 카드를 바로 찍으면 둥근 모서리가 그림
+  // 가장자리에 걸려 모서리만 흰색으로 남고 그림자도 잘려서, 카드가 아니라 잘린 화면처럼
+  // 보인다. 틀이 페이지 색으로 사방을 두르면 그대로 한 장의 카드가 된다.
   const handleSave = async () => {
-    const card = cardRef.current;
-    if (!card || isSaving) return;
+    const frame = frameRef.current;
+    if (!frame || isSaving) return;
 
     setSaving(true);
     try {
-      await saveElementAsImage(card, `pakit-${resultCode}.png`);
+      await saveElementAsImage(frame, `pakit-${resultCode}.png`, CAPTURE_MAT);
     } catch {
       openToast("이미지를 만들지 못했어요. 잠시 후 다시 시도해주세요.");
     } finally {
@@ -146,73 +152,41 @@ export default function ProductSpec({
   ];
 
   return (
-    <section className="px-5 py-10">
-      <div
-        ref={cardRef}
-        className="relative overflow-hidden rounded-[20px] border border-gray-02 px-5 pt-5 pb-4 shadow-[0_2px_10px_rgba(25,31,40,0.05)]"
-        style={{ backgroundColor: PAPER }}
-      >
-        {/* ----- 제목 ----- */}
-        <div className="flex items-start justify-between gap-3">
-          <Typography
-            variant="h1"
-            as="h3"
-            className="text-[22px] leading-[1.3] text-gray-09 break-keep"
-          >
-            {nickname} 사용설명서
-          </Typography>
-
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={isSaving}
-            data-capture-hide
-            aria-label="사용설명서 이미지로 저장"
-            className="-mr-1 shrink-0 rounded-lg p-1.5 text-gray-05 transition-opacity hover:opacity-70 disabled:opacity-40"
-          >
-            <DownloadIcon className="size-5" />
-          </button>
-        </div>
-
-        {/* ----- 모델명 · 구성품 ----- */}
+    <section className="py-5">
+      {/* 화면에서는 기존 여백(좌우 20px, 상하 40px) 그대로고, 그림에서는 이 틀이 카드를
+          둘러싼 바탕이 된다. */}
+      <div ref={frameRef} className="p-5">
         <div
-          className="mt-5 flex flex-col gap-3 rounded-2xl px-4 py-4"
-          style={{ backgroundColor: BOX_TINT }}
+          className="relative overflow-hidden rounded-[20px] border border-gray-02 px-5 pt-5 pb-4 shadow-[0_2px_10px_rgba(25,31,40,0.05)]"
+          style={{ backgroundColor: PAPER }}
         >
-          <div className="flex items-baseline gap-3">
-            <Typography variant="me4" as="span" className="w-12 shrink-0" style={{ color: MUTED }}>
-              제품명
+          {/* ----- 제목 ----- */}
+          <div className="flex items-start justify-between gap-3">
+            <Typography
+              variant="h1"
+              as="h3"
+              className="text-[22px] leading-[1.3] text-gray-09 break-keep"
+            >
+              {nickname} 사용설명서
             </Typography>
-            <Typography variant="me3" as="span" className="font-semibold text-gray-09 break-keep">
-              {overview.adjective}
-            </Typography>
-          </div>
-          <div className="flex items-baseline gap-3">
-            <Typography variant="me4" as="span" className="w-12 shrink-0" style={{ color: MUTED }}>
-              모델명
-            </Typography>
-            <Typography variant="me3" as="span" className="font-semibold text-gray-09">
-              {modelCode(overview.noun, packaging.type, opening_tool.type)}
-            </Typography>
-          </div>
-          <div className="flex items-center gap-3">
-            <Typography variant="me4" as="span" className="w-12 shrink-0" style={{ color: MUTED }}>
-              구성품
-            </Typography>
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              {parts.map((part) => (
-                <span key={part.name} className="flex items-center gap-1">
-                  <img src={part.imageUrl} alt="" className="size-6 object-contain" />
-                  <Typography variant="me4" as="span" className="font-semibold text-gray-08">
-                    {part.name}
-                  </Typography>
-                </span>
-              ))}
-            </div>
+
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={isSaving}
+              data-capture-hide
+              aria-label="사용설명서 이미지로 저장"
+              className="-mr-1 shrink-0 rounded-lg p-1.5 text-gray-05 transition-opacity hover:opacity-70 disabled:opacity-40"
+            >
+              <DownloadIcon className="size-5" />
+            </button>
           </div>
 
-          {/* 등급 구분은 보석 색이 맡으므로 글자까지 색을 입히지 않는다. 누르면 기준이 뜬다. */}
-          {grade && (
+          {/* ----- 모델명 · 구성품 ----- */}
+          <div
+            className="mt-5 flex flex-col gap-3 rounded-2xl px-4 py-4"
+            style={{ backgroundColor: BOX_TINT }}
+          >
             <div className="flex items-baseline gap-3">
               <Typography
                 variant="me4"
@@ -220,138 +194,205 @@ export default function ProductSpec({
                 className="w-12 shrink-0"
                 style={{ color: MUTED }}
               >
-                생산수량
+                제품명
               </Typography>
-              <button
-                type="button"
-                onClick={() => setGuideOpen((open) => !open)}
-                aria-expanded={isGuideOpen}
-                className="flex items-center gap-1.5"
+              <Typography variant="me3" as="span" className="font-semibold text-gray-09 break-keep">
+                {overview.adjective}
+              </Typography>
+            </div>
+            <div className="flex items-baseline gap-3">
+              <Typography
+                variant="me4"
+                as="span"
+                className="w-12 shrink-0"
+                style={{ color: MUTED }}
               >
-                <GemIcon gem={grade.gem} />
-                <Typography variant="me3" as="span" className="font-semibold text-gray-09">
-                  {grade.label}
+                모델명
+              </Typography>
+              <Typography variant="me3" as="span" className="font-semibold text-gray-09">
+                {modelCode(overview.noun, packaging.type, opening_tool.type)}
+              </Typography>
+            </div>
+            <div className="flex items-center gap-3">
+              <Typography
+                variant="me4"
+                as="span"
+                className="w-12 shrink-0"
+                style={{ color: MUTED }}
+              >
+                구성품
+              </Typography>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                {parts.map((part) => (
+                  <span key={part.name} className="flex items-center gap-1">
+                    <img src={part.imageUrl} alt="" className="size-6 object-contain" />
+                    <Typography variant="me4" as="span" className="font-semibold text-gray-08">
+                      {part.name}
+                    </Typography>
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* 등급 구분은 보석 색이 맡으므로 글자까지 색을 입히지 않는다. 누르면 기준이 뜬다. */}
+            {grade && (
+              <div className="flex items-baseline gap-3">
+                <Typography
+                  variant="me4"
+                  as="span"
+                  className="w-12 shrink-0"
+                  style={{ color: MUTED }}
+                >
+                  생산수량
                 </Typography>
-                <IconInfo className="size-3.5 text-gray-04" data-capture-hide />
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setGuideOpen((open) => !open)}
+                  aria-expanded={isGuideOpen}
+                  className="flex items-center gap-1.5"
+                >
+                  <GemIcon gem={grade.gem} />
+                  <Typography variant="me3" as="span" className="font-semibold text-gray-09">
+                    {grade.label}
+                  </Typography>
+                  <IconInfo className="size-3.5 text-gray-04" data-capture-hide />
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* ----- 특징 ----- */}
+          <div className="mt-4 flex flex-wrap gap-1.5">
+            {overview.tags.map((tag, index) => (
+              <Typography
+                key={tag}
+                variant="me4"
+                as="span"
+                className="rounded-lg px-2.5 py-1"
+                style={{
+                  backgroundColor: TAG_COLORS[index % TAG_COLORS.length].bg,
+                  color: TAG_COLORS[index % TAG_COLORS.length].text,
+                }}
+              >
+                {tag}
+              </Typography>
+            ))}
+          </div>
+
+          {/* ----- 성향 ----- */}
+          <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-gray-02 pt-5">
+            {TRAIT_AXES.map((axis) => (
+              <div key={axis.key} className="flex items-baseline gap-2">
+                <Typography
+                  variant="me4"
+                  as="span"
+                  className="w-6 shrink-0"
+                  style={{ color: MUTED }}
+                >
+                  {axis.shortName}
+                </Typography>
+                <Typography variant="me3" as="span" className="font-semibold text-gray-09">
+                  {dominantTrait(axis, axis_scores[axis.key]).label}
+                </Typography>
+              </div>
+            ))}
+          </div>
+
+          {/* ----- 번호 항목 ----- */}
+          <ol className="mt-1 flex flex-col">
+            {items.map((item) => (
+              <li key={item.label} className="flex flex-col gap-1.5 border-t border-gray-02 py-4">
+                <Typography variant="me4" as="span" style={{ color: MUTED }}>
+                  {item.label}
+                </Typography>
+                <Typography
+                  variant="me3"
+                  as="span"
+                  className="font-semibold text-gray-09 break-keep"
+                >
+                  {item.value}
+                </Typography>
+              </li>
+            ))}
+          </ol>
+
+          {/* ----- 주의사항 ----- */}
+          {warnings[0] && (
+            <div
+              className="flex gap-2.5 rounded-xl px-3.5 py-3.5"
+              style={{ backgroundColor: STICKER }}
+            >
+              <Typography
+                variant="me4"
+                as="span"
+                className="flex size-5 shrink-0 items-center justify-center rounded-full bg-white font-bold text-gray-07"
+                aria-hidden
+              >
+                !
+              </Typography>
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <Typography variant="me4" as="span" style={{ color: MUTED }}>
+                  사용 시 주의사항
+                </Typography>
+                <Typography
+                  variant="me3"
+                  as="span"
+                  className="font-semibold text-gray-09 break-keep"
+                >
+                  {warnings[0]}
+                </Typography>
+              </div>
+            </div>
+          )}
+
+          {/* ----- 푸터 ----- */}
+          <div className="mt-5 flex items-end justify-between gap-3 border-t border-dashed border-gray-03 pt-4">
+            {/* 카드를 받은 사람이 들어올 수 있는 유일한 길이라 가장 크게 적는다. 결과 코드는
+              받는 쪽에서 쓸 데가 없어 자리를 주소에 내준다. */}
+            <Typography variant="sb4" className="text-main">
+              pakit.kr
+            </Typography>
+            <Barcode seed={resultCode} />
+          </div>
+
+          {isGuideOpen && (
+            <div
+              className="absolute inset-0 z-10 flex items-center justify-center bg-gray-09/40 px-6"
+              onClick={() => setGuideOpen(false)}
+            >
+              <div className="w-full rounded-2xl bg-white p-4 shadow-[0_8px_24px_rgba(25,31,40,0.2)]">
+                <Typography variant="sb4" className="text-gray-09">
+                  등급 기준
+                </Typography>
+                <dl className="mt-3 flex flex-col gap-1">
+                  {RARITY_GRADES.map((item, index) => (
+                    <div
+                      key={item.label}
+                      className={`flex items-center gap-2 rounded-lg px-2 py-1.5 ${
+                        item.label === grade?.label ? "bg-gray-01" : ""
+                      }`}
+                    >
+                      <GemIcon gem={item.gem} />
+                      <Typography
+                        variant="me3"
+                        as="dt"
+                        className="flex-1 font-semibold text-gray-09"
+                      >
+                        {item.label}
+                      </Typography>
+                      <Typography variant="me4" as="dd" className="text-gray-06 tabular-nums">
+                        {gradeRangeText(index)}
+                      </Typography>
+                    </div>
+                  ))}
+                </dl>
+                <Typography variant="me4" className="mt-3 text-gray-05 break-keep">
+                  MBTI 유형별 분포를 기준으로 나눠요
+                </Typography>
+              </div>
             </div>
           )}
         </div>
-
-        {/* ----- 특징 ----- */}
-        <div className="mt-4 flex flex-wrap gap-1.5">
-          {overview.tags.map((tag, index) => (
-            <Typography
-              key={tag}
-              variant="me4"
-              as="span"
-              className="rounded-lg px-2.5 py-1"
-              style={{
-                backgroundColor: TAG_COLORS[index % TAG_COLORS.length].bg,
-                color: TAG_COLORS[index % TAG_COLORS.length].text,
-              }}
-            >
-              {tag}
-            </Typography>
-          ))}
-        </div>
-
-        {/* ----- 성향 ----- */}
-        <div className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-gray-02 pt-5">
-          {TRAIT_AXES.map((axis) => (
-            <div key={axis.key} className="flex items-baseline gap-2">
-              <Typography variant="me4" as="span" className="w-6 shrink-0" style={{ color: MUTED }}>
-                {axis.shortName}
-              </Typography>
-              <Typography variant="me3" as="span" className="font-semibold text-gray-09">
-                {dominantTrait(axis, axis_scores[axis.key]).label}
-              </Typography>
-            </div>
-          ))}
-        </div>
-
-        {/* ----- 번호 항목 ----- */}
-        <ol className="mt-1 flex flex-col">
-          {items.map((item) => (
-            <li key={item.label} className="flex flex-col gap-1.5 border-t border-gray-02 py-4">
-              <Typography variant="me4" as="span" style={{ color: MUTED }}>
-                {item.label}
-              </Typography>
-              <Typography variant="me3" as="span" className="font-semibold text-gray-09 break-keep">
-                {item.value}
-              </Typography>
-            </li>
-          ))}
-        </ol>
-
-        {/* ----- 주의사항 ----- */}
-        {warnings[0] && (
-          <div
-            className="flex gap-2.5 rounded-xl px-3.5 py-3.5"
-            style={{ backgroundColor: STICKER }}
-          >
-            <Typography
-              variant="me4"
-              as="span"
-              className="flex size-5 shrink-0 items-center justify-center rounded-full bg-white font-bold text-gray-07"
-              aria-hidden
-            >
-              !
-            </Typography>
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
-              <Typography variant="me4" as="span" style={{ color: MUTED }}>
-                사용 시 주의사항
-              </Typography>
-              <Typography variant="me3" as="span" className="font-semibold text-gray-09 break-keep">
-                {warnings[0]}
-              </Typography>
-            </div>
-          </div>
-        )}
-
-        {/* ----- 푸터 ----- */}
-        <div className="mt-5 flex items-end justify-between gap-3 border-t border-dashed border-gray-03 pt-4">
-          {/* 카드를 받은 사람이 들어올 수 있는 유일한 길이라 가장 크게 적는다. 결과 코드는
-              받는 쪽에서 쓸 데가 없어 자리를 주소에 내준다. */}
-          <Typography variant="sb4" className="text-main">
-            pakit.kr
-          </Typography>
-          <Barcode seed={resultCode} />
-        </div>
-
-        {isGuideOpen && (
-          <div
-            className="absolute inset-0 z-10 flex items-center justify-center bg-gray-09/40 px-6"
-            onClick={() => setGuideOpen(false)}
-          >
-            <div className="w-full rounded-2xl bg-white p-4 shadow-[0_8px_24px_rgba(25,31,40,0.2)]">
-              <Typography variant="sb4" className="text-gray-09">
-                등급 기준
-              </Typography>
-              <dl className="mt-3 flex flex-col gap-1">
-                {RARITY_GRADES.map((item, index) => (
-                  <div
-                    key={item.label}
-                    className={`flex items-center gap-2 rounded-lg px-2 py-1.5 ${
-                      item.label === grade?.label ? "bg-gray-01" : ""
-                    }`}
-                  >
-                    <GemIcon gem={item.gem} />
-                    <Typography variant="me3" as="dt" className="flex-1 font-semibold text-gray-09">
-                      {item.label}
-                    </Typography>
-                    <Typography variant="me4" as="dd" className="text-gray-06 tabular-nums">
-                      {gradeRangeText(index)}
-                    </Typography>
-                  </div>
-                ))}
-              </dl>
-              <Typography variant="me4" className="mt-3 text-gray-05 break-keep">
-                MBTI 유형별 분포를 기준으로 나눠요
-              </Typography>
-            </div>
-          </div>
-        )}
       </div>
     </section>
   );
