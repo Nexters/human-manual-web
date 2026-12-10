@@ -288,13 +288,13 @@ export default function ResultPage() {
       <UnboxingKit unboxingKit={unboxing_kit} />
 
       {/* ------- 이렇게 다뤄주세요 UI ------ */}
-      <WhatItCanDo can_do={can_do} />
+      <WhatItCanDo can_do={can_do} nickname={resultNickname} />
 
       {/* ------- 이렇게 하면 고장나요 UI ------ */}
-      <Warning warnings={warnings} />
+      <Warning warnings={warnings} nickname={resultNickname} />
 
       {/* ------- 충전 방법 UI ------ */}
-      <Charging charging={charging} />
+      <Charging charging={charging} nickname={resultNickname} />
 
       {/* ------- 제품 사양(한 장 요약) UI ------
           본문을 다 읽은 뒤에 한 장으로 가져가는 자리다. 심쿵버튼·AS 방법·주의사항이
