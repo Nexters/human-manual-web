@@ -73,17 +73,19 @@
   margin-top: 16px;
   text-align: center;
 }
+/* 수식어가 결과마다 다른 개성이라 이름과 한 덩어리로 읽히게 크기 차이를 줄인다. */
 .pakit-result-heading p {
-  font-size: 13px;
-  line-height: 1.6;
-  color: #6b7684;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #4e5968;
   word-break: keep-all;
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
 .pakit-result-heading h2 {
-  margin-top: 6px;
-  font-size: 28px;
+  margin-top: 2px;
+  font-size: 26px;
   line-height: 1.3;
   font-weight: 800;
   letter-spacing: -0.5px;
@@ -119,6 +121,8 @@
   line-height: 1.7;
 }
 .pakit-character-display {
+  --pakit-card-bg: #fafaff;
+  overflow: hidden;
   width: 100%;
   display: flex;
   flex-direction: column;
@@ -143,6 +147,31 @@
   height: 220px;
   object-fit: contain;
   margin: 0 auto;
+}
+/* 결과지 히어로와 같은 방 사진을 카드 위쪽에 깐다. 단색 카드 위에서는 지시선과 라벨이
+   도표처럼 떠 보여서, 물건이 방 바닥에 놓인 장면으로 만든다. 카드 가장자리까지 채우고,
+   아래는 카드 색으로 번지게 해 글자 영역과 이어 붙인다. */
+.pakit-kit-stage {
+  position: relative;
+  width: calc(100% + 32px);
+  margin: -16px -16px 0;
+  background-color: #84a2c1;
+  background-repeat: no-repeat;
+  background-size: 100% auto;
+  background-position: center 58%;
+}
+.pakit-kit-stage::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 22%;
+  background: linear-gradient(to bottom, transparent, var(--pakit-card-bg));
+  pointer-events: none;
+}
+.pakit-kit-stage-inner {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 610 / 420;
 }
 .pakit-hero-returning .pakit-result-heading {
   margin-top: 0;

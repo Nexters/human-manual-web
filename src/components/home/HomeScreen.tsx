@@ -10,10 +10,22 @@ import { startKakaoLogin } from "@/lib/auth";
 import blocks from "@/assets/img/splash-blocks.png";
 import christmasBlocks from "@/assets/img/splash-blocks-xmas.webp";
 import logo from "@/assets/img/logo.png";
+import roomBg from "@/assets/img/backgrounds/room-bg.png";
 import Button from "@/components/shared/Button";
 import ShareNodesIcon from "@/components/shared/icons/ShareNodesIcon";
 import SeasonDecor from "@/components/season/SeasonDecor";
 import { activeSeason } from "@/lib/season";
+import KitComposite, {
+  TOP_LABEL_HALF_HEIGHT,
+  TOP_LABEL_RISE_RATIO,
+} from "@/components/result/hero/KitComposite";
+
+// 결과지 히어로와 같은 610:420 무대. 도구 라벨이 무대 위로 솟으므로 그만큼 위를 비운다.
+// padding-top 의 %는 너비 기준이라, 무대 높이(너비 × 420/610)에 솟는 비율을 곱해 둔다.
+const KIT_STAGE_TOP_SPACE = `calc(${((TOP_LABEL_RISE_RATIO * 420) / 610) * 100}% + ${TOP_LABEL_HALF_HEIGHT + 20}px)`;
+// 장난감과 상자 칸은 무대 바닥보다 10% 아래까지 내려온다(결과지에선 하단 그라데이션이 받아준다).
+// 카드에서는 아래 문구와 겹치지 않게 그만큼 비운다.
+const KIT_STAGE_BOTTOM_SPACE = `calc(${((0.1 * 420) / 610) * 100}% + 4px)`;
 
 export default function HomeScreen({
   participantCount,
@@ -56,6 +68,7 @@ export default function HomeScreen({
           name: detail.data.overview.result_name || detail.data.overview.noun,
         }
       : null;
+  const kit = result ? detail.data?.unboxing_kit : undefined;
   const openChemiTest = useChemiShareModal(result ?? undefined);
   const season = activeSeason();
   return (
@@ -93,11 +106,35 @@ export default function HomeScreen({
             className="pakit-character-display"
             aria-label={`${result.noun} ${result.nickname} 내 결과 자세히 보기`}
           >
-            <img
-              src={result.image}
-              alt={`${result.noun} 캐릭터`}
-              className="pakit-hero-character"
-            />
+            {/* 장난감 하나만 보이면 같은 MBTI끼리 결과가 똑같아 보인다. 결과지처럼 도구·포장까지
+                함께 놓는다. 상세를 불러오기 전에는 장난감 하나로 둔다. */}
+            {kit ? (
+              <div
+                className="pakit-kit-stage"
+                style={{
+                  paddingTop: KIT_STAGE_TOP_SPACE,
+                  paddingBottom: KIT_STAGE_BOTTOM_SPACE,
+                  backgroundImage: `url(${roomBg})`,
+                }}
+              >
+                <div className="pakit-kit-stage-inner">
+                  <KitComposite
+                    toy={{ imageUrl: result.image, name: result.noun }}
+                    openingTool={{
+                      imageUrl: kit.opening_tool.image_url,
+                      name: kit.opening_tool.name,
+                    }}
+                    packaging={{ imageUrl: kit.packaging.image_url, name: kit.packaging.name }}
+                  />
+                </div>
+              </div>
+            ) : (
+              <img
+                src={result.image}
+                alt={`${result.noun} 캐릭터`}
+                className="pakit-hero-character"
+              />
+            )}
             <div className="pakit-result-heading">
               {result.adjective && <p>{result.adjective}</p>}
               <h2>{[result.noun, result.nickname].filter(Boolean).join(" ")}</h2>

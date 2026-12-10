@@ -193,6 +193,7 @@
    크림 위에 올려도 사각형이 드러나지 않는다(모서리 알파 0, 투명 픽셀 43~80%).
    새 캐릭터를 추가할 때는 투명 배경인지 먼저 확인해야 한다. */
 [data-season="xmas"] .pakit-character-display {
+  --pakit-card-bg: var(--xmas-cream);
   border-color: #ecd5ab;
   background: var(--xmas-cream);
   box-shadow: 0 12px 30px rgba(3, 25, 15, 0.26);
