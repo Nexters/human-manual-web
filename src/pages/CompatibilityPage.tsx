@@ -31,6 +31,10 @@ type DetailKey = CompatibilityDetailOutput["key"];
 // 이 페이지는 기본 프리텐다드 프리로드만 필요하다.
 const COMPATIBILITY_PAGE_FONT_SPECS = [PRETENDARD_FONT_SPEC];
 
+// 팁 문장 뒤에 이어지는 것처럼 보이게 흐리게 까는 자리 채움 문구. 화면 낭독기에는 읽히지 않는다.
+const LOCKED_TIP_FILLER =
+  "서운한 마음이 쌓이기 전에 짧은 신호를 먼저 보내고, 서로 편한 타이밍을 정해두면 훨씬 편해져요.";
+
 export default function CompatibilityPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -162,8 +166,34 @@ export default function CompatibilityPage() {
     data.relationship_report?.status === "READY" ||
     data.relationship_report?.status === "PAID_PENDING_REPORT";
 
+  const scrollToRelationshipGuide = () =>
+    relationshipGuideRef.current?.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+      block: "start",
+    });
+
+  // 팁 아래 버튼과 서운함 항목의 화해법 버튼은 유료 설명서로 바로 잇는다.
+  // 옛날 결과가 섞여 결제할 수 없는 쌍은 재검사 안내가 있는 아래 결제 카드로 내려보낸다.
+  const openRelationshipGuideFrom = (event: {
+    action: string;
+    category: string;
+    label: string;
+  }) => {
+    trackEvent(event);
+    const canOpen =
+      hasPurchasedRelationshipReport || (!data.mine.is_legacy && !data.friend.is_legacy);
+    if (canOpen) openRelationshipGuide();
+    else scrollToRelationshipGuide();
+  };
+
   const handleRelationshipGuideAction = () => {
     trackEvent(GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_PURCHASE_CLICK);
+    openRelationshipGuide();
+  };
+
+  const openRelationshipGuide = () => {
     const paidOrderId = data.relationship_report?.order_id;
     if (hasPurchasedRelationshipReport && paidOrderId) {
       savePaymentFlowContext(paidOrderId, { mine, friend });
@@ -224,6 +254,62 @@ export default function CompatibilityPage() {
           tags={data.synergy.tags}
         />
 
+        {/* ------- 함께 있을 때 기억해주세요 (뒷문장은 유료 설명서 미리보기) ------ */}
+        <div className="flex flex-col gap-4">
+          <Typography variant="h2" className="text-gray-08 text-center">
+            함께 있을 때 기억해주세요
+          </Typography>
+
+          {data.tips.map((tip) => (
+            <InfoCard
+              key={tip.target}
+              icon={
+                <img
+                  src={tip.image_url}
+                  alt={`${tip.title} 캐릭터`}
+                  className="size-14 object-contain"
+                />
+              }
+              title={tip.title}
+              description={
+                <>
+                  {tip.description}
+                  <button
+                    type="button"
+                    aria-label="서로에게 해줄 말 이어서 보기"
+                    onClick={() =>
+                      openRelationshipGuideFrom(
+                        GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_TIPS_CLICK,
+                      )
+                    }
+                    className="relative mt-2 block w-full cursor-pointer rounded-[8px] text-left focus-visible:outline-2 focus-visible:outline-offset-2"
+                  >
+                    <span aria-hidden="true" className="line-clamp-2 block blur-[4px] select-none">
+                      {LOCKED_TIP_FILLER}
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="text-sub-4 mt-1 block text-right text-[13px] font-semibold"
+                    >
+                      이어서 보기 ›
+                    </span>
+                  </button>
+                </>
+              }
+            />
+          ))}
+
+          <button
+            type="button"
+            onClick={() =>
+              openRelationshipGuideFrom(GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_TIPS_CLICK)
+            }
+            className="bg-sub-5 text-sub-4 flex h-12 w-full items-center justify-center rounded-[12px] text-[15px] font-semibold transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 active:opacity-80"
+          >
+            서로에게 해줄 말 이어서 보기
+          </button>
+        </div>
+
         {/* ------- 우리 사이 더 자세히 보기 (아코디언) ------ */}
         <div className="flex flex-col gap-4">
           <div className="flex flex-col items-center gap-1 text-center">
@@ -254,23 +340,23 @@ export default function CompatibilityPage() {
                       <Typography variant="sb4" className="text-gray-09 break-keep">
                         우리 사이에 서운함은 왜 생길까요?
                       </Typography>
-                      <div aria-hidden="true" className="my-3 flex flex-col gap-2 blur-[4px]">
-                        <div className="bg-gray-03 h-3 w-4/5 rounded" />
-                        <div className="bg-gray-03 h-3 w-3/5 rounded" />
-                      </div>
+                      {/* 흐린 줄과 링크 문구를 한 버튼으로 묶어, 흐린 부분을 눌러도 이동한다. */}
                       <button
                         type="button"
                         onClick={() =>
-                          relationshipGuideRef.current?.scrollIntoView({
-                            behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-                              ? "instant"
-                              : "smooth",
-                            block: "start",
-                          })
+                          openRelationshipGuideFrom(
+                            GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_CONFLICT_CLICK,
+                          )
                         }
-                        className="text-sub-4 rounded py-2 text-left text-[14px] font-semibold focus-visible:outline-2 focus-visible:outline-offset-2"
+                        className="block w-full cursor-pointer rounded text-left focus-visible:outline-2 focus-visible:outline-offset-2"
                       >
-                        우리만의 화해법 보러가기
+                        <span aria-hidden="true" className="my-3 flex flex-col gap-2 blur-[4px]">
+                          <span className="bg-gray-03 block h-3 w-4/5 rounded" />
+                          <span className="bg-gray-03 block h-3 w-3/5 rounded" />
+                        </span>
+                        <span className="text-sub-4 block py-2 text-[14px] font-semibold">
+                          우리만의 화해법 보러가기
+                        </span>
                       </button>
                     </div>
                   )}
@@ -278,28 +364,6 @@ export default function CompatibilityPage() {
               );
             })}
           </div>
-        </div>
-
-        {/* ------- 함께 있을 때 기억해주세요 ------ */}
-        <div className="flex flex-col gap-4">
-          <Typography variant="h2" className="text-gray-08 text-center">
-            함께 있을 때 기억해주세요
-          </Typography>
-
-          {data.tips.map((tip) => (
-            <InfoCard
-              key={tip.target}
-              icon={
-                <img
-                  src={tip.image_url}
-                  alt={`${tip.title} 캐릭터`}
-                  className="size-14 object-contain"
-                />
-              }
-              title={tip.title}
-              description={tip.description}
-            />
-          ))}
         </div>
 
         <LongTermTipCard

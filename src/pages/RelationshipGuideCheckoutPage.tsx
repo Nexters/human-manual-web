@@ -54,7 +54,7 @@ export default function RelationshipGuideCheckoutPage() {
   }, [navigate, purchasedOrderId]);
 
   const handleBack = () => {
-    navigate(reportPaths.gender(mine, friend));
+    navigate(reportPaths.intro(mine, friend));
   };
 
   const handlePayment = () => {

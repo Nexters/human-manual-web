@@ -132,5 +132,23 @@ export const GA_EVENTS = {
       category: "compatibility",
       label: "관계설명서_결제버튼",
     },
+    // "함께 있을 때 기억해주세요" 팁 아래 버튼. 아래 결제 카드 버튼과 위치별 클릭을 비교한다.
+    RELATIONSHIP_GUIDE_TIPS_CLICK: {
+      action: "relationship_guide_purchase_click",
+      category: "compatibility",
+      label: "관계설명서_팁버튼",
+    },
+    // "서운함을 푸는 속도는?" 항목 안의 "우리만의 화해법 보러가기".
+    RELATIONSHIP_GUIDE_CONFLICT_CLICK: {
+      action: "relationship_guide_purchase_click",
+      category: "compatibility",
+      label: "관계설명서_화해법버튼",
+    },
+    // 성별 선택 뒤 설명서 소개 페이지의 결제 버튼.
+    RELATIONSHIP_GUIDE_INTRO_CLICK: {
+      action: "relationship_guide_purchase_click",
+      category: "compatibility",
+      label: "관계설명서_소개페이지버튼",
+    },
   },
 } as const;

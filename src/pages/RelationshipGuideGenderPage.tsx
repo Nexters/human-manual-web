@@ -1,12 +1,8 @@
 import { useState, type ReactNode } from "react";
-import axios from "axios";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import TopBar from "@/components/shared/TopBar";
 import Typography from "@/components/shared/Typography";
 import { useCompatibility } from "@/hooks/useCompatibility";
-import { useModal } from "@/hooks/useModal";
-import { useToast } from "@/hooks/useToast";
-import { startKakaoLogin, syncMyResult } from "@/api/payment";
 import { takeResultCode } from "@/lib/resultCode";
 import { getPendingGenderSelection, savePendingGenderSelection } from "@/lib/paymentFlow";
 import { cn } from "@/lib/cn";
@@ -49,9 +45,6 @@ export default function RelationshipGuideGenderPage() {
   const mine = takeResultCode(searchParams.get("mine")) ?? "";
   const friend = takeResultCode(searchParams.get("friend")) ?? "";
   const { data, isLoading, isError } = useCompatibility(mine, friend);
-  const { open, close } = useModal();
-  const { open: openToast } = useToast();
-  const [isContinuing, setIsContinuing] = useState(false);
   const [savedSelection] = useState(() => getPendingGenderSelection(mine, friend));
   const [mineGender, setMineGender] = useState<Gender | null>(() =>
     isGender(savedSelection?.mineGender) ? savedSelection.mineGender : null,
@@ -101,55 +94,11 @@ export default function RelationshipGuideGenderPage() {
     { person: data.friend, isMine: false, value: partnerGender, onChange: setPartnerGender },
   ];
 
+  // 성별을 저장하고 설명서 소개(가격) 페이지로 넘어간다. 직접 입력한 뒤에 가격을 보여준다.
   const handleCreate = () => {
     if (!mineGender || !partnerGender) return;
-
-    open({
-      title: "이대로 진행할까요?",
-      contents: (
-        <div className="flex w-full flex-col gap-4">
-          <div className="bg-gray-01 flex flex-col gap-2 rounded-[10px] px-4 py-3">
-            {[
-              [data.mine.nickname, mineGender],
-              [data.friend.nickname, partnerGender],
-            ].map(([nickname, gender]) => (
-              <div key={nickname} className="flex items-center justify-between">
-                <Typography variant="me2" className="text-gray-07">
-                  {nickname}
-                </Typography>
-                <Typography variant="sb4" className="text-gray-09">
-                  {gender}
-                </Typography>
-              </div>
-            ))}
-          </div>
-          <Typography variant="me3" className="text-gray-06 text-center break-keep">
-            선택한 성별은 설명서 내용에 그대로 반영돼요.
-            <br />
-            <span className="text-red font-semibold">
-              잘못 선택해도 환불되지 않으니 정확히 확인해주세요.
-            </span>
-          </Typography>
-        </div>
-      ),
-      confirmLabel: "결제 페이지로",
-      onConfirm: () => {
-        close();
-        savePendingGenderSelection(mine, friend, { mineGender, partnerGender });
-        setIsContinuing(true);
-        void syncMyResult(mine)
-          .then(() => navigate(reportPaths.checkout(mine, friend)))
-          .catch((error) => {
-            if (axios.isAxiosError(error) && error.response?.status === 401) {
-              const returnTo = new URL(reportPaths.checkout(mine, friend), window.location.origin);
-              startKakaoLogin(returnTo.href);
-              return;
-            }
-            setIsContinuing(false);
-            openToast("로그인을 확인하지 못했어요. 잠시 후 다시 시도해주세요");
-          });
-      },
-    });
+    savePendingGenderSelection(mine, friend, { mineGender, partnerGender });
+    navigate(reportPaths.intro(mine, friend));
   };
 
   return (
@@ -252,10 +201,10 @@ export default function RelationshipGuideGenderPage() {
           <QuestionCtaButton
             type="button"
             tone="point"
-            disabled={!mineGender || !partnerGender || isContinuing}
+            disabled={!mineGender || !partnerGender}
             onClick={handleCreate}
           >
-            {isContinuing ? "로그인 확인 중이에요" : "다음"}
+            다음
           </QuestionCtaButton>
         </div>
       </div>

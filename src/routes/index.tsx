@@ -7,6 +7,7 @@ import ResultPage from "@/pages/ResultPage";
 import CompatibilityPage from "@/pages/CompatibilityPage";
 import RelationshipGuideCheckoutPage from "@/pages/RelationshipGuideCheckoutPage";
 import RelationshipGuideGenderPage from "@/pages/RelationshipGuideGenderPage";
+import RelationshipGuideIntroPage from "@/pages/RelationshipGuideIntroPage";
 import TermsPage from "@/pages/TermsPage";
 import PrivacyPage from "@/pages/PrivacyPage";
 import RefundPolicyPage from "@/pages/RefundPolicyPage";
@@ -39,6 +40,7 @@ export const router = createBrowserRouter([
       { path: "/compatibility", element: <CompatibilityPage /> },
       { path: "/compatibility/checkout", element: <RelationshipGuideCheckoutPage /> },
       { path: "/compatibility/report/gender", element: <RelationshipGuideGenderPage /> },
+      { path: "/compatibility/report/intro", element: <RelationshipGuideIntroPage /> },
       { path: "/payments/kakaopay/complete", element: <KakaoPayCompletePage /> },
       { path: "/terms", element: <TermsPage /> },
       { path: "/privacy", element: <PrivacyPage /> },
