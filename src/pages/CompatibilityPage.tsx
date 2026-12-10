@@ -256,7 +256,6 @@ export default function CompatibilityPage() {
         <div className="flex items-start justify-center">
           <MatchupProfileCard
             nickname={data.mine.nickname}
-            noun={data.mine.noun}
             image={data.mine.image_url}
             imageAlt={`${data.mine.noun} 캐릭터`}
             onViewResult={() => navigate(`/result/${mine}`)}
@@ -266,7 +265,6 @@ export default function CompatibilityPage() {
           </div>
           <MatchupProfileCard
             nickname={data.friend.nickname}
-            noun={data.friend.noun}
             image={data.friend.image_url}
             imageAlt={`${data.friend.noun} 캐릭터`}
             onViewResult={() => navigate(`/result/${friend}`)}

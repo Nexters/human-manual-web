@@ -4,46 +4,46 @@ import { cn } from "@/lib/cn";
 
 type MatchupProfileCardProps = {
   nickname: ReactNode;
-  /** 이 사람의 장난감 캐릭터명. 닉네임 아래 한 줄. */
-  noun: string;
   image: string;
   imageAlt: string;
   onViewResult: () => void;
   className?: string;
 };
 
+// 결과지 보기는 보조 동작이라 버튼 대신 작은 회색 글자로 두고, 프로필 전체를 누를 수 있게 한다.
+// 두 사람과 가운데 점수가 먼저 읽히도록.
 export default function MatchupProfileCard({
   nickname,
-  noun,
   image,
   imageAlt,
   onViewResult,
   className,
 }: MatchupProfileCardProps) {
   return (
-    <div className={cn("flex min-w-0 flex-col items-center gap-[10px]", className)}>
-      <div className="mb-[2px] flex size-[134px] items-center justify-center rounded-full bg-white shadow-[0_4px_15px_rgba(0,0,0,0.06)]">
+    <button
+      type="button"
+      onClick={onViewResult}
+      className={cn(
+        "group flex min-w-0 flex-col items-center gap-[10px] rounded-3xl transition-opacity active:opacity-80",
+        className,
+      )}
+    >
+      <span className="mb-[2px] flex size-[134px] items-center justify-center rounded-full bg-white shadow-[0_4px_15px_rgba(0,0,0,0.06)]">
         <img src={image} alt={imageAlt} className="size-[105px] object-contain" />
-      </div>
+      </span>
 
-      <div className="flex flex-col items-center">
-        <Typography variant="h2" className="text-gray-09 max-w-full truncate">
+      <span className="flex max-w-full flex-col items-center">
+        <Typography variant="h2" as="span" className="text-gray-09 max-w-full truncate">
           {nickname}님
         </Typography>
-        <Typography variant="sb4" className="text-gray-07">
-          {noun}
+        <Typography
+          variant="me3"
+          as="span"
+          className="text-gray-06 group-hover:text-gray-08 group-hover:underline underline-offset-4"
+        >
+          결과지 보기 ›
         </Typography>
-      </div>
-
-      <button
-        type="button"
-        onClick={onViewResult}
-        className="border-main-light text-main flex h-[34px] items-center rounded-[50px] border bg-white px-5 transition-opacity hover:opacity-90 active:opacity-80"
-      >
-        <Typography variant="me2" as="span">
-          결과지 보기
-        </Typography>
-      </button>
-    </div>
+      </span>
+    </button>
   );
 }
