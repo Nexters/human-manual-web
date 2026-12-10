@@ -45,7 +45,7 @@ export default function SaveResultPrompt({ resultCode }: { resultCode: string })
             열어볼 수 있어요.
           </p>
           <p className="mt-6 w-full rounded-[18px] bg-[#f4f3ef] px-4 py-[18px] text-[14px] leading-[1.6] tracking-[-0.3px] break-keep text-[#8a887f]">
-            이 결과는 현재 브라우저에 저장되어 있어요.
+            로그인하지 않으면 테스트 결과를 잃어버릴 수 있어요 😭
           </p>
           <KakaoLoginButton
             className="mt-6"
