@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import resultBg from "@/assets/img/backgrounds/room-bg.png";
 import Typography from "@/components/shared/Typography";
@@ -6,7 +6,7 @@ import { useFriendNavigate } from "@/hooks/useFriendNavigate";
 import { useInitialViewportHeight } from "@/hooks/useInitialViewportHeight";
 import HeroTopBar from "./TopBar";
 import ChevronLeftIcon from "@/components/shared/icons/ChevronLeftIcon";
-import KitComposite from "./KitComposite";
+import KitComposite, { TOP_LABEL_HALF_HEIGHT, TOP_LABEL_RISE_RATIO } from "./KitComposite";
 
 interface KitItem {
   imageUrl?: string;
@@ -26,6 +26,9 @@ interface HeroProps {
 // 다음 섹션 제목이 상단바에 가리지 않는다.
 const TOP_BAR_HEIGHT = 124;
 
+// 제목 블록과 무대 맨 위 라벨 사이에 최소한 이만큼은 띄운다.
+const TITLE_STAGE_GAP = 12;
+
 export default function Hero({
   title = "팽이 지은",
   subtitle = "새벽 2시에도 카톡 폭격하는",
@@ -42,6 +45,36 @@ export default function Hero({
   const viewportHeight = useInitialViewportHeight();
   const characterCenterY = Math.max(420, viewportHeight * 0.58);
   const sectionRef = useRef<HTMLElement>(null);
+  const headerRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+
+  // 무대는 뷰포트 높이로만 자리를 잡는데 제목 블록은 형용사 길이에 따라 한 줄씩
+  // 내려온다. 형용사가 길면 제목이 무대 위로 솟은 도구 라벨 자리까지 내려와 겹친다.
+  // 실제 높이를 재서, 겹칠 때만 무대를 제목 아래로 밀어낸다(짧은 결과는 그대로다).
+  // 폰트가 늦게 로드되면서 줄 높이가 바뀌므로 ResizeObserver로 다시 잰다.
+  const [headerBottom, setHeaderBottom] = useState(0);
+  const [stageHeight, setStageHeight] = useState(0);
+
+  useLayoutEffect(() => {
+    const header = headerRef.current;
+    const stage = stageRef.current;
+    if (!header || !stage) return;
+
+    const measure = () => {
+      setHeaderBottom(header.offsetTop + header.offsetHeight);
+      setStageHeight(stage.offsetHeight);
+    };
+    measure();
+
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, []);
+
+  const stageTopLimit =
+    headerBottom + TITLE_STAGE_GAP + stageHeight * TOP_LABEL_RISE_RATIO + TOP_LABEL_HALF_HEIGHT;
+  const stageCenterY = Math.max(characterCenterY - 35, stageTopLimit + stageHeight / 2);
 
   // 히어로가 화면을 꽉 채워서 아래에 뭐가 더 있는지 안 보인다. 화살표를 눌러 바로 다음
   // 섹션(핵심 특징)으로 내려보낸다.
@@ -68,7 +101,7 @@ export default function Hero({
     <section
       ref={sectionRef}
       className="relative w-full overflow-hidden"
-      style={{ minHeight: characterCenterY + 300 }}
+      style={{ minHeight: stageCenterY + 335 }}
     >
       <img
         src={resultBg}
@@ -79,7 +112,10 @@ export default function Hero({
       <HeroTopBar title="장난감 소개서" onBack={handleBack} isDark={isTopBarDark} />
 
       {/* ----- 상단 배지 & 타이틀 섹션 ----- */}
-      <div className="relative z-10 flex flex-col items-center gap-4 px-5 pt-[100px]">
+      <div
+        ref={headerRef}
+        className="relative z-10 flex flex-col items-center gap-4 px-5 pt-[100px]"
+      >
         <div className="flex flex-col items-center gap-1 text-center">
           {/* 형용사가 이 결과의 개성이라 가장 잘 보여야 한다. 다만 "…했다고 하는"은
               뒤의 결과명이 붙어야 말이 되는 수식어구라, 배지로 감싸면 문장이 중간에서
@@ -107,8 +143,9 @@ export default function Hero({
       {/* 장난감 하나만 보여주면 같은 MBTI끼리 결과가 똑같아 보인다. 상자와 도구까지
           같이 놓아 256가지 조합이 첫 화면에서 바로 드러나게 한다. */}
       <div
+        ref={stageRef}
         className="absolute left-1/2 z-10 w-full -translate-x-1/2 -translate-y-1/2"
-        style={{ top: characterCenterY - 35, aspectRatio: "610 / 420" }}
+        style={{ top: stageCenterY, aspectRatio: "610 / 420" }}
       >
         <KitComposite toy={toy} packaging={packaging} openingTool={openingTool} />
       </div>

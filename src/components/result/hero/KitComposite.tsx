@@ -63,6 +63,11 @@ const KIND: Record<KitPart, string> = {
   packaging: "포장",
 };
 
+// 가장 위에 뜨는 라벨(도구)은 무대 위로 솟는다. 히어로가 무대를 제목 아래로 내릴 때
+// 이만큼 더 내려야 라벨이 제목에 올라타지 않는다. 비율은 무대 높이 기준, 절반 높이는 px.
+export const TOP_LABEL_RISE_RATIO = -LABELS.openingTool.y;
+export const TOP_LABEL_HALF_HEIGHT = 14;
+
 const LABEL_GAP = 1.4; // 라벨과 선 사이 여백
 const LABEL_HALF_H = 3.8; // 라벨 높이의 절반(단위 공간)
 const LEAD_STUB = 4.5; // 라벨에서 한 번 꺾여 나가는 길이
