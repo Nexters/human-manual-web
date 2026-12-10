@@ -10,6 +10,7 @@ import { DETAIL_CONTENT, DETAIL_ORDER } from "@/components/compatibility/detailA
 import LongTermTipCard from "@/components/compatibility/LongTermTipCard";
 import RelationshipGuidePurchaseCard from "@/components/compatibility/RelationshipGuidePurchaseCard";
 import NextChemiSection from "@/components/compatibility/NextChemiSection";
+import LockedPreview from "@/components/compatibility/LockedPreview";
 import CompatibilityPageSkeleton from "@/components/compatibility/skeleton";
 import CoupangPartnersAd from "@/components/shared/CoupangPartnersAd";
 import { useCompatibility } from "@/hooks/useCompatibility";
@@ -31,9 +32,11 @@ type DetailKey = CompatibilityDetailOutput["key"];
 // 이 페이지는 기본 프리텐다드 프리로드만 필요하다.
 const COMPATIBILITY_PAGE_FONT_SPECS = [PRETENDARD_FONT_SPEC];
 
-// 팁 문장 뒤에 이어지는 것처럼 보이게 흐리게 까는 자리 채움 문구. 화면 낭독기에는 읽히지 않는다.
+// 유료 설명서 미리보기로 흐리게 까는 자리 채움 문구. 화면 낭독기에는 읽히지 않는다.
 const LOCKED_TIP_FILLER =
   "서운한 마음이 쌓이기 전에 짧은 신호를 먼저 보내고, 서로 편한 타이밍을 정해두면 훨씬 편해져요.";
+const LOCKED_CONFLICT_FILLER =
+  "같은 장면에서 한 사람은 바로 풀고 싶고 다른 사람은 정리할 시간이 필요해서, 기다림이 서운함으로 바뀌는 순간이 있어요.";
 
 export default function CompatibilityPage() {
   const navigate = useNavigate();
@@ -274,26 +277,17 @@ export default function CompatibilityPage() {
               description={
                 <>
                   {tip.description}
-                  <button
-                    type="button"
-                    aria-label="서로에게 해줄 말 이어서 보기"
+                  <LockedPreview
+                    className="mt-2"
+                    filler={LOCKED_TIP_FILLER}
+                    label="이어서 보기"
+                    ariaLabel="서로에게 해줄 말 이어서 보기"
                     onClick={() =>
                       openRelationshipGuideFrom(
                         GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_TIPS_CLICK,
                       )
                     }
-                    className="relative mt-2 block w-full cursor-pointer rounded-[8px] text-left focus-visible:outline-2 focus-visible:outline-offset-2"
-                  >
-                    <span aria-hidden="true" className="line-clamp-2 block blur-[4px] select-none">
-                      {LOCKED_TIP_FILLER}
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className="text-sub-4 mt-1 block text-right text-[13px] font-semibold"
-                    >
-                      이어서 보기 ›
-                    </span>
-                  </button>
+                  />
                 </>
               }
             />
@@ -310,16 +304,11 @@ export default function CompatibilityPage() {
           </button>
         </div>
 
-        {/* ------- 우리 사이 더 자세히 보기 (아코디언) ------ */}
+        {/* ------- 두 사람의 작동 방식 (아코디언) ------ */}
         <div className="flex flex-col gap-4">
-          <div className="flex flex-col items-center gap-1 text-center">
-            <Typography variant="h2" className="text-gray-08">
-              우리 사이 더 자세히 보기
-            </Typography>
-            <Typography variant="me2" className="text-gray-07">
-              우리 사이를 자세히 살펴봐요
-            </Typography>
-          </div>
+          <Typography variant="h2" className="text-gray-08 text-center break-keep">
+            {data.mine.nickname}님과 {data.friend.nickname}님의 작동 방식
+          </Typography>
 
           <div className="flex flex-col gap-[10px]">
             {DETAIL_ORDER.map((key) => {
@@ -340,24 +329,18 @@ export default function CompatibilityPage() {
                       <Typography variant="sb4" className="text-gray-09 break-keep">
                         우리 사이에 서운함은 왜 생길까요?
                       </Typography>
-                      {/* 흐린 줄과 링크 문구를 한 버튼으로 묶어, 흐린 부분을 눌러도 이동한다. */}
-                      <button
-                        type="button"
+                      <LockedPreview
+                        className="mt-3"
+                        filler={LOCKED_CONFLICT_FILLER}
+                        label="우리만의 화해법 보러가기"
+                        ariaLabel="우리만의 화해법 보러가기"
+                        labelAlign="left"
                         onClick={() =>
                           openRelationshipGuideFrom(
                             GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_CONFLICT_CLICK,
                           )
                         }
-                        className="block w-full cursor-pointer rounded text-left focus-visible:outline-2 focus-visible:outline-offset-2"
-                      >
-                        <span aria-hidden="true" className="my-3 flex flex-col gap-2 blur-[4px]">
-                          <span className="bg-gray-03 block h-3 w-4/5 rounded" />
-                          <span className="bg-gray-03 block h-3 w-3/5 rounded" />
-                        </span>
-                        <span className="text-sub-4 block py-2 text-[14px] font-semibold">
-                          우리만의 화해법 보러가기
-                        </span>
-                      </button>
+                      />
                     </div>
                   )}
                 </DetailAccordionItem>
