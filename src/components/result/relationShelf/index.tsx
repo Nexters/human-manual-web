@@ -14,6 +14,8 @@ interface RelationShelfProps {
   // 점수 내림차순으로 정렬된 상태로 받는다.
   friends: CompatibilityRankingItemOutput[];
   onSelectFriend: (friendCode: string) => void;
+  /** 결과지 주인이 볼 때. 방문자에게 "우리 케미"는 맞지 않아 안내 문구를 나눈다. */
+  isOwner: boolean;
 }
 
 const PODIUM_COUNT = 3;
@@ -33,7 +35,12 @@ const CROWNS: Record<number, string> = { 1: crownGold, 2: crownSilver, 3: crownB
 const displayName = (friend: CompatibilityRankingItemOutput) => friend.nickname ?? friend.noun;
 
 // ------- RelationShelf UI ------
-export default function RelationShelf({ nickname, friends, onSelectFriend }: RelationShelfProps) {
+export default function RelationShelf({
+  nickname,
+  friends,
+  onSelectFriend,
+  isOwner,
+}: RelationShelfProps) {
   const [visibleCount, setVisibleCount] = useState(LIST_PAGE_SIZE);
 
   const isEmpty = friends.length === 0;
@@ -50,7 +57,9 @@ export default function RelationShelf({ nickname, friends, onSelectFriend }: Rel
         subtitle={
           isEmpty
             ? "친구와 케미를 보면 이곳에 하나씩 모여요"
-            : "가장 가까운 인연부터 차곡차곡 담았어요"
+            : isOwner
+              ? "친구를 눌러서 우리 케미를 확인해봐요"
+              : "가장 가까운 인연부터 차곡차곡 담았어요"
         }
       />
 

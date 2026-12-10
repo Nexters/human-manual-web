@@ -330,6 +330,7 @@ export default function ResultPage() {
         <RelationShelf
           nickname={resultNickname}
           friends={rankingData.rankings}
+          isOwner={!viewingSomeoneElse}
           onSelectFriend={(friendResultCode) => navigateToCompatibility(id ?? "", friendResultCode)}
         />
       )}
