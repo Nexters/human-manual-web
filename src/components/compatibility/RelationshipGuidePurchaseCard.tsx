@@ -14,7 +14,7 @@ type RelationshipGuidePurchaseCardProps = {
 const lockedTopics = [
   {
     title: "왜 같은 상황을 서로 다르게 받아들일까요?",
-    description: "두 사람의 관계 작동 방식",
+    description: "같은 말이 서로 다르게 들리는 이유",
   },
   {
     title: "서운함이 반복될 때 어디서 멈춰야 할까요?",
@@ -150,9 +150,9 @@ export default function RelationshipGuidePurchaseCard({
         </div>
 
         <Typography variant="h1" className="mt-5 text-gray-09 break-keep">
-          그런데 왜 우리는 가끔
+          지금 점검 안 하면
           <br />
-          <span className="text-sub-4">같은 순간에 엇갈릴까요?</span>
+          <span className="text-sub-4">그 삐걱임, 내년에도 그대로예요</span>
         </Typography>
 
         <Typography variant="me3" className="mt-3 text-gray-07 break-keep">
@@ -214,16 +214,10 @@ export default function RelationshipGuidePurchaseCard({
 
   return (
     <section className="border-point overflow-hidden rounded-[24px] border bg-gradient-to-b from-white to-[#fff9fc] px-5 py-7">
-      <div className="bg-sub-5 text-sub-4 inline-flex max-w-full rounded-full px-3 py-2 text-[12px] leading-none font-semibold tracking-[-0.48px]">
-        <span className="truncate">
-          ✦ {mineNickname}님과 {friendNickname}님의 관계 사용법
-        </span>
-      </div>
-
-      <Typography variant="h1" className="mt-5 text-gray-09 break-keep">
-        그런데 왜 우리는 가끔
+      <Typography variant="h1" className="text-gray-09 break-keep">
+        지금 점검 안 하면
         <br />
-        <span className="text-sub-4">같은 순간에 엇갈릴까요?</span>
+        <span className="text-sub-4">그 삐걱임, 내년에도 그대로예요</span>
       </Typography>
 
       <ul className="mt-6 flex flex-col gap-2">
@@ -240,8 +234,9 @@ export default function RelationshipGuidePurchaseCard({
 
       <div className="border-gray-02 mt-7 border-t pt-5">
         <div className="flex items-end justify-between gap-3">
-          <Typography variant="me3" className="pb-1 text-gray-06">
-            맞춤 관계 설명서
+          {/* 배지 대신 가격 옆에 두 사람 이름을 둬서, 결제 순간에 "우리 둘 것"임을 보여준다. */}
+          <Typography variant="me3" className="min-w-0 pb-1 text-gray-06 break-keep">
+            {mineNickname}님과 {friendNickname}님의 관계 설명서
           </Typography>
           <span className="shrink-0 text-[32px] leading-none font-bold tracking-[-1.28px] text-gray-09">
             990원
@@ -254,16 +249,13 @@ export default function RelationshipGuidePurchaseCard({
           className="bg-sub-4 mt-5 flex h-[58px] w-full items-center justify-center rounded-[14px] text-white shadow-[0_10px_22px_rgba(255,58,180,0.18)] transition-opacity hover:opacity-90 active:opacity-80"
         >
           <Typography variant="h2" as="span">
-            맞춤 관계 설명서 열기
+            우리 관계 점검하기
           </Typography>
         </button>
 
         <div className="mt-3 text-center text-gray-05">
           <Typography variant="me4" className="break-keep">
-            🔒 맞춤 관계 설명서는 결제한 나만 볼 수 있어요.
-          </Typography>
-          <Typography variant="me4" className="mt-0.5 break-keep">
-            상대방에게는 내용이 공개되지 않아요.
+            🔒 결제한 나만 볼 수 있고, 상대에게는 공개되지 않아요
           </Typography>
         </div>
       </div>
