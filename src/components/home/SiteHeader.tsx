@@ -3,12 +3,18 @@ import { Link, useLocation } from "react-router-dom";
 import AccountHeader from "@/components/auth/AccountHeader";
 import logo from "@/assets/img/logo.png";
 import { notifyHomeNavigation } from "@/lib/homeNavigation";
+import { OPEN_SITE_MENU_EVENT } from "@/lib/siteMenu";
 import "./home.css";
 
 export default function SiteHeader({ account = false }: { account?: boolean }) {
   const [visible, setVisible] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const location = useLocation();
+  useEffect(() => {
+    const open = () => setVisible(true);
+    window.addEventListener(OPEN_SITE_MENU_EVENT, open);
+    return () => window.removeEventListener(OPEN_SITE_MENU_EVENT, open);
+  }, []);
   useEffect(() => {
     if (visible) dialog.current?.showModal();
     else dialog.current?.close();

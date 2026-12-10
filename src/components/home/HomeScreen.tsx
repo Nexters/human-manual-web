@@ -1,4 +1,3 @@
-import KakaoLoginButton from "@/components/auth/KakaoLoginButton";
 import { useChemiShareModal } from "@/hooks/useChemiShareModal";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -6,7 +5,6 @@ import { useAuth, accountQueryKey } from "@/hooks/useAuth";
 import { getMyResults } from "@/api/auth";
 import { useAssessmentResult } from "@/hooks/useAssessment";
 import { useMyResultStore } from "@/stores/myResultStore";
-import { startKakaoLogin } from "@/lib/auth";
 import blocks from "@/assets/img/splash-blocks.png";
 import christmasBlocks from "@/assets/img/splash-blocks-xmas.webp";
 import logo from "@/assets/img/logo.png";
@@ -15,6 +13,7 @@ import Button from "@/components/shared/Button";
 import ShareNodesIcon from "@/components/shared/icons/ShareNodesIcon";
 import SeasonDecor from "@/components/season/SeasonDecor";
 import { activeSeason } from "@/lib/season";
+import { openSiteMenu } from "@/lib/siteMenu";
 import KitComposite, {
   TOP_LABEL_HALF_HEIGHT,
   TOP_LABEL_RISE_RATIO,
@@ -168,18 +167,17 @@ export default function HomeScreen({
               </Button>
             </>
           )}
-          {isGuest && (
-            <div className="pakit-save-prompt">
-              <KakaoLoginButton onClick={() => startKakaoLogin("/my/results")} />
-              <p className="pakit-save-notice">
-                로그인하지 않으면 결과가 사라질 수 있어요. 로그인하면 자동으로 보관돼요.
-              </p>
-            </div>
-          )}
           <div className="pakit-home-links">
             {result && (
               <button onClick={onStart} className="pakit-text-button">
                 다시 테스트하기
+              </button>
+            )}
+            {isGuest && (
+              // 큰 카카오 버튼은 "친구와 케미 테스트"와 시선을 나눈다. 링크 줄에 "로그인"만 두고,
+              // 누르면 카카오 공식 버튼이 있는 햄버거 메뉴를 연다.
+              <button type="button" onClick={openSiteMenu} className="pakit-text-button">
+                로그인
               </button>
             )}
             {auth.data && (

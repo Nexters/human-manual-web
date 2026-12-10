@@ -253,19 +253,8 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.pakit-save-prompt {
-  margin-top: 0;
-  text-align: center;
-}
-.pakit-hero-returning .pakit-save-prompt,
 .pakit-hero-returning .pakit-home-links {
   margin-top: 0;
-}
-.pakit-save-notice {
-  margin-top: 8px;
-  font-size: 12px;
-  line-height: 1.6;
-  color: #6b7684;
 }
 .pakit-drawer {
   position: fixed;
