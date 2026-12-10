@@ -249,7 +249,7 @@ export default function RelationshipGuidePurchaseCard({
           className="bg-sub-4 mt-5 flex h-[58px] w-full items-center justify-center rounded-[14px] text-white shadow-[0_10px_22px_rgba(255,58,180,0.18)] transition-opacity hover:opacity-90 active:opacity-80"
         >
           <Typography variant="h2" as="span">
-            우리 관계 점검하기
+            맞춤 관계 설명서 열기
           </Typography>
         </button>
 

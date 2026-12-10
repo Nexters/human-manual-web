@@ -4,7 +4,8 @@ import TopBar from "@/components/shared/TopBar";
 import InfoCard from "@/components/shared/InfoCard";
 import Typography from "@/components/shared/Typography";
 import MatchupProfileCard from "@/components/compatibility/MatchupProfileCard";
-import SynergyScoreCard from "@/components/compatibility/SynergyScoreCard";
+import ChemiScoreBadge from "@/components/compatibility/ChemiScoreBadge";
+import Chip from "@/components/shared/Chip";
 import DetailAccordionItem from "@/components/compatibility/DetailAccordionItem";
 import { DETAIL_CONTENT, DETAIL_ORDER } from "@/components/compatibility/detailAnalysisContent";
 import LongTermTipCard from "@/components/compatibility/LongTermTipCard";
@@ -241,10 +242,18 @@ export default function CompatibilityPage() {
           <Typography variant="me2" className="text-gray-07">
             {data.description}
           </Typography>
+          <div className="mt-2 flex flex-wrap justify-center gap-2">
+            {data.synergy.tags.map((tag) => (
+              <Chip key={tag} className="bg-sub-5 text-sub-4">
+                {tag}
+              </Chip>
+            ))}
+          </div>
         </div>
 
         {/* ------- 매치업 프로필 ------ */}
-        <div className="flex items-start justify-center gap-4">
+        {/* 두 프로필 사이 "×" 자리에 케미 점수 배지를 걸쳐 둔다. 배지가 양쪽 원에 살짝 겹친다. */}
+        <div className="flex items-start justify-center">
           <MatchupProfileCard
             nickname={data.mine.nickname}
             noun={data.mine.noun}
@@ -252,10 +261,8 @@ export default function CompatibilityPage() {
             imageAlt={`${data.mine.noun} 캐릭터`}
             onViewResult={() => navigate(`/result/${mine}`)}
           />
-          <div className="flex h-[134px] items-center justify-center">
-            <Typography variant="h2" className="text-gray-03">
-              ×
-            </Typography>
+          <div className="relative z-10 -mx-4 flex h-[134px] items-center justify-center">
+            <ChemiScoreBadge score={data.synergy.score} />
           </div>
           <MatchupProfileCard
             nickname={data.friend.nickname}
@@ -265,13 +272,6 @@ export default function CompatibilityPage() {
             onViewResult={() => navigate(`/result/${friend}`)}
           />
         </div>
-
-        <SynergyScoreCard
-          score={data.synergy.score}
-          label={data.synergy.title}
-          description={data.synergy.description}
-          tags={data.synergy.tags}
-        />
 
         {/* ------- 함께 있을 때 기억해주세요 (뒷문장은 유료 설명서 미리보기) ------ */}
         <div className="flex flex-col gap-4">
