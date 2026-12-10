@@ -21,7 +21,7 @@ export default function RelationshipGuideSamplePage() {
       <TopBar title="설명서 예시" onBack={goBack} />
       <div className="bg-sub-5 px-5 py-3 text-center">
         <Typography variant="me3" className="text-sub-4 font-semibold break-keep">
-          가상의 두 사람(지현 · ENFP, 규민 · ISTP)으로 만든 예시예요
+          지현님과 규민님은 예시를 위한 가상의 인물이에요
         </Typography>
       </div>
       <ReportView
