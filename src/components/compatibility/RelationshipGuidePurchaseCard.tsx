@@ -1,4 +1,5 @@
 import Typography from "@/components/shared/Typography";
+import SampleReportLink from "@/components/relationshipReport/SampleReportLink";
 
 type RelationshipGuidePurchaseCardProps = {
   mineNickname: string;
@@ -253,6 +254,7 @@ export default function RelationshipGuidePurchaseCard({
           </Typography>
         </button>
 
+        <SampleReportLink />
         <div className="mt-3 text-center text-gray-05">
           <Typography variant="me4" className="break-keep">
             🔒 결제한 나만 볼 수 있고, 상대에게는 공개되지 않아요

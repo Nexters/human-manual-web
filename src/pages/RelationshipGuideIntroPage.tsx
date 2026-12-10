@@ -3,6 +3,7 @@ import axios from "axios";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import TopBar from "@/components/shared/TopBar";
 import Typography from "@/components/shared/Typography";
+import SampleReportLink from "@/components/relationshipReport/SampleReportLink";
 import RelationshipGuidePurchaseCard from "@/components/compatibility/RelationshipGuidePurchaseCard";
 import { useCompatibility } from "@/hooks/useCompatibility";
 import { useToast } from "@/hooks/useToast";
@@ -12,7 +13,7 @@ import { cn } from "@/lib/cn";
 import { getPendingGenderSelection, savePaymentFlowContext } from "@/lib/paymentFlow";
 import { trackEvent } from "@/lib/google-analytics";
 import { GA_EVENTS } from "@/lib/google-analytics/event";
-import { reportPaths } from "@/components/relationshipReport/reportFlow";
+import { FROM_CARD, reportPaths } from "@/components/relationshipReport/reportFlow";
 
 function CenterMessage({ children }: { children: ReactNode }) {
   return (
@@ -68,13 +69,17 @@ export default function RelationshipGuideIntroPage() {
   const [searchParams] = useSearchParams();
   const mine = takeResultCode(searchParams.get("mine")) ?? "";
   const friend = takeResultCode(searchParams.get("friend")) ?? "";
+  const from = searchParams.get("from");
   const { data, isLoading, isError } = useCompatibility(mine, friend);
   const { open: openToast } = useToast();
   const [genderSelection] = useState(() => getPendingGenderSelection(mine, friend));
   const [isContinuing, setIsContinuing] = useState(false);
 
   const topBar = (
-    <TopBar title="맞춤 관계 설명서" onBack={() => navigate(reportPaths.gender(mine, friend))} />
+    <TopBar
+      title="맞춤 관계 설명서"
+      onBack={() => navigate(reportPaths.gender(mine, friend, from))}
+    />
   );
 
   if (!mine || !friend) {
@@ -110,7 +115,7 @@ export default function RelationshipGuideIntroPage() {
             두 사람의 성별을 먼저 선택해주세요.
           </Typography>
           <Link
-            to={reportPaths.gender(mine, friend)}
+            to={reportPaths.gender(mine, friend, from)}
             className="rounded-[12px] bg-gray-09 px-5 py-3 text-white"
           >
             성별 선택하기
@@ -167,7 +172,7 @@ export default function RelationshipGuideIntroPage() {
               이 정보로 설명서를 만들어요
             </Typography>
             <Link
-              to={reportPaths.gender(mine, friend)}
+              to={reportPaths.gender(mine, friend, from)}
               className="border-gray-02 text-gray-06 shrink-0 rounded-full border bg-white px-2.5 py-1 text-[12px] font-semibold"
             >
               수정
@@ -201,16 +206,45 @@ export default function RelationshipGuideIntroPage() {
           </p>
         </section>
 
-        <RelationshipGuidePurchaseCard
-          mineNickname={data.mine.nickname}
-          friendNickname={data.friend.nickname}
-          hasPurchased={hasPurchased}
-          mineIsLegacy={data.mine.is_legacy}
-          friendIsLegacy={data.friend.is_legacy}
-          onPurchase={handlePurchase}
-          onRetestMine={backToCompatibility}
-          onRequestFriendRetest={backToCompatibility}
-        />
+        {/* 결제 카드에서 온 사람은 방금 판매 카드를 봤으니 확인·가격·버튼만 둔다.
+            옛날 결과는 결제할 수 없어 재검사 안내가 있는 전체 카드를 그대로 보여준다. */}
+        {from === FROM_CARD && !data.mine.is_legacy && !data.friend.is_legacy ? (
+          <section aria-label="결제" className="mt-1">
+            <div className="flex items-end justify-between gap-3">
+              <Typography variant="me3" className="min-w-0 pb-1 text-gray-06 break-keep">
+                {data.mine.nickname}님과 {data.friend.nickname}님의 관계 설명서
+              </Typography>
+              <span className="shrink-0 text-[32px] leading-none font-bold tracking-[-1.28px] text-gray-09">
+                990원
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handlePurchase}
+              disabled={isContinuing}
+              className="bg-sub-4 mt-5 flex h-[58px] w-full items-center justify-center rounded-[14px] text-white shadow-[0_10px_22px_rgba(255,58,180,0.18)] transition-opacity hover:opacity-90 active:opacity-80 disabled:opacity-60"
+            >
+              <Typography variant="h2" as="span">
+                {hasPurchased ? "맞춤 관계 설명서 바로 보기" : "990원 결제하러 가기"}
+              </Typography>
+            </button>
+            <SampleReportLink />
+            <Typography variant="me4" className="mt-3 text-center text-gray-05 break-keep">
+              🔒 결제한 나만 볼 수 있고, 상대에게는 공개되지 않아요
+            </Typography>
+          </section>
+        ) : (
+          <RelationshipGuidePurchaseCard
+            mineNickname={data.mine.nickname}
+            friendNickname={data.friend.nickname}
+            hasPurchased={hasPurchased}
+            mineIsLegacy={data.mine.is_legacy}
+            friendIsLegacy={data.friend.is_legacy}
+            onPurchase={handlePurchase}
+            onRetestMine={backToCompatibility}
+            onRequestFriendRetest={backToCompatibility}
+          />
+        )}
       </div>
     </div>
   );

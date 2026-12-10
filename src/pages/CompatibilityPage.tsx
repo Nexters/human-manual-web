@@ -12,6 +12,7 @@ import LongTermTipCard from "@/components/compatibility/LongTermTipCard";
 import RelationshipGuidePurchaseCard from "@/components/compatibility/RelationshipGuidePurchaseCard";
 import NextChemiSection from "@/components/compatibility/NextChemiSection";
 import LockedPreview from "@/components/compatibility/LockedPreview";
+import { FROM_CARD, reportPaths } from "@/components/relationshipReport/reportFlow";
 import CompatibilityPageSkeleton from "@/components/compatibility/skeleton";
 import CoupangPartnersAd from "@/components/shared/CoupangPartnersAd";
 import { useCompatibility } from "@/hooks/useCompatibility";
@@ -195,10 +196,10 @@ export default function CompatibilityPage() {
 
   const handleRelationshipGuideAction = () => {
     trackEvent(GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_PURCHASE_CLICK);
-    openRelationshipGuide();
+    openRelationshipGuide(FROM_CARD);
   };
 
-  const openRelationshipGuide = () => {
+  const openRelationshipGuide = (from?: string) => {
     const paidOrderId = data.relationship_report?.order_id;
     if (hasPurchasedRelationshipReport && paidOrderId) {
       savePaymentFlowContext(paidOrderId, { mine, friend });
@@ -207,9 +208,7 @@ export default function CompatibilityPage() {
       );
       return;
     }
-    navigate(
-      `/compatibility/report/gender?mine=${encodeURIComponent(mine)}&friend=${encodeURIComponent(friend)}`,
-    );
+    navigate(reportPaths.gender(mine, friend, from));
   };
 
   const purchaseCard = (

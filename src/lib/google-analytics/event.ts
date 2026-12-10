@@ -150,6 +150,12 @@ export const GA_EVENTS = {
       category: "compatibility",
       label: "관계설명서_화해법버튼",
     },
+    // 결제 버튼 아래 "설명서 예시 보기". 예시를 본 사람이 결제까지 가는지 비교한다.
+    RELATIONSHIP_GUIDE_SAMPLE_CLICK: {
+      action: "relationship_guide_sample_click",
+      category: "compatibility",
+      label: "관계설명서_예시보기",
+    },
     // 성별 선택 뒤 설명서 소개 페이지의 결제 버튼.
     RELATIONSHIP_GUIDE_INTRO_CLICK: {
       action: "relationship_guide_purchase_click",

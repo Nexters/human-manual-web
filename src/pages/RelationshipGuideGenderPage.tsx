@@ -44,6 +44,7 @@ export default function RelationshipGuideGenderPage() {
   const [searchParams] = useSearchParams();
   const mine = takeResultCode(searchParams.get("mine")) ?? "";
   const friend = takeResultCode(searchParams.get("friend")) ?? "";
+  const from = searchParams.get("from");
   const { data, isLoading, isError } = useCompatibility(mine, friend);
   const [savedSelection] = useState(() => getPendingGenderSelection(mine, friend));
   const [mineGender, setMineGender] = useState<Gender | null>(() =>
@@ -98,7 +99,7 @@ export default function RelationshipGuideGenderPage() {
   const handleCreate = () => {
     if (!mineGender || !partnerGender) return;
     savePendingGenderSelection(mine, friend, { mineGender, partnerGender });
-    navigate(reportPaths.intro(mine, friend));
+    navigate(reportPaths.intro(mine, friend, from));
   };
 
   return (
