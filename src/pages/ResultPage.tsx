@@ -14,6 +14,7 @@ import RelationShelf from "@/components/result/relationShelf";
 import ShareResult from "@/components/result/shareResult";
 import FriendChemiTestModal from "@/components/result/FriendChemiTestModal";
 import ResultPageSkeleton from "@/components/result/skeleton";
+import FloatingChemiButton from "@/components/result/FloatingChemiButton";
 import ScrollButtons from "@/components/result/ScrollButtons";
 import CoupangPartnersAd from "@/components/shared/CoupangPartnersAd";
 import Typography from "@/components/shared/Typography";
@@ -65,6 +66,10 @@ export default function ResultPage() {
 
   const { ref: unboxingKitStartRef, hasPassed: isPastHero } = useScrollPassed<HTMLDivElement>({
     offset: TOP_BAR_HEIGHT,
+  });
+  // 케미 섹션 윗변이 화면 아래로 들어오면 떠 있는 케미 버튼을 숨긴다.
+  const { ref: chemiSectionRef, hasPassed: reachedChemiSection } = useScrollPassed<HTMLDivElement>({
+    offset: typeof window === "undefined" ? 0 : window.innerHeight,
   });
 
   // 같은 결과 코드에 대해 refetch 등으로 중복 전송되지 않도록, id별로 1회만 기록한다.
@@ -304,6 +309,7 @@ export default function ResultPage() {
       />
 
       {/* ------- 결과지 공유 UI ------ */}
+      <div ref={chemiSectionRef} />
       <ShareResult
         nickname={resultNickname}
         imageUrl={overview.image_url}
@@ -338,7 +344,28 @@ export default function ResultPage() {
       {/* ------- 쿠팡 파트너스 광고 ------ */}
       <CoupangPartnersAd />
 
-      {/* ------- 상·하단 이동 플로팅 버튼 ------ */}
+      {/* ------- 떠 있는 케미 버튼: 아래 케미 섹션의 첫 버튼과 같은 일을 한다 ------ */}
+      <FloatingChemiButton
+        label={
+          viewingSomeoneElse
+            ? `${resultNickname ? `${resultNickname}님` : "이 친구"}과 케미 보기`
+            : friendNickname
+              ? `${friendNickname}님과 케미 보기`
+              : "친구랑 케미 보기"
+        }
+        visible={isPastHero && !reachedChemiSection}
+        loading={checkingChemi || viewerLoading}
+        onClick={() => {
+          trackEvent(GA_EVENTS.RESULT.FLOATING_CHEMI_CLICK);
+          if (viewingSomeoneElse) {
+            if (viewerResult) void handleViewChemi();
+            else openInvitedChemiOptions();
+          } else if (friendNickname) void handleViewChemi();
+          else openChemiTestModal();
+        }}
+      />
+
+      {/* ------- 맨 위로 플로팅 버튼(아래로 가기는 케미 버튼이 맡는다) ------ */}
       <ScrollButtons />
     </div>
   );

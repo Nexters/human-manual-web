@@ -108,6 +108,12 @@ export const GA_EVENTS = {
       category: "result",
       label: "친구_케미_테스트_문구공유",
     },
+    // 결과지를 읽는 중 화면 아래에 떠 있는 케미 버튼. 케미 섹션 버튼과 위치별 클릭을 비교한다.
+    FLOATING_CHEMI_CLICK: {
+      action: "result_floating_chemi_click",
+      category: "result",
+      label: "결과페이지_플로팅_케미버튼",
+    },
     RETRY: {
       action: "result_retry",
       category: "result",
