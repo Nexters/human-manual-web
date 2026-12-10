@@ -138,7 +138,7 @@ export const GA_EVENTS = {
       category: "compatibility",
       label: "관계설명서_팁버튼",
     },
-    // "서운함을 푸는 속도는?" 항목 안의 "우리만의 화해법 보러가기".
+    // "서운함을 다루는 방식은?" 항목 안의 "이 패턴 멈추는 법 보기".
     RELATIONSHIP_GUIDE_CONFLICT_CLICK: {
       action: "relationship_guide_purchase_click",
       category: "compatibility",

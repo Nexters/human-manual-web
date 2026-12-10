@@ -21,7 +21,7 @@ export const DETAIL_CONTENT: Record<DetailKey, DetailContent> = {
   },
   conflict: {
     icon: conflictIcon,
-    question: "서운함을 푸는 속도는?",
+    question: "서운함을 다루는 방식은?",
   },
   care: {
     icon: careIcon,

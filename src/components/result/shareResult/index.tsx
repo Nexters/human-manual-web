@@ -195,18 +195,10 @@ export default function ShareResult({
           </button>
         )}
 
-        {/* Figma 폭 비율 129:210 ≈ 37:63 */}
+        {/* 남의 결과지: 내 테스트를 시작하는 "테스트 하기"와 이 결과지 공유를 나란히 둔다.
+            Figma 폭 비율 129:210 ≈ 37:63.
+            내 결과지: 이미 테스트를 마쳤으니 "테스트 하기" 없이 공유만 둔다. */}
         {invitation ? (
-          <button
-            type="button"
-            onClick={handleCopyLink}
-            className="border-main-light text-main flex h-[54px] w-full items-center justify-center rounded-[10px] border-[1.5px] bg-white transition-opacity hover:opacity-90 active:opacity-80"
-          >
-            <Typography variant="h2" as="span">
-              ↗ 이 결과지 공유
-            </Typography>
-          </button>
-        ) : (
           <div className="flex w-full gap-3">
             <button
               type="button"
@@ -223,10 +215,20 @@ export default function ShareResult({
               className="border-main-light text-main flex h-[54px] flex-[63] items-center justify-center rounded-[10px] border-[1.5px] bg-white transition-opacity hover:opacity-90 active:opacity-80"
             >
               <Typography variant="h2" as="span">
-                ↗ 내 결과지 공유
+                ↗ 이 결과지 공유
               </Typography>
             </button>
           </div>
+        ) : (
+          <button
+            type="button"
+            onClick={handleCopyLink}
+            className="border-main-light text-main flex h-[54px] w-full items-center justify-center rounded-[10px] border-[1.5px] bg-white transition-opacity hover:opacity-90 active:opacity-80"
+          >
+            <Typography variant="h2" as="span">
+              ↗ 내 결과지 공유
+            </Typography>
+          </button>
         )}
       </div>
     </div>

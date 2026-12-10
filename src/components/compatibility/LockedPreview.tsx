@@ -43,10 +43,10 @@ export default function LockedPreview({
         aria-hidden="true"
         className={cn(
           "text-sub-4 block font-semibold",
-          labelAlign === "right" ? "mt-1 text-right text-[13px]" : "mt-3 py-1 text-[14px]",
+          labelAlign === "right" ? "mt-1 text-right text-[13px]" : "mt-2 py-1 text-[14px]",
         )}
       >
-        {labelAlign === "right" ? `${label} ›` : label}
+        {label} ›
       </span>
     </button>
   );

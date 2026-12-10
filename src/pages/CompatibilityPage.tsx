@@ -63,8 +63,9 @@ export default function CompatibilityPage() {
     });
   }, [data, fontsReady]);
 
-  // 상세 내용을 바로 읽을 수 있도록 모두 펼치고, 각 칸은 독립적으로 접을 수 있다.
-  const [openKeys, setOpenKeys] = useState<Set<DetailKey>>(() => new Set(DETAIL_ORDER));
+  // 위 두 칸(거리감, 서운함)만 펼쳐 둔다. 서운함 칸 안에 설명서 미리보기가 있어 처음부터 보이게 하고,
+  // 아래 두 칸은 접어 결제 카드까지 가는 길을 줄인다.
+  const [openKeys, setOpenKeys] = useState<Set<DetailKey>>(() => new Set(DETAIL_ORDER.slice(0, 2)));
   const toggleDetail = (key: DetailKey) => {
     setOpenKeys((prev) => {
       const next = new Set(prev);
@@ -210,6 +211,21 @@ export default function CompatibilityPage() {
     );
   };
 
+  const purchaseCard = (
+    <div id="relationship-guide" ref={relationshipGuideRef} className="scroll-mt-20">
+      <RelationshipGuidePurchaseCard
+        mineNickname={data.mine.nickname}
+        friendNickname={data.friend.nickname}
+        hasPurchased={hasPurchasedRelationshipReport}
+        mineIsLegacy={data.mine.is_legacy}
+        friendIsLegacy={data.friend.is_legacy}
+        onPurchase={handleRelationshipGuideAction}
+        onRetestMine={handleRetestMine}
+        onRequestFriendRetest={() => void handleRequestFriendRetest()}
+      />
+    </div>
+  );
+
   return (
     <div className="bg-gray-00 flex min-h-dvh flex-col">
       {topBar}
@@ -292,16 +308,6 @@ export default function CompatibilityPage() {
               }
             />
           ))}
-
-          <button
-            type="button"
-            onClick={() =>
-              openRelationshipGuideFrom(GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_TIPS_CLICK)
-            }
-            className="bg-sub-5 text-sub-4 flex h-12 w-full items-center justify-center rounded-[12px] text-[15px] font-semibold transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 active:opacity-80"
-          >
-            서로에게 해줄 말 이어서 보기
-          </button>
         </div>
 
         {/* ------- 두 사람의 작동 방식 (아코디언) ------ */}
@@ -325,15 +331,19 @@ export default function CompatibilityPage() {
                   onToggle={() => toggleDetail(key)}
                 >
                   {key === "conflict" && (
-                    <div className="border-gray-02 mt-4 border-t pt-4">
+                    <div className="mt-5">
                       <Typography variant="sb4" className="text-gray-09 break-keep">
-                        우리 사이에 서운함은 왜 생길까요?
+                        어랏?{" "}
+                        <span className="box-decoration-clone bg-[linear-gradient(transparent_55%,#ffc4df_55%)]">
+                          {data.mine.nickname}님과 {data.friend.nickname}님
+                        </span>
+                        의 반복하는 갈등 패턴이 보여요
                       </Typography>
                       <LockedPreview
-                        className="mt-3"
+                        className="mt-1.5"
                         filler={LOCKED_CONFLICT_FILLER}
-                        label="우리만의 화해법 보러가기"
-                        ariaLabel="우리만의 화해법 보러가기"
+                        label="이 패턴 멈추는 법 보기"
+                        ariaLabel="이 패턴 멈추는 법 보기"
                         labelAlign="left"
                         onClick={() =>
                           openRelationshipGuideFrom(
@@ -354,21 +364,12 @@ export default function CompatibilityPage() {
           description={data.relationship_tip.description}
         />
 
-        <div id="relationship-guide" ref={relationshipGuideRef} className="scroll-mt-20">
-          <RelationshipGuidePurchaseCard
-            mineNickname={data.mine.nickname}
-            friendNickname={data.friend.nickname}
-            hasPurchased={hasPurchasedRelationshipReport}
-            mineIsLegacy={data.mine.is_legacy}
-            friendIsLegacy={data.friend.is_legacy}
-            onPurchase={handleRelationshipGuideAction}
-            onRetestMine={handleRetestMine}
-            onRequestFriendRetest={() => void handleRequestFriendRetest()}
-          />
-        </div>
+        {hasMyCode && purchaseCard}
       </div>
 
       {/* ------- 다른 친구랑 케미 보기 ------ */}
+      {/* 당사자는 설명서 → 결제 카드 → 다음 케미 순서. 결과가 없는 제3자는 남의 설명서를 살 일이
+          거의 없으니 "나도 테스트하기"를 결제 카드보다 먼저 보여준다. */}
       <NextChemiSection
         myNickname={data.mine.nickname}
         myImageUrl={hasMyCode ? myResult?.overview.image_url : undefined}
@@ -377,6 +378,8 @@ export default function CompatibilityPage() {
         onStartTest={() => navigate("/", { state: { startTest: true } })}
         onShareChemiPage={() => void handleShare()}
       />
+
+      {!hasMyCode && <div className="px-5 pb-8">{purchaseCard}</div>}
 
       {/* ------- 쿠팡 파트너스 광고 ------ */}
       <CoupangPartnersAd />
