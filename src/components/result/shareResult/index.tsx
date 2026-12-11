@@ -6,12 +6,15 @@ import { useFriendNavigate } from "@/hooks/useFriendNavigate";
 import { useTestStore } from "@/stores/testStore";
 import { trackEvent } from "@/lib/google-analytics";
 import { GA_EVENTS } from "@/lib/google-analytics/event";
+import { entryState } from "@/lib/google-analytics/entry";
 import friendBear from "@/assets/img/result/share/bear.png";
 import questionMark from "@/assets/img/result/share/question.png";
 
 interface ShareResultProps {
   /** 이 결과지 주인의 닉네임. 프로필 대결 왼쪽 라벨에 쓴다. */
   nickname: string;
+  /** 내가 만든 결과인지. GA 에서 결과지 링크 복사를 나눠 본다. */
+  isMyResult?: boolean;
   /** 초대받은 사람이 초대한 친구의 결과지를 구경 중인 경우. */
   invitation?: { hasMyResult: boolean; onStart: () => void };
   /** 이 결과지 주인의 장난감 이미지. 프로필 대결 왼쪽 자리에 들어간다. */
@@ -55,6 +58,7 @@ function SectionHeading({ title, subtitle }: { title: string; subtitle: string }
 export default function ShareResult({
   nickname,
   invitation,
+  isMyResult = false,
   imageUrl,
   friendNickname,
   friendImageUrl,
@@ -82,14 +86,13 @@ export default function ShareResult({
     } catch {
       // 클립보드 권한이 없는 환경에서도 복사 완료 토스트는 그대로 노출
     }
-    trackEvent(GA_EVENTS.RESULT.INVITE_LINK_SHARE);
+    trackEvent({ ...GA_EVENTS.RESULT.LINK_COPY, label: isMyResult ? "내결과" : "남의결과" });
     openToast("결과지 링크를 복사했어요");
   };
 
   const handleRetry = () => {
-    trackEvent(GA_EVENTS.RESULT.RETRY);
     resetTest();
-    navigate("/?start=1");
+    navigate("/?start=1", { state: entryState("결과지") });
   };
 
   return (

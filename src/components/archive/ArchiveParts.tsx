@@ -1,3 +1,4 @@
+import { entryState } from "@/lib/google-analytics/entry";
 import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { useAssessmentResult } from "@/hooks/useAssessment";
@@ -185,7 +186,7 @@ export function ArchiveCard({
       confirmLabel: "새 테스트 시작하기",
       onConfirm: () => {
         close();
-        navigate("/?start=1");
+        navigate("/?start=1", { state: entryState("보관함") });
       },
     });
   return (

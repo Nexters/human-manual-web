@@ -13,6 +13,7 @@ import {
 import { accountQueryKey, useAuth } from "@/hooks/useAuth";
 import { useAssessmentResult } from "@/hooks/useAssessment";
 import { useCompatibilityRanking } from "@/hooks/useCompatibility";
+import { entryState } from "@/lib/google-analytics/entry";
 import { useChemiShareModal as useShareChemi } from "@/hooks/useChemiShareModal";
 import { useModal } from "@/hooks/useModal";
 import { startKakaoLogin } from "@/lib/auth";
@@ -178,7 +179,7 @@ function ResultsTab({ isMember, myResults }: { isMember: boolean; myResults: Toy
       </button>
     </>
   );
-  const shareChemi = useShareChemi(myResults[0]);
+  const shareChemi = useShareChemi(myResults[0], "보관함_내결과");
   const openResult = (code: string) => navigate(`/result/${encodeURIComponent(code)}`);
   const [primaryResult, ...older] = myResults;
 
@@ -190,7 +191,9 @@ function ResultsTab({ isMember, myResults }: { isMember: boolean; myResults: Toy
           <br />
           자동으로 이곳에 보관돼요.
         </EmptyState>
-        <PillButton onClick={() => navigate("/?start=1")}>테스트 시작하기</PillButton>
+        <PillButton onClick={() => navigate("/?start=1", { state: entryState("보관함") })}>
+          테스트 시작하기
+        </PillButton>
       </>
     );
   }
@@ -259,7 +262,9 @@ function ResultsTab({ isMember, myResults }: { isMember: boolean; myResults: Toy
       )}
       <div className="mt-auto pt-6">
         <PillButton onClick={() => void shareChemi()}>친구에게 케미 테스트 보내기</PillButton>
-        <TextLink onClick={() => navigate("/?start=1")}>새 테스트 시작하기</TextLink>
+        <TextLink onClick={() => navigate("/?start=1", { state: entryState("보관함") })}>
+          새 테스트 시작하기
+        </TextLink>
       </div>
     </>
   );
@@ -310,7 +315,7 @@ function CompatibilitiesTab({
   const navigate = useNavigate();
   const basis = myResults[0];
   const basisDetail = useAssessmentResult(basis?.code ?? "");
-  const shareChemi = useShareChemi(basis);
+  const shareChemi = useShareChemi(basis, "보관함_케미");
   const localRanking = useCompatibilityRanking(!isMember ? (basis?.code ?? "") : "");
 
   if (!basis) {
@@ -321,7 +326,9 @@ function CompatibilitiesTab({
           <br />
           친구와의 케미를 확인할 수 있어요.
         </EmptyState>
-        <PillButton onClick={() => navigate("/?start=1")}>테스트 시작</PillButton>
+        <PillButton onClick={() => navigate("/?start=1", { state: entryState("보관함") })}>
+          테스트 시작
+        </PillButton>
         {!isMember && <KakaoLoginButton className="mt-3" onClick={startKakaoLogin} />}
       </>
     );
@@ -338,7 +345,9 @@ function CompatibilitiesTab({
   const withBasis = sorted.filter((c) => c.mine.result_code === basis.code);
   const others = sorted.filter((c) => c.mine.result_code !== basis.code);
   const openPair = (c: AccountCompatibility) =>
-    navigate(compatPath(c.mine.result_code, c.friend.result_code));
+    navigate(compatPath(c.mine.result_code, c.friend.result_code), {
+      state: entryState("보관함"),
+    });
 
   return (
     <>
@@ -431,7 +440,11 @@ function CompatibilitiesTab({
                 key={friend.result_code}
                 item={{ friend, score: friend.score }}
                 subtitle={friend.result_name || friend.noun}
-                onClick={() => navigate(compatPath(basis.code, friend.result_code))}
+                onClick={() =>
+                  navigate(compatPath(basis.code, friend.result_code), {
+                    state: entryState("보관함"),
+                  })
+                }
               />
             ))
           ) : (

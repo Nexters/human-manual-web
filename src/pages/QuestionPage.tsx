@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import ActionQuestion from "@/components/question/ActionQuestion";
 import CarouselChoiceQuestion from "@/components/question/CarouselChoiceQuestion";
@@ -61,11 +61,6 @@ const QuestionPage = () => {
   const pressed =
     question?.kind === "action" && answers[question.questionId] === question.pressValue;
 
-  useEffect(() => {
-    if (order === null || !question) return;
-    trackEvent({ ...GA_EVENTS.QUESTION.VIEW, label: `${order}번_문항` });
-  }, [order, question]);
-
   if (!nickname) {
     return <Navigate to={appendFriendParam("/", friendCode)} replace />;
   }
@@ -104,12 +99,10 @@ const QuestionPage = () => {
       setAnswer(question.questionId, question.skipValue);
       return;
     }
-    if (order === 1) trackEvent(GA_EVENTS.QUESTION.EXIT);
     navigate(order > 1 ? `/test/${order - 1}` : "/");
   };
 
   const handleReset = () => {
-    trackEvent({ ...GA_EVENTS.QUESTION.RESET, label: `${order}번_문항에서_다시하기` });
     reset();
     setResetOpen(false);
     navigate("/test/1");

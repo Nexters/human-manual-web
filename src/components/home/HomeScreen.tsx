@@ -68,7 +68,7 @@ export default function HomeScreen({
         }
       : null;
   const kit = result ? detail.data?.unboxing_kit : undefined;
-  const openChemiTest = useChemiShareModal(result ?? undefined);
+  const openChemiTest = useChemiShareModal(result ?? undefined, "홈");
   const season = activeSeason();
   return (
     <div className="pakit-home" data-season={season ?? undefined}>

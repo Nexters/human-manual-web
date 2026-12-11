@@ -168,6 +168,9 @@ const adapter: AxiosAdapter = async (config) => {
     const friend = findResult(config.params?.friend ?? url.searchParams.get("friend") ?? "");
     return mine && friend ? ok({ ...mockCompatibility, mine, friend }) : fail(404);
   }
+  if (path === "/api/compatibility/report-purchase-click" && method === "POST") {
+    return ok(null, 204);
+  }
   if (path === "/api/payments/kakaopay" && method === "GET") {
     if (!isLoggedIn() || !config.withCredentials || scenario === "payments-expired")
       return fail(401);

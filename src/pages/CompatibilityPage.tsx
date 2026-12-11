@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import TopBar from "@/components/shared/TopBar";
 import InfoCard from "@/components/shared/InfoCard";
 import Typography from "@/components/shared/Typography";
@@ -16,6 +16,7 @@ import { FROM_CARD, reportPaths } from "@/components/relationshipReport/reportFl
 import CompatibilityPageSkeleton from "@/components/compatibility/skeleton";
 import TrackOnView from "@/components/shared/TrackOnView";
 import CoupangPartnersAd from "@/components/shared/CoupangPartnersAd";
+import { reportPurchaseClick } from "@/api/compatibility";
 import { useCompatibility } from "@/hooks/useCompatibility";
 import { useAssessmentResult } from "@/hooks/useAssessment";
 import { useToast } from "@/hooks/useToast";
@@ -25,6 +26,8 @@ import { takeResultCode } from "@/lib/resultCode";
 import { usePrimaryResult } from "@/hooks/usePrimaryResult";
 import { trackEvent } from "@/lib/google-analytics";
 import { GA_EVENTS } from "@/lib/google-analytics/event";
+import { entryState, readEntry } from "@/lib/google-analytics/entry";
+import { firstInSession } from "@/lib/google-analytics/firstInSession";
 import { PRETENDARD_FONT_SPEC } from "@/constants/fonts";
 import { savePaymentFlowContext } from "@/lib/paymentFlow";
 import type { CompatibilityDetailOutput } from "@/types/compatibility";
@@ -58,6 +61,14 @@ export default function CompatibilityPage() {
   const hasMyCode = Boolean(savedResultCode) && !myResultError;
   const fontsReady = useFontsReady(COMPATIBILITY_PAGE_FONT_SPECS);
   const relationshipGuideRef = useRef<HTMLDivElement>(null);
+
+  const location = useLocation();
+  useEffect(() => {
+    if (!data || !firstInSession(`compatibility:${mine}:${friend}`)) return;
+    const entry =
+      readEntry(location.state) ?? (location.key === "default" ? "링크로_바로열기" : "기타");
+    trackEvent({ ...GA_EVENTS.COMPATIBILITY.VIEW, label: entry });
+  }, [data, mine, friend, location.state, location.key]);
 
   useEffect(() => {
     if (!data || !fontsReady || window.location.hash !== "#relationship-guide") return;
@@ -137,10 +148,7 @@ export default function CompatibilityPage() {
     } catch {
       // 클립보드 권한이 없는 환경에서도 안내는 그대로 노출한다
     }
-    trackEvent({
-      ...GA_EVENTS.ONBOARDING.COMPATIBILITY_START,
-      label: "케미페이지_내케미링크복사",
-    });
+    trackEvent({ ...GA_EVENTS.CHEMI_SHARE.SHARE, label: "케미페이지_링크복사" });
     openToast("내 케미 링크를 복사했어요");
   };
 
@@ -154,7 +162,9 @@ export default function CompatibilityPage() {
   };
 
   const handleRetestMine = () => {
-    navigate(`/?friend=${encodeURIComponent(friend)}&start=1`);
+    navigate(`/?friend=${encodeURIComponent(friend)}&start=1`, {
+      state: entryState("케미페이지"),
+    });
   };
 
   const handleRequestFriendRetest = async () => {
@@ -162,6 +172,7 @@ export default function CompatibilityPage() {
     url.searchParams.set("friend", mine);
     url.searchParams.set("start", "1");
     const usesSystemShare = canUseSystemShare();
+    trackEvent({ ...GA_EVENTS.CHEMI_SHARE.SHARE, label: "케미페이지_새테스트요청" });
 
     await share({
       text: `${data.friend.nickname}님, 우리 새 결과로 케미 다시 봐요!\n${url.toString()}`,
@@ -188,7 +199,7 @@ export default function CompatibilityPage() {
     category: string;
     label: string;
   }) => {
-    trackEvent(event);
+    if (!hasPurchasedRelationshipReport) trackEvent(event);
     const canOpen =
       hasPurchasedRelationshipReport || (!data.mine.is_legacy && !data.friend.is_legacy);
     if (canOpen) openRelationshipGuide();
@@ -196,7 +207,11 @@ export default function CompatibilityPage() {
   };
 
   const handleRelationshipGuideAction = () => {
-    trackEvent(GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_PURCHASE_CLICK);
+    if (!hasPurchasedRelationshipReport) {
+      trackEvent(GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_PURCHASE_CLICK);
+      // 결제 퍼널 이탈 지점을 결과 코드 단위로 보려고 백엔드에도 남긴다.
+      void reportPurchaseClick(mine, friend);
+    }
     openRelationshipGuide(FROM_CARD);
   };
 
@@ -217,6 +232,7 @@ export default function CompatibilityPage() {
       {/* 이미 샀거나 다시 테스트해야 하는 쌍은 구매할 수 없으니 노출 수에서 뺀다. */}
       <TrackOnView
         key={`${mine}:${friend}`}
+        onceKey={`guide-card:${mine}:${friend}`}
         event={GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_CARD_VIEW}
         enabled={!hasPurchasedRelationshipReport && !data.mine.is_legacy && !data.friend.is_legacy}
       >
@@ -380,7 +396,9 @@ export default function CompatibilityPage() {
         myImageUrl={hasMyCode ? myResult?.overview.image_url : undefined}
         hasMyCode={hasMyCode}
         onShareMyChemiLink={() => void handleCopyMyChemiLink(savedResultCode ?? "")}
-        onStartTest={() => navigate("/", { state: { startTest: true } })}
+        onStartTest={() =>
+          navigate("/", { state: { startTest: true, ...entryState("케미페이지") } })
+        }
         onShareChemiPage={() => void handleShare()}
       />
 

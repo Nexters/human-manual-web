@@ -34,6 +34,8 @@ import { findFirstIncompleteOrder, useTestStore } from "@/stores/testStore";
 import { trackEvent } from "@/lib/google-analytics";
 import { trackMetaEvent } from "@/lib/meta-pixel";
 import { GA_EVENTS } from "@/lib/google-analytics/event";
+import { entryState, readEntry } from "@/lib/google-analytics/entry";
+import { firstInSession } from "@/lib/google-analytics/firstInSession";
 import { HOME_NAVIGATION_EVENT } from "@/lib/homeNavigation";
 import notebookBg from "@/assets/img/notebook-bg.jpg";
 import partIntroBg from "@/assets/img/part-intro-bg.jpg";
@@ -73,6 +75,17 @@ export default function OnboardingPage() {
     isError: friendPreviewError,
   } = useAssessmentResult(friendCode ?? "");
   const participantCount = useCompletedTestCount();
+
+  // 앱 안에서 옮겨 온 화면(key 가 "default" 가 아님)과 로그인하고 돌아온 화면(restore=1)도
+  // 주소에 friend 가 남아 있다. 밖에서 초대 링크를 연 경우만 유입으로 센다.
+  useEffect(() => {
+    if (!friendCode || location.key !== "default") return;
+    if (new URLSearchParams(location.search).get("restore") === "1") return;
+    // 보내기 전에 자기 링크를 열어본 경우는 초대가 아니다.
+    if (useMyResultStore.getState().resultCode === friendCode) return;
+    if (firstInSession(`invite:${friendCode}`)) trackEvent(GA_EVENTS.ONBOARDING.INVITE_LANDING);
+  }, [friendCode, location.key, location.search]);
+
   const queryClient = useQueryClient();
   const auth = useAuth();
   const { code: savedResultCode, account: accountResults } = usePrimaryResult();
@@ -111,13 +124,9 @@ export default function OnboardingPage() {
           queryFn: () => getCompatibility(mine, friend),
         });
         rememberResultCode(mine);
-        trackEvent({
-          ...GA_EVENTS.ONBOARDING.COMPATIBILITY_START,
-          label: "친구링크_자동케미",
-        });
         navigateToCompatibility(
           `/compatibility?mine=${encodeURIComponent(mine)}&friend=${encodeURIComponent(friend)}`,
-          { replace: true },
+          { replace: true, state: entryState("친구초대링크") },
         );
       } catch {
         // 케미를 못 만들면 초대 미리보기를 그대로 보여준다.
@@ -176,11 +185,9 @@ export default function OnboardingPage() {
 
   // 로컬스토리지에 남아있는 이전 진행 상황을 지우고 새 테스트를 시작한다.
   const handleStartTest = useCallback(
-    (entryPoint: "일반" | "친구초대유입" | "궁합유입") => {
-      trackEvent({
-        ...GA_EVENTS.ONBOARDING.TEST_START,
-        label: `테스트시작하기_${entryPoint}`,
-      });
+    // Meta 광고 설정이 기존 값을 쓰고 있을 수 있어 entryPoint 는 그대로 두고, GA 에는 위치를 보낸다.
+    (entryPoint: "일반" | "친구초대유입" | "궁합유입", place: string) => {
+      trackEvent({ ...GA_EVENTS.ONBOARDING.TEST_START, label: place });
       trackMetaEvent("Lead", { content_name: entryPoint });
       resetTest();
       // 이름 입력값은 마운트 때 스토어에서 한 번 받아온 로컬 state 라, 스토어만 비우면
@@ -196,8 +203,12 @@ export default function OnboardingPage() {
   useEffect(() => {
     if (!startTestRequested || startTestConsumed.current) return;
     startTestConsumed.current = true;
-    handleStartTest("궁합유입");
-  }, [startTestRequested, handleStartTest]);
+    // 위치 없이 friend 만 있으면 케미 페이지에서 보낸 "새 테스트 요청" 링크를 연 것이다.
+    handleStartTest(
+      "궁합유입",
+      readEntry(location.state) ?? (friendCode ? "새테스트요청링크" : "기타"),
+    );
+  }, [startTestRequested, handleStartTest, location.state, friendCode]);
 
   useImagePreload(firstScreenPreloadImages);
   // 뒤에서 쓰는 커스텀 폰트(Waguri, ThePosterFont 등)도 첫 화면에서 미리 받아둬서,
@@ -229,7 +240,7 @@ export default function OnboardingPage() {
           friendNickname={friendPreview.participant.nickname}
           friendNoun={friendPreview.overview.noun}
           friendImageUrl={friendPreview.overview.image_url}
-          onStart={() => handleStartTest("친구초대유입")}
+          onStart={() => handleStartTest("친구초대유입", "친구초대화면")}
           onRestoreResult={handleRestoreResult}
           restorePending={auth.isPending || accountResults.isLoading}
           restoreHint={
@@ -257,7 +268,7 @@ export default function OnboardingPage() {
       <>
         <HomeScreen
           participantCount={participantCount}
-          onStart={() => handleStartTest("일반")}
+          onStart={() => handleStartTest("일반", "홈")}
           onCheckCompatibility={() => navigate("/my/compatibilities")}
           onOpenMyResult={() => navigate("/my/results")}
         />

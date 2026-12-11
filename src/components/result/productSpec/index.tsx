@@ -4,6 +4,8 @@ import IconInfo from "@/components/shared/icons/IconInfo";
 import DownloadIcon from "@/components/shared/icons/DownloadIcon";
 import { saveElementAsImage } from "@/utils/captureImage";
 import { useToast } from "@/hooks/useToast";
+import { trackEvent } from "@/lib/google-analytics";
+import { GA_EVENTS } from "@/lib/google-analytics/event";
 import {
   RARITY_GRADES,
   findRarityGrade,
@@ -129,6 +131,7 @@ export default function ProductSpec({
     setSaving(true);
     try {
       await saveElementAsImage(frame, `pakit-${resultCode}.png`, CAPTURE_MAT);
+      trackEvent(GA_EVENTS.RESULT.IMAGE_SAVE);
     } catch {
       openToast("이미지를 만들지 못했어요. 잠시 후 다시 시도해주세요.");
     } finally {

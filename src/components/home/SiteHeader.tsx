@@ -1,3 +1,4 @@
+import { entryState } from "@/lib/google-analytics/entry";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import AccountHeader from "@/components/auth/AccountHeader";
@@ -98,6 +99,7 @@ export default function SiteHeader({ account = false }: { account?: boolean }) {
               <Link
                 key={to}
                 to={to}
+                state={to === "/?start=1" ? entryState("메뉴") : undefined}
                 aria-current={location.pathname === to ? "page" : undefined}
                 onClick={() => {
                   if (to === "/") notifyHomeNavigation();

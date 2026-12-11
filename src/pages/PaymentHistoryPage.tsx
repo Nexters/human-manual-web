@@ -1,3 +1,4 @@
+import { entryState } from "@/lib/google-analytics/entry";
 import KakaoLoginButton from "@/components/auth/KakaoLoginButton";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -62,6 +63,7 @@ function CompatibilityCandidates({ items }: { items: AccountCompatibility[] }) {
               <p className="text-main mt-4 text-[13px] font-bold">케미 {item.score}점</p>
               <Link
                 to={path}
+                state={entryState("프리미엄추천")}
                 className="bg-main mt-4 flex min-h-12 items-center justify-center rounded-[14px] px-4 text-[14px] font-bold text-white"
               >
                 {withHonorific(item.friend.nickname)}과 더 깊은 케미 보기
@@ -217,7 +219,7 @@ export default function PaymentHistoryPage({
             <br />
             이곳에서 {premium ? "구매한 결과를" : "결제 정보를"} 확인할 수 있어요.
           </p>
-          <Link to="/?start=1" className="pakit-start-link">
+          <Link to="/?start=1" state={entryState("결제내역")} className="pakit-start-link">
             테스트 시작하기
           </Link>
         </div>

@@ -130,7 +130,6 @@ export default function RelationshipGuideIntroPage() {
 
   const handlePurchase = () => {
     if (isContinuing) return;
-    trackEvent(GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_INTRO_CLICK);
     if (hasPurchased && report?.order_id) {
       savePaymentFlowContext(report.order_id, { mine, friend });
       navigate(
@@ -138,6 +137,7 @@ export default function RelationshipGuideIntroPage() {
       );
       return;
     }
+    trackEvent(GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_INTRO_CLICK);
     setIsContinuing(true);
     void syncMyResult(mine)
       .then(() => navigate(reportPaths.checkout(mine, friend)))

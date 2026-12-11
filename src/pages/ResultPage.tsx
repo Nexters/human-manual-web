@@ -1,5 +1,5 @@
 import KakaoLoginButton from "@/components/auth/KakaoLoginButton";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import SaveResultPrompt from "@/components/auth/SaveResultPrompt";
@@ -28,11 +28,14 @@ import { useFriendCode } from "@/hooks/useFriendCode";
 import { useModal } from "@/hooks/useModal";
 import { useToast } from "@/hooks/useToast";
 import { usePrimaryResult } from "@/hooks/usePrimaryResult";
+import { useMyResultStore } from "@/stores/myResultStore";
 import { useAuth } from "@/hooks/useAuth";
 import { startKakaoLogin } from "@/lib/auth";
 import { buildChemiTestMessage, canUseSystemShare, share } from "@/utils/share";
 import { trackEvent } from "@/lib/google-analytics";
 import { GA_EVENTS } from "@/lib/google-analytics/event";
+import { entryState } from "@/lib/google-analytics/entry";
+import { firstInSession } from "@/lib/google-analytics/firstInSession";
 import { PRETENDARD_FONT_SPEC, WAGURI_FONT_SPEC } from "@/constants/fonts";
 
 const TOP_BAR_HEIGHT = 60;
@@ -49,7 +52,8 @@ export default function ResultPage() {
   const auth = useAuth();
   const urlFriendCode = useFriendCode();
   const friendCode = urlFriendCode === id ? null : urlFriendCode;
-  const { code: myResultCode, isPending: primaryPending } = usePrimaryResult();
+  const { code: myResultCode, isPending: primaryPending, account } = usePrimaryResult();
+  const localResultCode = useMyResultStore((state) => state.resultCode);
   // 로그인 여부와 관계없이 계정 대표 결과 또는 로컬 결과가 현재 결과와 다르면
   // 친구의 결과지를 구경하는 중이다. 페이지 주인은 URL의 결과로 유지하고,
   // 내 결과는 케미 상대 역할에만 사용한다.
@@ -72,13 +76,15 @@ export default function ResultPage() {
     offset: typeof window === "undefined" ? 0 : window.innerHeight,
   });
 
-  // 같은 결과 코드에 대해 refetch 등으로 중복 전송되지 않도록, id별로 1회만 기록한다.
-  const trackedResultId = useRef<string | null>(null);
+  // GA 구분용. 화면은 대표 결과만 "나"로 보지만, 대표가 아닌 내 결과를 남의 것으로 세지 않도록
+  // 이 브라우저의 결과와 계정에 보관된 결과를 모두 내 것으로 본다.
+  const isMyResult =
+    id === localResultCode || Boolean(account.data?.items.some((item) => item.result_code === id));
+  // 계정 결과 조회가 끝나야 내 것인지 정해지므로 그 뒤에 센다.
   useEffect(() => {
-    if (!data || !id || trackedResultId.current === id) return;
-    trackedResultId.current = id;
-    trackEvent({ ...GA_EVENTS.RESULT.VIEW, label: data.overview.noun });
-  }, [data, id]);
+    if (!data || !id || primaryPending || !firstInSession(`result:${id}`)) return;
+    trackEvent({ ...GA_EVENTS.RESULT.VIEW, label: isMyResult ? "내결과" : "남의결과" });
+  }, [data, id, primaryPending, isMyResult]);
 
   if (isPending || !fontsReady || primaryPending) {
     return <ResultPageSkeleton />;
@@ -136,7 +142,7 @@ export default function ResultPage() {
     } catch {
       // 클립보드 권한이 없는 환경에서도 공유 시트는 그대로 띄운다
     }
-    trackEvent(GA_EVENTS.RESULT.CHEMI_TEST_SHARE);
+    trackEvent({ ...GA_EVENTS.CHEMI_SHARE.SHARE, label: "결과지_문구공유" });
     // 데스크톱 크롬에도 navigator.share 가 있어서 공유 시트가 열린다. 시트를 닫아버리면
     // 복사된 줄 모르니, 복사는 이미 끝났다는 걸 어느 환경에서든 알려준다.
     openToast("문구를 복사했어요");
@@ -161,6 +167,7 @@ export default function ResultPage() {
     } catch {
       // 클립보드 권한이 없는 환경에서도 안내는 그대로 노출한다
     }
+    trackEvent({ ...GA_EVENTS.CHEMI_SHARE.SHARE, label: "결과지_링크복사" });
     openToast("링크를 복사했어요");
     close();
   };
@@ -176,12 +183,9 @@ export default function ResultPage() {
         queryKey: compatibilityQueryKey(chemiMine, chemiFriend),
         queryFn: () => getCompatibility(chemiMine, chemiFriend),
       });
-      trackEvent({
-        ...GA_EVENTS.ONBOARDING.COMPATIBILITY_START,
-        label: "결과지_케미보러가기버튼",
-      });
       navigate(
         `/compatibility?mine=${encodeURIComponent(chemiMine)}&friend=${encodeURIComponent(chemiFriend)}`,
+        { state: entryState("결과지_케미버튼") },
       );
     } catch {
       openToast("케미 결과를 불러오지 못했어요. 잠시 후 다시 시도해주세요");
@@ -203,7 +207,9 @@ export default function ResultPage() {
           <Button
             onClick={() => {
               close();
-              navigate(`/?friend=${encodeURIComponent(id)}&start=1`);
+              navigate(`/?friend=${encodeURIComponent(id)}&start=1`, {
+                state: entryState("결과지"),
+              });
             }}
           >
             새로 테스트하기
@@ -239,12 +245,13 @@ export default function ResultPage() {
   const navigateToCompatibility = (mine: string, friend: string) => {
     navigate(
       `/compatibility?mine=${encodeURIComponent(mine)}&friend=${encodeURIComponent(friend)}`,
+      { state: entryState("결과지_관계진열장") },
     );
   };
 
   const openChemiTestModal = () => {
     if (primaryPending) return;
-    trackEvent(GA_EVENTS.RESULT.CHEMI_TEST_OPEN);
+    trackEvent({ ...GA_EVENTS.CHEMI_SHARE.OPEN, label: "결과지" });
     open({
       title: "친구 케미 테스트",
       contents: (
@@ -312,6 +319,7 @@ export default function ResultPage() {
       <div ref={chemiSectionRef} />
       <ShareResult
         nickname={resultNickname}
+        isMyResult={isMyResult}
         imageUrl={overview.image_url}
         friendNickname={friendNickname}
         friendImageUrl={friendImageUrl}

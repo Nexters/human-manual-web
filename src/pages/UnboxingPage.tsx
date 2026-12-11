@@ -10,8 +10,6 @@ import { useFriendNavigate } from "@/hooks/useFriendNavigate";
 import { useAssessmentResult } from "@/hooks/useAssessment";
 import { useImagePreload } from "@/hooks/useImagePreload";
 import { useTestStore } from "@/stores/testStore";
-import { trackEvent } from "@/lib/google-analytics";
-import { GA_EVENTS } from "@/lib/google-analytics/event";
 
 type Step = "delivery-loading" | "delivery-done" | "unboxing-loading" | "unboxing-done";
 
@@ -63,7 +61,6 @@ export default function UnboxingPage() {
       <DeliveryStep
         phase={step === "delivery-loading" ? "loading" : "done"}
         onConfirm={() => {
-          trackEvent(GA_EVENTS.UNBOXING.DELIVERY_CONFIRM);
           setStep("unboxing-loading");
         }}
       />
@@ -76,7 +73,6 @@ export default function UnboxingPage() {
       packagingType={packagingType}
       openingToolType={openingToolType}
       onConfirm={() => {
-        trackEvent(GA_EVENTS.UNBOXING.OPEN_CONFIRM);
         navigate(`/result/${resultCode}`);
       }}
     />
