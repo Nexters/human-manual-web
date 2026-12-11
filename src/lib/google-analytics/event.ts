@@ -133,20 +133,27 @@ export const GA_EVENTS = {
       category: "compatibility",
       label: "궁합페이지_이미지저장",
     },
+    // GA 기본 화면에서는 label 이 안 보여, 버튼마다 action 이름을 다르게 둔다.
+    // 궁합 페이지의 결제 카드가 화면에 들어왔을 때.
+    RELATIONSHIP_GUIDE_CARD_VIEW: {
+      action: "relationship_guide_card_view",
+      category: "compatibility",
+      label: "관계설명서_결제카드노출",
+    },
     RELATIONSHIP_GUIDE_PURCHASE_CLICK: {
       action: "relationship_guide_purchase_click",
       category: "compatibility",
       label: "관계설명서_결제버튼",
     },
-    // "함께 있을 때 기억해주세요" 팁 아래 버튼. 아래 결제 카드 버튼과 위치별 클릭을 비교한다.
+    // "함께 있을 때 기억해주세요" 팁 안의 "이어서 보기".
     RELATIONSHIP_GUIDE_TIPS_CLICK: {
-      action: "relationship_guide_purchase_click",
+      action: "relationship_guide_tips_click",
       category: "compatibility",
       label: "관계설명서_팁버튼",
     },
     // "서운함을 다루는 방식은?" 항목 안의 "이 패턴 멈추는 법 보기".
     RELATIONSHIP_GUIDE_CONFLICT_CLICK: {
-      action: "relationship_guide_purchase_click",
+      action: "relationship_guide_conflict_click",
       category: "compatibility",
       label: "관계설명서_화해법버튼",
     },
@@ -158,9 +165,15 @@ export const GA_EVENTS = {
     },
     // 성별 선택 뒤 설명서 소개 페이지의 결제 버튼.
     RELATIONSHIP_GUIDE_INTRO_CLICK: {
-      action: "relationship_guide_purchase_click",
+      action: "relationship_guide_intro_click",
       category: "compatibility",
       label: "관계설명서_소개페이지버튼",
+    },
+    // 결제 화면에서 약관에 동의하고 누른 카카오페이 결제 버튼.
+    RELATIONSHIP_GUIDE_PAY_CLICK: {
+      action: "relationship_guide_pay_click",
+      category: "compatibility",
+      label: "관계설명서_카카오페이결제버튼",
     },
   },
 } as const;

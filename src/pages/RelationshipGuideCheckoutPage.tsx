@@ -9,6 +9,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { takeResultCode } from "@/lib/resultCode";
 import { getPendingGenderSelection } from "@/lib/paymentFlow";
 import { startKakaoLogin } from "@/lib/auth";
+import { trackEvent } from "@/lib/google-analytics";
+import { GA_EVENTS } from "@/lib/google-analytics/event";
 import { reportPaths } from "@/components/relationshipReport/reportFlow";
 import { getPaymentResultErrorMessage } from "@/api/payment";
 import KakaoLoginButton from "@/components/auth/KakaoLoginButton";
@@ -58,6 +60,7 @@ export default function RelationshipGuideCheckoutPage() {
   };
 
   const handlePayment = () => {
+    trackEvent(GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_PAY_CLICK);
     void pay().catch((error: unknown) => {
       openToast(
         getPaymentResultErrorMessage(error) ??

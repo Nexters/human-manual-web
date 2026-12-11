@@ -14,6 +14,7 @@ import NextChemiSection from "@/components/compatibility/NextChemiSection";
 import LockedPreview from "@/components/compatibility/LockedPreview";
 import { FROM_CARD, reportPaths } from "@/components/relationshipReport/reportFlow";
 import CompatibilityPageSkeleton from "@/components/compatibility/skeleton";
+import TrackOnView from "@/components/shared/TrackOnView";
 import CoupangPartnersAd from "@/components/shared/CoupangPartnersAd";
 import { useCompatibility } from "@/hooks/useCompatibility";
 import { useAssessmentResult } from "@/hooks/useAssessment";
@@ -213,16 +214,23 @@ export default function CompatibilityPage() {
 
   const purchaseCard = (
     <div id="relationship-guide" ref={relationshipGuideRef} className="scroll-mt-20">
-      <RelationshipGuidePurchaseCard
-        mineNickname={data.mine.nickname}
-        friendNickname={data.friend.nickname}
-        hasPurchased={hasPurchasedRelationshipReport}
-        mineIsLegacy={data.mine.is_legacy}
-        friendIsLegacy={data.friend.is_legacy}
-        onPurchase={handleRelationshipGuideAction}
-        onRetestMine={handleRetestMine}
-        onRequestFriendRetest={() => void handleRequestFriendRetest()}
-      />
+      {/* 이미 샀거나 다시 테스트해야 하는 쌍은 구매할 수 없으니 노출 수에서 뺀다. */}
+      <TrackOnView
+        key={`${mine}:${friend}`}
+        event={GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_CARD_VIEW}
+        enabled={!hasPurchasedRelationshipReport && !data.mine.is_legacy && !data.friend.is_legacy}
+      >
+        <RelationshipGuidePurchaseCard
+          mineNickname={data.mine.nickname}
+          friendNickname={data.friend.nickname}
+          hasPurchased={hasPurchasedRelationshipReport}
+          mineIsLegacy={data.mine.is_legacy}
+          friendIsLegacy={data.friend.is_legacy}
+          onPurchase={handleRelationshipGuideAction}
+          onRetestMine={handleRetestMine}
+          onRequestFriendRetest={() => void handleRequestFriendRetest()}
+        />
+      </TrackOnView>
     </div>
   );
 

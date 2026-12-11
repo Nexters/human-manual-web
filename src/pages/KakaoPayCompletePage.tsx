@@ -1,15 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import TopBar from "@/components/shared/TopBar";
 import Typography from "@/components/shared/Typography";
 import ReportLoading from "@/components/relationshipReport/ReportLoading";
 import { generatePaidRomanticReport, getPaymentOrder, isReportInProgress } from "@/api/payment";
+import { trackPurchase } from "@/lib/google-analytics";
 import { trackMetaEvent } from "@/lib/meta-pixel";
 
 type ViewState = "loading" | "canceled" | "failed";
 
 export default function KakaoPayCompletePage() {
   const navigate = useNavigate();
+  // 카카오페이에서 돌아오면 앱이 새로 열려 key 가 "default" 다. 이미 산 설명서를
+  // "바로 보기"로 다시 열 때도 이 화면을 거치므로, 그 경우는 새 구매로 세지 않는다.
+  const isPaymentReturn = useLocation().key === "default";
   const [searchParams] = useSearchParams();
   const orderId = searchParams.get("order_id") ?? "";
   const redirectStatus = searchParams.get("status");
@@ -42,6 +46,7 @@ export default function KakaoPayCompletePage() {
           setState("failed");
           return null;
         }
+        if (isPaymentReturn) trackPurchase(order);
         // 승인된 주문에서만 보낸다. 금액을 실어야 광고 관리자에서 광고비 대비
         // 매출(ROAS)이 바로 보인다.
         trackMetaEvent("Purchase", {
@@ -66,7 +71,7 @@ export default function KakaoPayCompletePage() {
         setFailureMessage("결제 확인 또는 설명서 생성에 실패했어요. 잠시 후 다시 시도해주세요.");
         setState("failed");
       });
-  }, [navigate, orderId, redirectStatus]);
+  }, [isPaymentReturn, navigate, orderId, redirectStatus]);
 
   const topBar = <TopBar title="연인 관계 설명서" className="bg-[#f8f9fc]/95 backdrop-blur" />;
 
