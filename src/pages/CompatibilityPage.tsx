@@ -209,8 +209,6 @@ export default function CompatibilityPage() {
   const handleRelationshipGuideAction = () => {
     if (!hasPurchasedRelationshipReport) {
       trackEvent(GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_PURCHASE_CLICK);
-      // 결제 퍼널 이탈 지점을 결과 코드 단위로 보려고 백엔드에도 남긴다.
-      void reportPurchaseClick(mine, friend);
     }
     openRelationshipGuide(FROM_CARD);
   };
@@ -224,6 +222,8 @@ export default function CompatibilityPage() {
       );
       return;
     }
+    // 결제 카드·팁·갈등 어느 CTA로 들어와도 결제 흐름 진입을 한 번 남긴다.
+    void reportPurchaseClick(mine, friend);
     navigate(reportPaths.gender(mine, friend, from));
   };
 
