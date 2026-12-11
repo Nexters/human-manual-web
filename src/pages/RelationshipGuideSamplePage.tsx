@@ -37,7 +37,9 @@ export default function RelationshipGuideSamplePage() {
         mine={SAMPLE_REPORT_PAIR.mine}
         friend={SAMPLE_REPORT_PAIR.friend}
         footer={
-          <div className="px-5 pb-10">
+          // 예시가 길어 맨 아래 버튼까지 내려오지 않는 사람이 많다. 화면 아래에 붙여 두고
+          // 끝까지 내려오면 제자리에 놓인다.
+          <div className="sticky bottom-0 bg-gradient-to-b from-[#f8f9fc]/0 to-[#f8f9fc] to-40% px-5 pt-10 pb-[calc(env(safe-area-inset-bottom)+20px)]">
             <button type="button" onClick={goBack} className="pakit-start-link w-full">
               우리 둘의 설명서 만들러 가기
             </button>
