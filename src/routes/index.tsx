@@ -1,4 +1,5 @@
 import { createBrowserRouter, Navigate } from "react-router-dom";
+import GenderToIntroRedirect from "@/routes/GenderToIntroRedirect";
 import AppLayout from "@/layout/AppLayout";
 import OnboardingPage from "@/pages/OnboardingPage";
 import QuestionPage from "@/pages/QuestionPage";
@@ -6,7 +7,6 @@ import UnboxingPage from "@/pages/UnboxingPage";
 import ResultPage from "@/pages/ResultPage";
 import CompatibilityPage from "@/pages/CompatibilityPage";
 import RelationshipGuideCheckoutPage from "@/pages/RelationshipGuideCheckoutPage";
-import RelationshipGuideGenderPage from "@/pages/RelationshipGuideGenderPage";
 import RelationshipGuideIntroPage from "@/pages/RelationshipGuideIntroPage";
 import RelationshipGuideSamplePage from "@/pages/RelationshipGuideSamplePage";
 import TermsPage from "@/pages/TermsPage";
@@ -40,7 +40,7 @@ export const router = createBrowserRouter([
       { path: "/result/:id", element: <ResultPage /> },
       { path: "/compatibility", element: <CompatibilityPage /> },
       { path: "/compatibility/checkout", element: <RelationshipGuideCheckoutPage /> },
-      { path: "/compatibility/report/gender", element: <RelationshipGuideGenderPage /> },
+      { path: "/compatibility/report/gender", element: <GenderToIntroRedirect /> },
       { path: "/compatibility/report/intro", element: <RelationshipGuideIntroPage /> },
       { path: "/compatibility/report/sample", element: <RelationshipGuideSamplePage /> },
       { path: "/payments/kakaopay/complete", element: <KakaoPayCompletePage /> },

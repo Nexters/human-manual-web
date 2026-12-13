@@ -224,7 +224,7 @@ export default function CompatibilityPage() {
     }
     // 결제 카드·팁·갈등 어느 CTA로 들어와도 결제 흐름 진입을 한 번 남긴다.
     void reportPurchaseClick(mine, friend);
-    navigate(reportPaths.gender(mine, friend, from));
+    navigate(reportPaths.intro(mine, friend, from));
   };
 
   const purchaseCard = (

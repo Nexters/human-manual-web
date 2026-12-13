@@ -306,3 +306,42 @@ test("로그인한 새 테스트 제출은 계정에 연결되며 비로그인 �
   expect(anonymous.participant.nickname).toBe("비회원");
   expect(await linked(page)).toEqual([result.result_code]);
 });
+
+test("설명서 소개를 먼저 보고 결제 버튼을 누르면 성별 바텀시트를 거쳐 결제 화면으로 간다", async ({
+  page,
+}) => {
+  await seed(page, { codes: ["STORYMIN"], loggedIn: true });
+  // STORYFRI는 이전 버전 결과라 결제할 수 없다. 결제할 수 있는 친구 결과를 하나 둔다.
+  await page.addInitScript(() => {
+    localStorage.setItem(
+      "pakit-auth-mock-submissions",
+      JSON.stringify([{ result_code: "STORYPAL", nickname: "선우" }]),
+    );
+  });
+  await page.goto("/compatibility/report/intro?mine=STORYMIN&friend=STORYPAL&from=card");
+
+  await expect(page.getByText("잘못 선택해도 환불되지 않으니")).toHaveCount(0);
+  await page.getByRole("button", { name: "990원 결제하러 가기" }).click();
+
+  const sheet = page.getByRole("dialog", { name: "두 사람의 성별을 알려주세요" });
+  await expect(sheet).toBeVisible();
+  const next = sheet.getByRole("button", { name: "다음" });
+  await expect(next).toBeDisabled();
+
+  const [mineSection, friendSection] = await sheet.getByRole("region").all();
+  await mineSection.getByRole("button", { name: "여자" }).click();
+  await friendSection.getByRole("button", { name: "남자" }).click();
+  await next.click();
+
+  await expect(page).toHaveURL(/\/compatibility\/checkout\?mine=STORYMIN&friend=STORYPAL/);
+  expect(
+    await page.evaluate(() => sessionStorage.getItem("pakit:gender-selection:STORYMIN:STORYPAL")),
+  ).toBe(JSON.stringify({ mineGender: "여자", partnerGender: "남자" }));
+});
+
+test("예전 성별 입력 주소는 설명서 소개로 보낸다", async ({ page }) => {
+  await seed(page, { codes: ["STORYMIN"] });
+  await page.goto("/compatibility/report/gender?mine=STORYMIN&friend=STORYFRI");
+
+  await expect(page).toHaveURL(/\/compatibility\/report\/intro\?mine=STORYMIN&friend=STORYFRI/);
+});

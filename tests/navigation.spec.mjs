@@ -20,7 +20,7 @@ const pages = [
   "/result/STORYMIN",
   "/compatibility",
   "/compatibility/checkout",
-  "/compatibility/report/gender",
+  "/compatibility/report/intro",
   "/payments/kakaopay/complete",
   "/terms",
   "/privacy",

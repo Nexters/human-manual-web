@@ -120,11 +120,17 @@ export const GA_EVENTS = {
       category: "compatibility",
       label: "관계설명서_예시보기",
     },
-    // 성별 선택 뒤 설명서 소개 페이지의 결제 버튼.
+    // 설명서 소개 페이지의 결제 버튼. 누르면 성별 바텀시트가 열린다.
     RELATIONSHIP_GUIDE_INTRO_CLICK: {
       action: "relationship_guide_intro_click",
       category: "compatibility",
       label: "관계설명서_소개페이지버튼",
+    },
+    // 성별 바텀시트에서 두 사람의 성별을 고르고 누른 다음 버튼.
+    RELATIONSHIP_GUIDE_GENDER_COMPLETE: {
+      action: "relationship_guide_gender_complete",
+      category: "compatibility",
+      label: "관계설명서_성별선택완료",
     },
     // 결제 화면에서 약관에 동의하고 누른 카카오페이 결제 버튼.
     RELATIONSHIP_GUIDE_PAY_CLICK: {

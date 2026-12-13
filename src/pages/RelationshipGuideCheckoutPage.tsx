@@ -174,10 +174,10 @@ export default function RelationshipGuideCheckoutPage() {
             두 사람의 성별을 먼저 선택해주세요.
           </Typography>
           <Link
-            to={reportPaths.gender(mine, friend)}
+            to={reportPaths.intro(mine, friend)}
             className="rounded-[12px] bg-gray-09 px-5 py-3 text-white"
           >
-            성별 선택하기
+            설명서 소개로 돌아가기
           </Link>
         </div>
       </div>

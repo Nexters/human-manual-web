@@ -3,7 +3,7 @@ interface PaymentFlowContext {
   friend: string;
 }
 
-interface GenderSelection {
+export interface GenderSelection {
   mineGender: string;
   partnerGender: string;
 }
