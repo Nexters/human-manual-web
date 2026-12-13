@@ -1,4 +1,4 @@
-import { createElement as h } from "react";
+import { createElement as h, type ReactNode } from "react";
 
 import { ImageResponse } from "@vercel/og";
 
@@ -21,7 +21,7 @@ function takeResultCode(value: string | null | undefined): string | null {
 
 interface ResultData {
   participant: { nickname: string };
-  overview: { noun: string; image_url: string };
+  overview: { image_url: string };
 }
 
 async function fetchResult(code: string): Promise<ResultData | null> {
@@ -50,122 +50,153 @@ async function fetchFont(origin: string, path: string): Promise<ArrayBuffer | nu
   }
 }
 
-// ---- 시안(2972:18646, 800x450) 좌표를 OG(1200x630)로 옮긴다 ----
-// 가로 x1.5, 세로 x1.4 (450 -> 630). 시안 비율을 그대로 보존하는 균일 스케일.
-const H = 1.5; // 가로
-const V = (y: number) => y * 1.4; // 세로
+// 케미 페이지 상단(MatchupProfileCard + ChemiScoreBadge)을 키운 카드다. 링크를 누르면 보게 될
+// 화면에서 점수와 상대만 비워 두고, 위에 멘트 한 줄을 얹는다. 치수는 앱의 px 값에 K 를 곱한 것.
+// 카톡은 카드를 2:1 로 잘라 위아래 15px 이 사라지므로 중요한 요소는 그 안쪽에 둔다.
+const WIDTH = 1200;
+const HEIGHT = 630;
+const K = 2.3;
 
-const TITLE_SHADOW = "0px 2px 4px rgba(0,0,0,0.1)";
-const NAME_SHADOW = "0px 2.156px 8.623px rgba(0,0,0,0.1)";
+const MAIN = "#0131FF";
+const GRAY_06 = "#6B7684";
 
-// 두 캐릭터 컬럼 중심 x (프레임 중앙 ±117 * 1.5)
-const COL_DX = 117 * H;
-const CIRCLE = 175.662 * H; // 원형 반투명 배경
-// 시안: 캐릭터 이미지 박스(174.25) 안에서 실제 캐릭터는 123.519. 즉 원의 ~70%.
-// object-contain 이라 박스를 그 크기로 잡아야 캐릭터가 원 안에 들어온다.
-const CHAR_BOX = 123.519 * H;
+const CIRCLE = 134 * K;
+const TOY = 108 * K;
+const BADGE = 76 * K;
+const BADGE_OVERLAP = 16 * K;
+const CIRCLE_TOP = 196;
+const COLUMN_DX = (CIRCLE + BADGE) / 2 - BADGE_OVERLAP;
+const COLUMN_WIDTH = 400;
 
-function CharacterColumn({
-  centerX,
-  imageSrc,
-  noun,
-  name,
-  placeholder,
-}: {
-  centerX: number;
-  imageSrc: string;
-  noun: string;
-  name: string;
-  placeholder?: boolean;
-}) {
+const RING_STROKE = 5 * K;
+const RING_RADIUS = BADGE / 2 - RING_STROKE / 2 - 4 * K;
+const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+
+const NAME_FONT = 40;
+const NAME_MAX_WIDTH = 340;
+
+// 시즌 테마는 middleware 가 기간을 보고 theme 쿼리로 넘긴다. 이미지 URL 이 테마마다 달라야
+// 카톡 캐시가 섞이지 않는다.
+interface Theme {
+  hook: [string, string];
+  background: (origin: string) => ReactNode;
+  hookColor: string;
+  accent: string;
+  hookShadow: string;
+  pillBackground: string;
+  pillColor: string;
+  circleShadow: string;
+  decor?: (origin: string) => ReactNode;
+}
+
+const THEMES = {
+  default: {
+    hook: ["우리,", "몇 점 나올까?"],
+    background: () => fill("#F2F4F6"),
+    hookColor: "#191F28",
+    accent: "#FF3AB4",
+    hookShadow: "none",
+    pillBackground: "#FFFFFF",
+    pillColor: "#191F28",
+    circleShadow: "0 12px 40px rgba(0,0,0,0.09)",
+  },
+  xmas: {
+    hook: ["산타도 궁금한", "우리 케미"],
+    // 배경은 scripts/render-invite-xmas-bg.mjs 로 찍는다(가랜드·눈송이·눈밭).
+    background: (origin) =>
+      h("img", {
+        src: `${origin}/og/invite-xmas-bg.jpg`,
+        width: WIDTH,
+        height: HEIGHT,
+        style: { position: "absolute", left: 0, top: 0 },
+      }),
+    hookColor: "#FFFFFF",
+    accent: "#FFC94D",
+    hookShadow: "0 3px 12px rgba(0,0,0,0.25)",
+    pillBackground: "#D5323B",
+    pillColor: "#FFFFFF",
+    circleShadow: "0 14px 40px rgba(0,0,0,0.28)",
+    // 오른쪽 아래 눈밭에 앉은 산타 토끼. 왼쪽 블록은 프로필 원 뒤로 살짝 숨는다.
+    decor: (origin) =>
+      h("img", {
+        src: `${origin}/og/santa-rabbit.png`,
+        width: 330,
+        height: 331,
+        style: { position: "absolute", left: 893, top: 282 },
+      }),
+  },
+} satisfies Record<string, Theme>;
+
+type ThemeName = keyof typeof THEMES;
+
+function themeFrom(value: string | null): Theme {
+  return value && value in THEMES ? THEMES[value as ThemeName] : THEMES.default;
+}
+
+function fill(color: string) {
+  return h("div", {
+    style: {
+      position: "absolute",
+      left: 0,
+      top: 0,
+      width: WIDTH,
+      height: HEIGHT,
+      background: color,
+      display: "flex",
+    },
+  });
+}
+
+// 앱 입력창은 6자까지지만 서버는 20자까지 받는다. 긴 이름은 글자를 줄여 한 줄에 맞춘다.
+function nameFontSize(name: string): number {
+  return Math.min(NAME_FONT, Math.floor(NAME_MAX_WIDTH / ([...name].length * 0.92)));
+}
+
+function profile(theme: Theme, centerX: number, name: string, ...children: ReactNode[]) {
   return h(
     "div",
-    { style: { display: "flex", position: "absolute", left: 0, top: 0 } },
-    // 원형 반투명 배경
-    h("div", {
+    {
       style: {
         position: "absolute",
-        left: centerX - CIRCLE / 2,
-        top: V(130.77),
-        width: CIRCLE,
-        height: CIRCLE,
-        borderRadius: CIRCLE,
-        background: "rgba(255,255,255,0.3)",
+        left: centerX - COLUMN_WIDTH / 2,
+        top: CIRCLE_TOP,
+        width: COLUMN_WIDTH,
         display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
       },
-    }),
-    // 캐릭터 (회전 없음 — 앱 결과지와 동일하게 정면). 원 중앙에 놓는다.
-    // placeholder(곰돌이)는 시안(2972:18667)에서 흰색 실루엣 + 회색 물음표.
-    // bear-white.png 는 알파는 유지하고 RGB 만 순백으로 만든 파일.
-    h("img", {
-      src: imageSrc,
-      width: placeholder ? 131 * H : CHAR_BOX,
-      height: placeholder ? 132 * H : CHAR_BOX,
-      style: {
-        position: "absolute",
-        left: centerX - (placeholder ? (131 * H) / 2 : CHAR_BOX / 2),
-        top: V(130.77) + CIRCLE / 2 - (placeholder ? (132 * H) / 2 : CHAR_BOX / 2),
-        objectFit: "contain",
-      },
-    }),
-    placeholder
-      ? h(
-          "div",
-          {
-            style: {
-              position: "absolute",
-              left: centerX,
-              top: V(130.77) + CIRCLE / 2,
-              transform: "translate(-50%, -50%)",
-              display: "flex",
-              fontSize: 28 * H,
-              fontWeight: 700,
-              letterSpacing: -1.121 * H,
-              color: "#B0B8C1",
-            },
-          },
-          "?",
-        )
-      : null,
-    // noun pill
+    },
     h(
       "div",
       {
         style: {
-          position: "absolute",
-          left: centerX - (91.711 * H) / 2,
-          top: V(290.52),
-          width: 91.711 * H,
-          height: 32.099 * H,
-          borderRadius: 22.928 * H,
-          background: "#FFE7F6",
+          position: "relative",
+          width: CIRCLE,
+          height: CIRCLE,
+          borderRadius: CIRCLE / 2,
+          background: "#FFFFFF",
+          boxShadow: theme.circleShadow,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          fontSize: 20 * H,
-          fontWeight: 700,
-          letterSpacing: -0.8 * H,
-          color: "#6B7684",
-          whiteSpace: "nowrap",
         },
       },
-      noun,
+      ...children,
     ),
-    // 이름
     h(
       "div",
       {
         style: {
-          position: "absolute",
-          left: centerX,
-          top: V(332.19),
-          transform: "translateX(-50%)",
+          marginTop: 12,
+          height: 60,
+          padding: "0 26px",
+          borderRadius: 30,
+          background: theme.pillBackground,
+          color: theme.pillColor,
           display: "flex",
-          fontSize: 26 * H,
-          fontWeight: 700,
-          letterSpacing: -1.04 * H,
-          color: "#FFFFFF",
-          textShadow: NAME_SHADOW,
+          alignItems: "center",
+          fontSize: nameFontSize(name),
+          letterSpacing: "-0.04em",
           whiteSpace: "nowrap",
         },
       },
@@ -174,11 +205,24 @@ function CharacterColumn({
   );
 }
 
+function ring(props: Record<string, unknown>) {
+  return h("circle", {
+    cx: BADGE / 2,
+    cy: BADGE / 2,
+    r: RING_RADIUS,
+    fill: "none",
+    stroke: MAIN,
+    strokeWidth: RING_STROKE,
+    ...props,
+  });
+}
+
 // Vercel Node 함수에서 Web Response 를 반환하려면 default export 가 아니라
 // named HTTP 메서드(GET)로 내보내야 한다. 이 시그니처의 request 는 웹 표준 Request.
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const origin = url.origin;
+  const theme = themeFrom(url.searchParams.get("theme"));
 
   const code = takeResultCode(url.searchParams.get("code"));
   if (!code) return fallbackResponse(origin);
@@ -187,11 +231,8 @@ export async function GET(request: Request) {
   if (!data) return fallbackResponse(origin);
 
   const { overview, participant } = data;
-  // 이 시안(2972:18646)은 제목·이름·noun 전부 Pretendard Bold. WAGURI 불필요.
   const pretendard = await fetchFont(origin, "/og/fonts/pretendard-bold.woff");
   if (!pretendard) return fallbackResponse(origin);
-
-  const centerX = 600;
 
   return new ImageResponse(
     h(
@@ -203,98 +244,120 @@ export async function GET(request: Request) {
           height: "100%",
           position: "relative",
           fontFamily: "Pretendard",
+          fontWeight: 700,
         },
       },
-      h("img", {
-        src: `${origin}/og/kemi-bg.jpg`,
-        width: 1200,
-        height: 630,
-        style: { position: "absolute", top: 0, left: 0 },
-      }),
-      // 상단 중앙: 제목 + 부제
+      theme.background(origin),
+      // 멘트
       h(
         "div",
         {
           style: {
             position: "absolute",
-            top: V(34),
             left: 0,
-            width: "100%",
+            top: 78,
+            width: WIDTH,
+            height: 100,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            fontSize: 80,
+            letterSpacing: "-0.045em",
+            color: theme.hookColor,
+            textShadow: theme.hookShadow,
+            whiteSpace: "nowrap",
+          },
+        },
+        h("span", {}, theme.hook[0]),
+        h("span", { style: { marginLeft: 20, color: theme.accent } }, theme.hook[1]),
+      ),
+      theme.decor?.(origin) ?? null,
+      profile(
+        theme,
+        WIDTH / 2 - COLUMN_DX,
+        `${participant.nickname}님`,
+        h("img", {
+          src: overview.image_url,
+          width: TOY,
+          height: TOY,
+          style: { objectFit: "contain" },
+        }),
+      ),
+      // 아직 모르는 상대: 곰돌이 실루엣 + 물음표
+      profile(
+        theme,
+        WIDTH / 2 + COLUMN_DX,
+        "나",
+        h("img", { src: `${origin}/og/bear.png`, width: CIRCLE * 0.92, height: CIRCLE * 0.92 }),
+        h(
+          "div",
+          {
+            style: {
+              position: "absolute",
+              top: 0,
+              left: 0,
+              width: CIRCLE,
+              height: CIRCLE,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              fontSize: 120,
+              lineHeight: 1,
+              color: MAIN,
+            },
+          },
+          "?",
+        ),
+      ),
+      // 점수 배지. 점수를 모르니 링은 1/4 만 채운다.
+      h(
+        "div",
+        {
+          style: {
+            position: "absolute",
+            left: (WIDTH - BADGE) / 2,
+            top: CIRCLE_TOP + (CIRCLE - BADGE) / 2,
+            width: BADGE,
+            height: BADGE,
+            borderRadius: BADGE / 2,
+            background: "#FFFFFF",
+            boxShadow: theme.circleShadow,
             display: "flex",
             flexDirection: "column",
             alignItems: "center",
+            justifyContent: "center",
           },
         },
         h(
-          "div",
+          "svg",
           {
-            style: {
-              display: "flex",
-              fontSize: 28 * H,
-              fontWeight: 700,
-              letterSpacing: -1.12 * H,
-              color: "#FFFFFF",
-              textShadow: TITLE_SHADOW,
-              whiteSpace: "nowrap",
-            },
+            width: BADGE,
+            height: BADGE,
+            viewBox: `0 0 ${BADGE} ${BADGE}`,
+            style: { position: "absolute", top: 0, left: 0 },
           },
-          participant.nickname,
-          "님과의 케미를 보고 싶다면?",
+          ring({ strokeOpacity: 0.15 }),
+          ring({
+            strokeLinecap: "round",
+            strokeDasharray: `${RING_LENGTH * 0.25} ${RING_LENGTH}`,
+            transform: `rotate(-90 ${BADGE / 2} ${BADGE / 2})`,
+          }),
         ),
         h(
           "div",
-          {
-            style: {
-              display: "flex",
-              marginTop: 4 * H,
-              fontSize: 18 * H,
-              letterSpacing: -0.72 * H,
-              color: "#F9FAFB",
-              textShadow: TITLE_SHADOW,
-              whiteSpace: "nowrap",
-            },
-          },
-          participant.nickname,
-          "님과 나는 어떤 사이일까요?",
+          { style: { display: "flex", fontSize: 27, lineHeight: 1, color: GRAY_06 } },
+          "케미",
+        ),
+        h(
+          "div",
+          { style: { display: "flex", marginTop: 4, fontSize: 66, lineHeight: 1, color: MAIN } },
+          "??",
         ),
       ),
-      // 왼쪽: 내 캐릭터
-      CharacterColumn({
-        centerX: centerX - COL_DX,
-        imageSrc: overview.image_url,
-        noun: overview.noun,
-        name: participant.nickname,
-      }),
-      // ×
-      h(
-        "div",
-        {
-          style: {
-            position: "absolute",
-            left: centerX,
-            top: V(205.62),
-            transform: "translateX(-50%)",
-            display: "flex",
-            fontSize: 30 * H,
-            fontWeight: 700,
-            color: "#FFFFFF",
-            textShadow: NAME_SHADOW,
-          },
-        },
-        "×",
-      ),
-      // 오른쪽: 곰돌이 (아직 상대를 모름)
-      CharacterColumn({
-        centerX: centerX + COL_DX,
-        imageSrc: `${origin}/og/bear-white.png`,
-        noun: "???",
-        name: "나",
-        placeholder: true,
-      }),
     ),
     {
-      width: 1200,
-      height: 630,
+      width: WIDTH,
+      height: HEIGHT,
       fonts: [{ name: "Pretendard", data: pretendard, weight: 700, style: "normal" }],
       headers: { "Cache-Control": CACHE_CONTROL },
     },
