@@ -41,8 +41,8 @@ export async function share(data: ShareData) {
  *
  * 모달 표시·클립보드 복사·공유 시트에 모두 쓴다.
  * 링크를 마지막 줄에 넣어 뒤에 아무것도 붙지 않게 하고, 공유 시트에는 이 문구만 넘긴다.
- * 시안(2054:14318)의 문구 박스가 158px 고정이라, 링크까지 한눈에 보이도록 3줄로 맞춘다.
+ * 받는 사람이 점수를 확인할 이유가 생기도록 짧은 내기 한 줄로 쓴다.
  */
-export function buildChemiTestMessage({ resultName, url }: { resultName: string; url: string }) {
-  return [`나 '${resultName}' 나왔어.`, "우리 케미는 몇 점일까? 여기서 확인해줘!", url].join("\n");
+export function buildChemiTestMessage({ url }: { url: string }) {
+  return ["진짜 신박한 테스트 찾았다. 케미 80점 넘으면 치킨 콜? 🍗", url].join("\n");
 }

@@ -17,7 +17,7 @@ export function useChemiShareModal(
     if (!mine) return;
     const url = new URL("/", window.location.origin);
     url.searchParams.set("friend", mine.code);
-    const message = buildChemiTestMessage({ resultName: mine.name, url: url.toString() });
+    const message = buildChemiTestMessage({ url: url.toString() });
     trackEvent({ ...GA_EVENTS.CHEMI_SHARE.OPEN, label: place });
     open({
       title: "친구 케미 테스트",
@@ -36,11 +36,8 @@ export function useChemiShareModal(
             }
             trackEvent({ ...GA_EVENTS.CHEMI_SHARE.SHARE, label: `${place}_문구공유` });
             if (canUseSystemShare()) {
-              await share({
-                title: `나 '${mine.name}' 나왔어.`,
-                text: "우리 케미는 몇 점일까? 여기서 확인해줘!",
-                url: url.toString(),
-              });
+              // 문구 안에 링크가 이미 있어 text 만 넘긴다(ShareData 주석 참고).
+              await share({ text: message });
             }
             close();
           }}

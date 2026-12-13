@@ -119,8 +119,6 @@ export default function ResultPage() {
   const chemiMine = viewingSomeoneElse ? myResultCode : id;
   const chemiFriend = viewingSomeoneElse ? id : friendCode;
 
-  const inviteResult = viewerResult;
-  const inviteResultName = inviteResult?.overview.result_name ?? overview.result_name;
   // 새 케미 초대는 로그인 여부와 관계없이 내 대표 결과를 사용한다.
   // 친구 결과지를 보는 중에는 초대 UI 대신 그 친구와 내 케미를 안내한다.
   const inviteCode = myResultCode ?? id;
@@ -131,10 +129,7 @@ export default function ResultPage() {
     url.searchParams.set("friend", inviteCode ?? "");
     return url.toString();
   })();
-  const chemiTestMessage = buildChemiTestMessage({
-    resultName: inviteResultName,
-    url: chemiTestUrl,
-  });
+  const chemiTestMessage = buildChemiTestMessage({ url: chemiTestUrl });
 
   const handleShareChemiTest = async () => {
     try {
@@ -149,12 +144,8 @@ export default function ResultPage() {
 
     // share() 의 폴백은 클립보드를 덮어쓰므로, 시트를 쓸 수 있을 때만 호출한다.
     if (canUseSystemShare()) {
-      // 호환성 페이지 공유와 동일하게 title/text/url을 분리해서 넘긴다.
-      await share({
-        title: `나 '${inviteResultName}' 나왔어.`,
-        text: "우리 케미는 몇 점일까? 여기서 확인해줘!",
-        url: chemiTestUrl,
-      });
+      // 문구 안에 링크가 이미 있어 text 만 넘긴다(ShareData 주석 참고).
+      await share({ text: chemiTestMessage });
     }
 
     close();
