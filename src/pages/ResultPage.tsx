@@ -1,4 +1,3 @@
-import KakaoLoginButton from "@/components/auth/KakaoLoginButton";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -28,8 +27,6 @@ import { useModal } from "@/hooks/useModal";
 import { useToast } from "@/hooks/useToast";
 import { usePrimaryResult } from "@/hooks/usePrimaryResult";
 import { useMyResultStore } from "@/stores/myResultStore";
-import { useAuth } from "@/hooks/useAuth";
-import { startKakaoLogin } from "@/lib/auth";
 import { buildChemiTestMessage, canUseSystemShare, share } from "@/utils/share";
 import { trackEvent } from "@/lib/google-analytics";
 import { GA_EVENTS } from "@/lib/google-analytics/event";
@@ -48,7 +45,6 @@ export default function ResultPage() {
   // 케미 페이지 URL 은 두 코드를 직접 담아 완성하므로, friend 를 덧붙이는 useFriendNavigate 를 쓰지 않는다.
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const auth = useAuth();
   const urlFriendCode = useFriendCode();
   const friendCode = urlFriendCode === id ? null : urlFriendCode;
   const { code: myResultCode, isPending: primaryPending, account } = usePrimaryResult();
@@ -58,6 +54,9 @@ export default function ResultPage() {
   // 내 결과는 케미 상대 역할에만 사용한다.
   const viewingSomeoneElse = Boolean(id && myResultCode !== id);
   const { data: viewerResult, isLoading: viewerLoading } = useAssessmentResult(myResultCode ?? "");
+  // 공유받은 결과지로 처음 온 사람은 아직 내 결과가 없다. 케미는 테스트를 마쳐야 열리므로
+  // 버튼이 그 사실을 먼저 말하고, 누르면 곧장 테스트로 간다.
+  const invitedWithoutResult = viewingSomeoneElse && !viewerResult;
 
   const { data, isPending, isError, refetch } = useAssessmentResult(id ?? "");
   const { data: friendData } = useAssessmentResult(friendCode ?? "");
@@ -184,52 +183,11 @@ export default function ResultPage() {
     }
   };
 
-  const openInvitedChemiOptions = () => {
+  // 결과가 없는 사람에게 고를 것은 "새로 테스트하기" 하나뿐이었다. 한 갈래뿐인 모달은
+  // 탭만 늘리므로 없애고 바로 온보딩으로 보낸다.
+  const startInvitedTest = () => {
     if (!id) return;
-    const restorePath = `/?friend=${encodeURIComponent(id)}&restore=1`;
-    open({
-      title: `${resultNickname}님과 케미 보기`,
-      contents: (
-        <div className="flex w-full flex-col gap-3">
-          <Typography variant="me2" className="text-gray-06 mb-2 text-center break-keep">
-            새로 테스트하거나 보관된 결과로 케미를 확인해보세요.
-          </Typography>
-          <Button
-            onClick={() => {
-              close();
-              navigate(`/?friend=${encodeURIComponent(id)}&start=1`, {
-                state: entryState("결과지"),
-              });
-            }}
-          >
-            새로 테스트하기
-          </Button>
-          {auth.data ? (
-            <Button
-              variant="outline"
-              onClick={() => {
-                close();
-                navigate(restorePath);
-              }}
-            >
-              이미 테스트했다면? 기존 결과로 바로 보기
-            </Button>
-          ) : (
-            <div className="mt-2 flex flex-col gap-2">
-              <Typography variant="me3" className="text-gray-06 text-center">
-                이미 테스트했다면? 로그인하고 바로 보세요.
-              </Typography>
-              <KakaoLoginButton
-                onClick={() => {
-                  close();
-                  startKakaoLogin(restorePath);
-                }}
-              />
-            </div>
-          )}
-        </div>
-      ),
-    });
+    navigate(`/?friend=${encodeURIComponent(id)}&start=1`, { state: entryState("결과지") });
   };
 
   const navigateToCompatibility = (mine: string, friend: string) => {
@@ -318,7 +276,7 @@ export default function ResultPage() {
           viewingSomeoneElse
             ? {
                 hasMyResult: Boolean(viewerResult),
-                onStart: openInvitedChemiOptions,
+                onStart: startInvitedTest,
               }
             : undefined
         }
@@ -342,11 +300,13 @@ export default function ResultPage() {
       {/* ------- 떠 있는 케미 버튼: 아래 케미 섹션의 첫 버튼과 같은 일을 한다 ------ */}
       <FloatingChemiButton
         label={
-          viewingSomeoneElse
-            ? `${resultNickname ? `${resultNickname}님` : "이 친구"}과 케미 보기`
-            : friendNickname
-              ? `${friendNickname}님과 케미 보기`
-              : "친구랑 케미 보기"
+          invitedWithoutResult
+            ? "나도 테스트하고 케미 보기"
+            : viewingSomeoneElse
+              ? `💞 ${resultNickname ? `${resultNickname}님` : "이 친구"}과 케미 보기`
+              : friendNickname
+                ? `💞 ${friendNickname}님과 케미 보기`
+                : "💞 친구랑 케미 보기"
         }
         visible={isPastHero && !reachedChemiSection}
         loading={checkingChemi || viewerLoading}
@@ -354,7 +314,7 @@ export default function ResultPage() {
           trackEvent(GA_EVENTS.RESULT.FLOATING_CHEMI_CLICK);
           if (viewingSomeoneElse) {
             if (viewerResult) void handleViewChemi();
-            else openInvitedChemiOptions();
+            else startInvitedTest();
           } else if (friendNickname) void handleViewChemi();
           else openChemiTestModal();
         }}

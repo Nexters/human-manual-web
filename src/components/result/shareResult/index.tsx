@@ -110,7 +110,7 @@ export default function ShareResult({
           invitation
             ? invitation.hasMyResult
               ? "내 결과로 둘의 케미를 바로 확인해보세요."
-              : "새로 테스트하거나 보관된 결과로 케미를 확인해보세요."
+              : "테스트를 마치면 둘의 케미가 바로 열려요."
             : hasFriend
               ? "두 사람의 결과가 모두 준비됐어요."
               : // 테스트를 마친 노력이 아까워서라도 친구를 부르게 한다.
@@ -168,7 +168,9 @@ export default function ShareResult({
               <Spinner className="size-6" />
             ) : (
               <Typography variant="h2" as="span">
-                {ownerLabel}과{invitation.hasMyResult ? " 내" : ""} 케미 보기
+                {invitation.hasMyResult
+                  ? `${ownerLabel}과 내 케미 보기`
+                  : "나도 테스트하고 케미 보기"}
               </Typography>
             )}
           </button>
@@ -199,10 +201,10 @@ export default function ShareResult({
           </button>
         )}
 
-        {/* 남의 결과지: 내 테스트를 시작하는 "테스트 하기"와 이 결과지 공유를 나란히 둔다.
-            Figma 폭 비율 129:210 ≈ 37:63.
+        {/* 결과가 이미 있는 사람에게만 다시 테스트하는 길을 옆에 둔다. Figma 폭 비율 129:210 ≈ 37:63.
+            결과가 없는 사람은 위 버튼이 이미 테스트로 보내므로 같은 곳으로 가는 버튼을 또 두지 않는다.
             내 결과지: 이미 테스트를 마쳤으니 "테스트 하기" 없이 공유만 둔다. */}
-        {invitation ? (
+        {invitation?.hasMyResult ? (
           <div className="flex w-full gap-3">
             <button
               type="button"
@@ -230,7 +232,7 @@ export default function ShareResult({
             className="border-main-light text-main flex h-[54px] w-full items-center justify-center rounded-[10px] border-[1.5px] bg-white transition-opacity hover:opacity-90 active:opacity-80"
           >
             <Typography variant="h2" as="span">
-              ↗ 내 결과지 공유
+              {invitation ? "↗ 이 결과지 공유" : "↗ 내 결과지 공유"}
             </Typography>
           </button>
         )}
