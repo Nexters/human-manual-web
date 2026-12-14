@@ -1,6 +1,5 @@
 import QuestionCtaButton from "@/components/question/QuestionCtaButton";
 import Typography from "@/components/shared/Typography";
-import CheckIcon from "@/components/shared/icons/CheckIcon";
 import MatchupProfileCard from "@/components/compatibility/MatchupProfileCard";
 import ChemiScoreBadge from "@/components/compatibility/ChemiScoreBadge";
 import bearSilhouette from "@/assets/img/result/share/bear.png";
@@ -33,10 +32,14 @@ export default function InvitePreviewStep({
   restoreHint,
   onViewFriendResult,
 }: InvitePreviewStepProps) {
+  // 케미 페이지에 실제로 나오는 내용(관계 이름·점수·서로에게 해줄 말·갈등 패턴)을 질문으로 보여줘
+  // 답이 궁금해지게 한다. 없는 내용을 약속하지 않도록 케미 페이지와 맞춰 둔다.
   const previewItems = [
-    "나를 닮은 장난감과 내 사용설명서",
-    `${friendNickname}님과의 케미 점수`,
-    "둘 사이 거리감과 대화 방식 설명서",
+    { emoji: "🧸", text: "나를 닮은 장난감은?" },
+    { emoji: "💯", text: `${friendNickname}님과 케미 몇 점?` },
+    { emoji: "✨", text: "우리는 환상의 장난감? 환장의 장난감?" },
+    { emoji: "💌", text: `${friendNickname}님을 대할 때 기억할 한 가지` },
+    { emoji: "⚡", text: "우리가 자꾸 부딪히는 지점" },
   ];
 
   return (
@@ -88,13 +91,15 @@ export default function InvitePreviewStep({
 
       {/* ------- 테스트하면 받는 것 ------ */}
       <div className="mt-4 flex w-full flex-col items-center">
-        <Typography variant="sb3" className="text-gray-08">
-          테스트하면 이런 결과가 나와요
+        <Typography variant="sb3" className="text-gray-08 text-center break-keep">
+          테스트하면 이런 걸 알 수 있어요
         </Typography>
         <div className="mt-3 flex w-full flex-col gap-3 rounded-[10px] bg-white px-6 py-5 shadow-[0_4px_15px_rgba(0,0,0,0.04)]">
-          {previewItems.map((text) => (
+          {previewItems.map(({ emoji, text }) => (
             <div key={text} className="flex items-center gap-3">
-              <CheckIcon className="text-sub-4 size-5 shrink-0" />
+              <span aria-hidden className="w-6 shrink-0 text-center text-[18px] leading-none">
+                {emoji}
+              </span>
               <Typography variant="me2" as="span" className="text-gray-08 break-keep">
                 {text}
               </Typography>
