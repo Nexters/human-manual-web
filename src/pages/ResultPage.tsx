@@ -311,12 +311,25 @@ export default function ResultPage() {
         visible={isPastHero && !reachedChemiSection}
         loading={checkingChemi || viewerLoading}
         onClick={() => {
-          trackEvent(GA_EVENTS.RESULT.FLOATING_CHEMI_CLICK);
+          // 버튼은 하나지만 가는 곳이 셋이다. 한 덩어리로 세면 B의 테스트 전환이
+          // 주인(A)의 친구 초대와 섞여 보이지 않는다.
+          const track = (label: string) =>
+            trackEvent({ ...GA_EVENTS.RESULT.FLOATING_CHEMI_CLICK, label });
           if (viewingSomeoneElse) {
-            if (viewerResult) void handleViewChemi();
-            else startInvitedTest();
-          } else if (friendNickname) void handleViewChemi();
-          else openChemiTestModal();
+            if (viewerResult) {
+              track("케미로");
+              void handleViewChemi();
+            } else {
+              track("테스트로");
+              startInvitedTest();
+            }
+          } else if (friendNickname) {
+            track("케미로");
+            void handleViewChemi();
+          } else {
+            track("공유모달");
+            openChemiTestModal();
+          }
         }}
       />
 
