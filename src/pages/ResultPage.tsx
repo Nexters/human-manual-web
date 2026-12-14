@@ -16,7 +16,6 @@ import FriendChemiTestModal from "@/components/result/FriendChemiTestModal";
 import ResultPageSkeleton from "@/components/result/skeleton";
 import FloatingChemiButton from "@/components/result/FloatingChemiButton";
 import ScrollButtons from "@/components/result/ScrollButtons";
-import CoupangPartnersAd from "@/components/shared/CoupangPartnersAd";
 import Typography from "@/components/shared/Typography";
 import Button from "@/components/shared/Button";
 import { useScrollPassed } from "@/hooks/useScrollPassed";
@@ -339,9 +338,6 @@ export default function ResultPage() {
           onSelectFriend={(friendResultCode) => navigateToCompatibility(id ?? "", friendResultCode)}
         />
       )}
-
-      {/* ------- 쿠팡 파트너스 광고 ------ */}
-      <CoupangPartnersAd />
 
       {/* ------- 떠 있는 케미 버튼: 아래 케미 섹션의 첫 버튼과 같은 일을 한다 ------ */}
       <FloatingChemiButton

@@ -15,7 +15,6 @@ import LockedPreview from "@/components/compatibility/LockedPreview";
 import { FROM_CARD, reportPaths } from "@/components/relationshipReport/reportFlow";
 import CompatibilityPageSkeleton from "@/components/compatibility/skeleton";
 import TrackOnView from "@/components/shared/TrackOnView";
-import CoupangPartnersAd from "@/components/shared/CoupangPartnersAd";
 import { reportPurchaseClick } from "@/api/compatibility";
 import { useCompatibility } from "@/hooks/useCompatibility";
 import { useAssessmentResult } from "@/hooks/useAssessment";
@@ -403,9 +402,6 @@ export default function CompatibilityPage() {
       />
 
       {!hasMyCode && <div className="px-5 pb-8">{purchaseCard}</div>}
-
-      {/* ------- 쿠팡 파트너스 광고 ------ */}
-      <CoupangPartnersAd />
     </div>
   );
 }
