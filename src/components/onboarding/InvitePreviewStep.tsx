@@ -1,7 +1,8 @@
 import QuestionCtaButton from "@/components/question/QuestionCtaButton";
 import Typography from "@/components/shared/Typography";
 import CheckIcon from "@/components/shared/icons/CheckIcon";
-import logo from "@/assets/img/logo.png";
+import MatchupProfileCard from "@/components/compatibility/MatchupProfileCard";
+import ChemiScoreBadge from "@/components/compatibility/ChemiScoreBadge";
 import bearSilhouette from "@/assets/img/result/share/bear.png";
 import questionMark from "@/assets/img/result/share/question.png";
 
@@ -16,6 +17,12 @@ type InvitePreviewStepProps = {
   onViewFriendResult: () => void;
 };
 
+/**
+ * 친구 초대 링크로 들어온 첫 화면.
+ * 케미 페이지와 같은 매치업(두 사람 + 가운데 점수 배지)을 점수만 "??" 로 잠근 채 보여줘서,
+ * 테스트를 마치면 어떤 화면이 열리는지 한눈에 보이게 한다.
+ * 위에서부터 "누가 보냈나 → 우리 둘 → 시작 버튼"만 첫 화면에 들어오도록 나머지는 아래로 둔다.
+ */
 export default function InvitePreviewStep({
   friendNickname,
   friendNoun,
@@ -28,94 +35,67 @@ export default function InvitePreviewStep({
 }: InvitePreviewStepProps) {
   const previewItems = [
     "나를 닮은 장난감과 내 사용설명서",
-    `${friendNickname}님과의 케미 지수`,
+    `${friendNickname}님과의 케미 점수`,
     "둘 사이 거리감과 대화 방식 설명서",
   ];
 
   return (
-    <div className="bg-gray-00 flex min-h-dvh flex-col items-center px-5 pt-[54px] pb-10">
-      <img src={logo} alt="Pakit" className="h-8 w-auto" />
+    <div className="bg-gray-00 flex min-h-dvh flex-col items-center px-5 pt-10 pb-10">
+      {/* ------- 헤드라인 ------ */}
+      <div className="flex flex-col items-center gap-1 text-center">
+        <Typography variant="me2" className="text-gray-06 break-keep">
+          {friendNickname}님이 함께 케미를 보고 싶어 해요
+        </Typography>
+        <Typography variant="h1" className="text-gray-09 break-keep">
+          우리 케미, <span className="text-main">몇 점</span>일까?
+        </Typography>
+      </div>
 
-      <Typography variant="h2" className="text-gray-08 mt-10 text-center break-keep">
-        {friendNickname}님이 함께 케미를 보고 싶어 해요
-      </Typography>
-
-      <div className="mt-10 flex items-start gap-4">
-        <div className="flex flex-col items-center gap-3">
-          <div className="flex size-[134px] items-center justify-center rounded-full bg-white shadow-[0_4px_15px_rgba(0,0,0,0.06)]">
-            <img
-              src={friendImageUrl}
-              alt={`${friendNoun} 캐릭터`}
-              className="size-[105px] object-contain"
-            />
-          </div>
-          <div className="flex flex-col items-center">
-            <Typography variant="h2" className="text-gray-07">
-              {friendNickname}님
-            </Typography>
-            <Typography variant="sb4" className="text-gray-05">
-              {friendNoun}
-            </Typography>
-          </div>
+      {/* ------- 매치업: 친구 × ?? × 나 (케미 페이지와 같은 배치) ------ */}
+      <div className="mt-8 flex items-start justify-center">
+        <MatchupProfileCard
+          nickname={friendNickname}
+          image={friendImageUrl}
+          imageAlt={`${friendNoun} 캐릭터`}
+          onViewResult={onViewFriendResult}
+          ariaLabel={`${friendNickname}님 결과지 보기`}
+        />
+        <div className="relative z-10 -mx-4 flex h-[134px] items-center justify-center">
+          <ChemiScoreBadge score={null} />
         </div>
-
-        <div className="flex h-[134px] items-center justify-center">
-          <Typography variant="h2" className="text-gray-03">
-            ×
-          </Typography>
-        </div>
-
-        <div className="flex flex-col items-center gap-3">
-          <div className="relative flex size-[134px] items-center justify-center rounded-full bg-white shadow-[0_4px_15px_rgba(0,0,0,0.06)]">
-            <img src={bearSilhouette} alt="" className="size-[112px] object-contain" />
-            <img src={questionMark} alt="" className="absolute h-[26px] w-auto opacity-70" />
-          </div>
-          <div className="flex flex-col items-center">
-            <Typography variant="h2" className="text-gray-07">
+        <div className="flex min-w-0 flex-col items-center gap-[10px]">
+          <span className="relative mb-[2px] flex size-[134px] items-center justify-center rounded-full bg-white shadow-[0_4px_15px_rgba(0,0,0,0.06)]">
+            <img src={bearSilhouette} alt="" className="size-[105px] object-contain" />
+            <img src={questionMark} alt="" className="absolute h-[24px] w-auto opacity-70" />
+          </span>
+          <span className="flex flex-col items-center">
+            <Typography variant="h2" as="span" className="text-gray-09">
               나
             </Typography>
-            <Typography variant="sb4" className="text-gray-05">
-              ??
+            <Typography variant="me3" as="span" className="text-gray-06">
+              테스트하면 공개
             </Typography>
-          </div>
+          </span>
         </div>
       </div>
 
-      {/* 친구 결과지는 보조 동작이라 작은 글자로 둔다. 첫 화면에서 테스트 시작 버튼이 먼저 보이게. */}
-      <button
-        type="button"
-        onClick={onViewFriendResult}
-        className="text-gray-06 mt-4 px-3 py-2 underline-offset-4 transition-opacity active:opacity-70"
-      >
-        <Typography variant="me3" as="span">
-          {friendNickname}님 결과지 보기
-          <span aria-hidden> ›</span>
-        </Typography>
-      </button>
+      {/* ------- 시작 버튼: 짧은 화면(인앱 브라우저)에서도 바로 보이도록 아래에 붙인다 ------ */}
+      <div className="from-gray-00/0 to-gray-00 sticky bottom-0 z-20 -mx-5 mt-8 w-[calc(100%+40px)] bg-gradient-to-b to-30% px-5 pt-6 pb-[calc(env(safe-area-inset-bottom)+16px)]">
+        <QuestionCtaButton tone="point" onClick={onStart}>
+          테스트하고 케미 보기
+        </QuestionCtaButton>
+      </div>
 
-      <div className="mt-4 flex flex-col items-center gap-2">
+      {/* ------- 테스트하면 받는 것 ------ */}
+      <div className="mt-4 flex w-full flex-col items-center">
         <Typography variant="sb3" className="text-gray-08">
-          둘의 케미 지수
-        </Typography>
-        <div className="text-sub-4 flex items-baseline font-bold">
-          <span className="text-[40px] tracking-[-1.6px]">??</span>
-          <span className="text-[20px] tracking-[-0.8px]">%</span>
-        </div>
-      </div>
-
-      <div className="mt-8 flex w-full flex-col items-center">
-        <Typography variant="sb2" className="text-gray-09">
           테스트하면 이런 결과가 나와요
         </Typography>
-        <div className="mt-4 flex w-full flex-col gap-3 rounded-[10px] bg-white px-6 py-6 shadow-[0_4px_15px_rgba(0,0,0,0.04)]">
+        <div className="mt-3 flex w-full flex-col gap-3 rounded-[10px] bg-white px-6 py-5 shadow-[0_4px_15px_rgba(0,0,0,0.04)]">
           {previewItems.map((text) => (
-            <div key={text} className="flex items-center gap-2">
-              <CheckIcon className="text-sub-4 size-6 shrink-0" />
-              <Typography
-                variant="sb4"
-                as="span"
-                className="text-gray-08 flex-1 text-center break-keep"
-              >
+            <div key={text} className="flex items-center gap-3">
+              <CheckIcon className="text-sub-4 size-5 shrink-0" />
+              <Typography variant="me2" as="span" className="text-gray-08 break-keep">
                 {text}
               </Typography>
             </div>
@@ -123,14 +103,7 @@ export default function InvitePreviewStep({
         </div>
       </div>
 
-      {/* 인앱 브라우저처럼 화면이 짧아도 들어오자마자 시작 버튼이 보이도록 아래에 붙여 둔다. */}
-      <div className="from-gray-00/0 to-gray-00 sticky bottom-0 z-10 -mx-5 mt-8 w-[calc(100%+40px)] bg-gradient-to-b to-30% px-5 pt-6 pb-[calc(env(safe-area-inset-bottom)+16px)]">
-        <QuestionCtaButton tone="point" onClick={onStart}>
-          테스트하고 케미 보기
-        </QuestionCtaButton>
-      </div>
-
-      <div className="flex w-full flex-col items-center gap-3 pt-2">
+      <div className="mt-8 flex w-full flex-col items-center gap-3">
         <button
           type="button"
           onClick={onRestoreResult}

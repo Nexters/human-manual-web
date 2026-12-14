@@ -7,6 +7,8 @@ type MatchupProfileCardProps = {
   image: string;
   imageAlt: string;
   onViewResult: () => void;
+  /** 버튼 이름. 기본은 화면 글자(사진 설명 + 닉네임 + 결과지 보기)를 그대로 읽는다. */
+  ariaLabel?: string;
   className?: string;
 };
 
@@ -17,12 +19,14 @@ export default function MatchupProfileCard({
   image,
   imageAlt,
   onViewResult,
+  ariaLabel,
   className,
 }: MatchupProfileCardProps) {
   return (
     <button
       type="button"
       onClick={onViewResult}
+      aria-label={ariaLabel}
       className={cn(
         "group flex min-w-0 flex-col items-center gap-[10px] rounded-3xl transition-opacity active:opacity-80",
         className,
