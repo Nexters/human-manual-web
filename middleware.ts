@@ -115,7 +115,7 @@ async function resolveOgMeta(url: URL, origin: string): Promise<OgMeta | null> {
     return {
       image: `${origin}/api/og/compat?mine=${mine}&friend=${friend}`,
       title: `${mineName}님과 ${friendName}님의 케미 결과가 나왔어요`,
-      description: `${headline} — 우리 궁합 자세히 보기`,
+      description: `${headline} — 우리 케미 자세히 보기`,
     };
   }
 
