@@ -81,17 +81,19 @@ export default function InvitePreviewStep({
         </div>
       </div>
 
+      {/* 친구 결과지는 보조 동작이라 작은 글자로 둔다. 첫 화면에서 테스트 시작 버튼이 먼저 보이게. */}
       <button
         type="button"
         onClick={onViewFriendResult}
-        className="border-main-light text-main mt-12 flex h-[40px] w-[304px] items-center justify-center rounded-[50px] border-[1.5px] bg-white transition-opacity active:opacity-90"
+        className="text-gray-06 mt-4 px-3 py-2 underline-offset-4 transition-opacity active:opacity-70"
       >
-        <Typography variant="me2" as="span" className="tracking-[-0.8px]">
+        <Typography variant="me3" as="span">
           {friendNickname}님 결과지 보기
+          <span aria-hidden> ›</span>
         </Typography>
       </button>
 
-      <div className="mt-6 flex flex-col items-center gap-2">
+      <div className="mt-4 flex flex-col items-center gap-2">
         <Typography variant="sb3" className="text-gray-08">
           둘의 케미 지수
         </Typography>
@@ -121,10 +123,14 @@ export default function InvitePreviewStep({
         </div>
       </div>
 
-      <div className="mt-auto flex w-full flex-col items-center gap-3 pt-10">
+      {/* 인앱 브라우저처럼 화면이 짧아도 들어오자마자 시작 버튼이 보이도록 아래에 붙여 둔다. */}
+      <div className="from-gray-00/0 to-gray-00 sticky bottom-0 z-10 -mx-5 mt-8 w-[calc(100%+40px)] bg-gradient-to-b to-30% px-5 pt-6 pb-[calc(env(safe-area-inset-bottom)+16px)]">
         <QuestionCtaButton tone="point" onClick={onStart}>
           테스트하고 케미 보기
         </QuestionCtaButton>
+      </div>
+
+      <div className="flex w-full flex-col items-center gap-3 pt-2">
         <button
           type="button"
           onClick={onRestoreResult}
