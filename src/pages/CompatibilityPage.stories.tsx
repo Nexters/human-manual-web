@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { MemoryRouter, Route, Routes } from "react-router-dom";
+import { Route, Routes } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import CompatibilityPage from "./CompatibilityPage";
 import { compatibilityQueryKey } from "@/hooks/useCompatibility";
@@ -18,17 +18,14 @@ const meta = {
   component: CompatibilityPage,
   parameters: {
     layout: "fullscreen",
+    routerEntries: [`/compatibility?mine=${MOCK_MINE_CODE}&friend=${MOCK_FRIEND_CODE}`],
   },
   decorators: [
     (Story) => (
       <QueryClientProvider client={createStoryQueryClient()}>
-        <MemoryRouter
-          initialEntries={[`/compatibility?mine=${MOCK_MINE_CODE}&friend=${MOCK_FRIEND_CODE}`]}
-        >
-          <Routes>
-            <Route path="/compatibility" element={<Story />} />
-          </Routes>
-        </MemoryRouter>
+        <Routes>
+          <Route path="/compatibility" element={<Story />} />
+        </Routes>
       </QueryClientProvider>
     ),
   ],

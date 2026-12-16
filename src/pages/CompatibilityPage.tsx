@@ -21,7 +21,9 @@ import { useCompatibility } from "@/hooks/useCompatibility";
 import { useAssessmentResult } from "@/hooks/useAssessment";
 import { useToast } from "@/hooks/useToast";
 import { useFontsReady } from "@/hooks/useFontsReady";
-import { canUseSystemShare, share } from "@/utils/share";
+import { buildChemiTestMessage, canUseSystemShare, share } from "@/utils/share";
+import FriendChemiTestModal from "@/components/result/FriendChemiTestModal";
+import { useModal } from "@/hooks/useModal";
 import { takeResultCode } from "@/lib/resultCode";
 import { usePrimaryResult } from "@/hooks/usePrimaryResult";
 import { trackEvent } from "@/lib/google-analytics";
@@ -29,7 +31,14 @@ import { GA_EVENTS } from "@/lib/google-analytics/event";
 import { entryState, readEntry } from "@/lib/google-analytics/entry";
 import { firstInSession } from "@/lib/google-analytics/firstInSession";
 import { PRETENDARD_FONT_SPEC } from "@/constants/fonts";
-import { savePaymentFlowContext } from "@/lib/paymentFlow";
+import GenderSheet from "@/components/relationshipReport/GenderSheet";
+import { useCheckoutHandoff } from "@/hooks/useCheckoutHandoff";
+import {
+  getPendingGenderSelection,
+  savePaymentFlowContext,
+  savePendingGenderSelection,
+  type GenderSelection,
+} from "@/lib/paymentFlow";
 import type { CompatibilityDetailOutput } from "@/types/compatibility";
 
 type DetailKey = CompatibilityDetailOutput["key"];
@@ -53,6 +62,7 @@ export default function CompatibilityPage() {
 
   const { data, isLoading, isError } = useCompatibility(mine, friend);
   const { open: openToast } = useToast();
+  const { open: openModal, close: closeModal } = useModal();
   // 기존 케미 URL은 그대로 열람하고, 다음 친구 초대는 대표 결과로 시작한다.
   const { code: savedResultCode } = usePrimaryResult();
   // 저장된 코드가 삭제·만료됐으면 조회가 실패한다. 그때만 코드 없음으로 되돌린다 —
@@ -80,6 +90,9 @@ export default function CompatibilityPage() {
   // 위 두 칸(거리감, 서운함)만 펼쳐 둔다. 서운함 칸 안에 설명서 미리보기가 있어 처음부터 보이게 하고,
   // 아래 두 칸은 접어 결제 카드까지 가는 길을 줄인다.
   const [openKeys, setOpenKeys] = useState<Set<DetailKey>>(() => new Set(DETAIL_ORDER.slice(0, 2)));
+  // 시트를 닫고 어디로 갈지. 결제 카드에서 왔으면 바로 결제, 잠긴 항목에서 왔으면 소개를 한 번 거친다.
+  const [sheetTarget, setSheetTarget] = useState<"checkout" | "intro" | null>(null);
+  const { isContinuing, continueToCheckout } = useCheckoutHandoff();
   const toggleDetail = (key: DetailKey) => {
     setOpenKeys((prev) => {
       const next = new Set(prev);
@@ -138,27 +151,80 @@ export default function CompatibilityPage() {
   const headlineModifier = headlineWords.slice(0, -1).join(" ");
 
   // 저장된 내 코드로 초대 링크를 만든다. 이 링크를 받은 친구 화면에서 나와의 케미가 열린다.
-  const handleCopyMyChemiLink = async (resultCode: string) => {
-    if (!resultCode) return;
+  // 결과지와 같은 모달을 쓴다. 맨링크만 복사해 보내면 받는 친구는 이게 뭔지 모르니,
+  // 보낼 문구를 보여주고 거기서 공유할지 링크만 가져갈지 고르게 한다.
+  const myChemiTestUrl = (resultCode: string) => {
     const url = new URL("/", window.location.origin);
     url.searchParams.set("friend", resultCode);
+    return url.toString();
+  };
 
+  const handleShareMyChemiText = async (message: string) => {
     try {
-      await navigator.clipboard.writeText(url.toString());
+      await navigator.clipboard.writeText(message);
+    } catch {
+      // 클립보드 권한이 없는 환경에서도 공유 시트는 그대로 띄운다
+    }
+    trackEvent({ ...GA_EVENTS.CHEMI_SHARE.SHARE, label: "케미페이지_문구공유" });
+    openToast("문구를 복사했어요");
+
+    // share() 의 폴백은 클립보드를 덮어쓰므로, 시트를 쓸 수 있을 때만 호출한다.
+    if (canUseSystemShare()) {
+      // 문구 안에 링크가 이미 있어 text 만 넘긴다(ShareData 주석 참고).
+      await share({ text: message });
+    }
+    closeModal();
+  };
+
+  // 문구와 링크가 한 문자열이면 주소창에 붙여넣어도 이동할 수 없다. 링크만 복사할 길을 남긴다.
+  const handleCopyMyChemiLink = async (url: string) => {
+    try {
+      await navigator.clipboard.writeText(url);
     } catch {
       // 클립보드 권한이 없는 환경에서도 안내는 그대로 노출한다
     }
     trackEvent({ ...GA_EVENTS.CHEMI_SHARE.SHARE, label: "케미페이지_링크복사" });
-    openToast("내 케미 링크를 복사했어요");
+    openToast("링크를 복사했어요");
+    closeModal();
   };
 
-  const handleShare = () => {
-    trackEvent(GA_EVENTS.COMPATIBILITY.RESULT_SHARE);
-    return share({
-      title: data.headline,
-      text: data.description,
-      url: window.location.href,
+  const openMyChemiTestModal = (resultCode: string) => {
+    if (!resultCode) return;
+    const url = myChemiTestUrl(resultCode);
+    const message = buildChemiTestMessage({ url });
+    trackEvent({ ...GA_EVENTS.CHEMI_SHARE.OPEN, label: "케미페이지" });
+    openModal({
+      title: "친구 케미 테스트",
+      contents: (
+        <FriendChemiTestModal
+          message={message}
+          onShare={() => void handleShareMyChemiText(message)}
+          onCopyLink={() => void handleCopyMyChemiLink(url)}
+        />
+      ),
     });
+  };
+
+  // 결과지의 문구 공유와 같은 순서로 둔다(ResultPage.handleShareChemiTest 참고).
+  // 주소창에 붙여넣어도 열리도록 클립보드에는 링크만 넣고, 시트를 닫아버린 사람도
+  // 복사된 걸 알도록 토스트는 어느 환경에서든 띄운 뒤, 시트를 쓸 수 있으면 시트도 연다.
+  const handleShare = async () => {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+    } catch {
+      // 클립보드 권한이 없는 환경에서도 공유 시트는 그대로 띄운다
+    }
+    trackEvent(GA_EVENTS.COMPATIBILITY.RESULT_SHARE);
+    openToast("케미 페이지 링크를 복사했어요");
+
+    // share() 의 폴백은 클립보드를 덮어쓰므로, 시트를 쓸 수 있을 때만 호출한다.
+    if (canUseSystemShare()) {
+      await share({
+        title: data.headline,
+        text: data.description,
+        url: window.location.href,
+      });
+    }
   };
 
   const handleRetestMine = () => {
@@ -171,13 +237,23 @@ export default function CompatibilityPage() {
     const url = new URL("/", window.location.origin);
     url.searchParams.set("friend", mine);
     url.searchParams.set("start", "1");
-    const usesSystemShare = canUseSystemShare();
-    trackEvent({ ...GA_EVENTS.CHEMI_SHARE.SHARE, label: "케미페이지_새테스트요청" });
+    const message = `${data.friend.nickname}님, 우리 새 결과로 케미 다시 봐요!\n${url.toString()}`;
 
-    await share({
-      text: `${data.friend.nickname}님, 우리 새 결과로 케미 다시 봐요!\n${url.toString()}`,
-    });
-    if (!usesSystemShare) openToast("새 테스트 요청 링크를 복사했어요");
+    try {
+      await navigator.clipboard.writeText(message);
+    } catch {
+      // 클립보드 권한이 없는 환경에서도 공유 시트는 그대로 띄운다
+    }
+    trackEvent({ ...GA_EVENTS.CHEMI_SHARE.SHARE, label: "케미페이지_새테스트요청" });
+    // 시트를 열었다 닫으면 share() 는 복사도 하지 않아 누른 흔적이 남지 않았다.
+    // 복사를 먼저 끝내고, 됐다는 것은 어느 환경에서든 알려준다.
+    openToast("새 테스트 요청 링크를 복사했어요");
+
+    // share() 의 폴백은 클립보드를 덮어쓰므로, 시트를 쓸 수 있을 때만 호출한다.
+    if (canUseSystemShare()) {
+      // 문구 안에 링크가 이미 있어 text 만 넘긴다(ShareData 주석 참고).
+      await share({ text: message });
+    }
   };
 
   const hasPurchasedRelationshipReport =
@@ -214,6 +290,8 @@ export default function CompatibilityPage() {
   };
 
   const openRelationshipGuide = (from?: string) => {
+    // 결제 페이지로 넘기는 중에 또 누르면 로그인이 두 번 시작된다.
+    if (isContinuing) return;
     const paidOrderId = data.relationship_report?.order_id;
     if (hasPurchasedRelationshipReport && paidOrderId) {
       savePaymentFlowContext(paidOrderId, { mine, friend });
@@ -224,7 +302,20 @@ export default function CompatibilityPage() {
     }
     // 결제 카드·팁·갈등 어느 CTA로 들어와도 결제 흐름 진입을 한 번 남긴다.
     void reportPurchaseClick(mine, friend);
-    navigate(reportPaths.intro(mine, friend, from));
+    // 소개나 결제보다 입력을 먼저 받는다. 적어둔 걸 두고 나가기는 더 아깝다.
+    setSheetTarget(from === FROM_CARD ? "checkout" : "intro");
+  };
+
+  const handleGenderConfirm = (selection: GenderSelection) => {
+    trackEvent(GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_GENDER_COMPLETE);
+    savePendingGenderSelection(mine, friend, selection);
+    const target = sheetTarget;
+    setSheetTarget(null);
+    if (target === "intro") {
+      navigate(reportPaths.intro(mine, friend));
+      return;
+    }
+    continueToCheckout(mine, friend);
   };
 
   const purchaseCard = (
@@ -394,10 +485,12 @@ export default function CompatibilityPage() {
       {/* 당사자는 설명서 → 결제 카드 → 다음 케미 순서. 결과가 없는 제3자는 남의 설명서를 살 일이
           거의 없으니 "나도 테스트하기"를 결제 카드보다 먼저 보여준다. */}
       <NextChemiSection
-        myNickname={data.mine.nickname}
+        // 둘 다 "나"를 가리키므로 같은 곳에서 가져온다. 닉네임만 이 페이지의 왼쪽 사람
+        // (data.mine)에서 가져오면, 남의 케미 페이지에서 내 장난감에 남의 이름이 붙는다.
+        myNickname={hasMyCode ? myResult?.participant.nickname : undefined}
         myImageUrl={hasMyCode ? myResult?.overview.image_url : undefined}
         hasMyCode={hasMyCode}
-        onShareMyChemiLink={() => void handleCopyMyChemiLink(savedResultCode ?? "")}
+        onShareMyChemiLink={() => openMyChemiTestModal(savedResultCode ?? "")}
         onStartTest={() =>
           navigate("/", { state: { startTest: true, ...entryState("케미페이지") } })
         }
@@ -405,6 +498,16 @@ export default function CompatibilityPage() {
       />
 
       {!hasMyCode && <div className="px-5 pb-8">{purchaseCard}</div>}
+
+      {sheetTarget !== null && (
+        <GenderSheet
+          mine={data.mine}
+          friend={data.friend}
+          initial={getPendingGenderSelection(mine, friend)}
+          onClose={() => setSheetTarget(null)}
+          onConfirm={handleGenderConfirm}
+        />
+      )}
     </div>
   );
 }

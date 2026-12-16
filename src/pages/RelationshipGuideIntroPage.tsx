@@ -1,5 +1,4 @@
 import { useCallback, useState, type ReactNode } from "react";
-import axios from "axios";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import TopBar from "@/components/shared/TopBar";
 import Typography from "@/components/shared/Typography";
@@ -7,8 +6,7 @@ import SampleReportLink from "@/components/relationshipReport/SampleReportLink";
 import RelationshipGuidePurchaseCard from "@/components/compatibility/RelationshipGuidePurchaseCard";
 import GenderSheet from "@/components/relationshipReport/GenderSheet";
 import { useCompatibility } from "@/hooks/useCompatibility";
-import { useToast } from "@/hooks/useToast";
-import { startKakaoLogin, syncMyResult } from "@/api/payment";
+import { useCheckoutHandoff } from "@/hooks/useCheckoutHandoff";
 import { takeResultCode } from "@/lib/resultCode";
 import {
   getPendingGenderSelection,
@@ -18,7 +16,7 @@ import {
 } from "@/lib/paymentFlow";
 import { trackEvent } from "@/lib/google-analytics";
 import { GA_EVENTS } from "@/lib/google-analytics/event";
-import { FROM_CARD, reportPaths } from "@/components/relationshipReport/reportFlow";
+import { FROM_CARD } from "@/components/relationshipReport/reportFlow";
 import { guessRelationshipKind } from "@/lib/relationshipKind";
 import { DISCOUNT_PERCENT, LIST_PRICE, SALE_PRICE } from "@/constants/price";
 
@@ -42,8 +40,7 @@ export default function RelationshipGuideIntroPage() {
   const friend = takeResultCode(searchParams.get("friend")) ?? "";
   const from = searchParams.get("from");
   const { data, isLoading, isError } = useCompatibility(mine, friend);
-  const { open: openToast } = useToast();
-  const [isContinuing, setIsContinuing] = useState(false);
+  const { isContinuing, continueToCheckout } = useCheckoutHandoff();
   const [isGenderSheetOpen, setIsGenderSheetOpen] = useState(false);
   const closeGenderSheet = useCallback(() => setIsGenderSheetOpen(false), []);
 
@@ -91,6 +88,12 @@ export default function RelationshipGuideIntroPage() {
       return;
     }
     trackEvent(GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_INTRO_CLICK);
+    // 케미 페이지에서 이미 적고 온 사람에게 같은 걸 또 묻지 않는다.
+    // 주소로 바로 들어온 사람만 여기서 받는다.
+    if (getPendingGenderSelection(mine, friend)) {
+      continueToCheckout(mine, friend);
+      return;
+    }
     setIsGenderSheetOpen(true);
   };
 
@@ -98,18 +101,7 @@ export default function RelationshipGuideIntroPage() {
     trackEvent(GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_GENDER_COMPLETE);
     savePendingGenderSelection(mine, friend, selection);
     setIsGenderSheetOpen(false);
-    setIsContinuing(true);
-    void syncMyResult(mine)
-      .then(() => navigate(reportPaths.checkout(mine, friend)))
-      .catch((error) => {
-        if (axios.isAxiosError(error) && error.response?.status === 401) {
-          const returnTo = new URL(reportPaths.checkout(mine, friend), window.location.origin);
-          startKakaoLogin(returnTo.href);
-          return;
-        }
-        setIsContinuing(false);
-        openToast("로그인을 확인하지 못했어요. 잠시 후 다시 시도해주세요");
-      });
+    continueToCheckout(mine, friend);
   };
 
   return (

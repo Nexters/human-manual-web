@@ -3,8 +3,11 @@ import friendBear from "@/assets/img/result/share/bear.png";
 import questionMark from "@/assets/img/result/share/question.png";
 
 type NextChemiSectionProps = {
-  /** 계정 대표 결과(비회원은 브라우저 결과)로 식별한 "나". 프로필 대결 왼쪽 라벨. */
-  myNickname: string;
+  /**
+   * 계정 대표 결과(비회원은 브라우저 결과)로 식별한 "나". 프로필 대결 왼쪽 라벨.
+   * 이미지와 같은 결과에서 와야 한다. 아직 못 받았으면 undefined 로 넘어온다.
+   */
+  myNickname?: string;
   /** 그 사람의 장난감 이미지. hasMyCode 가 false 면 undefined 로 넘어온다. */
   myImageUrl?: string;
   /**
@@ -60,8 +63,11 @@ export default function NextChemiSection({
               </>
             )}
           </div>
-          <Typography variant="sb4" className={hasMyCode ? "text-gray-07" : "text-gray-04"}>
-            {hasMyCode ? `${myNickname}님` : "나"}
+          <Typography
+            variant="sb4"
+            className={hasMyCode && myNickname ? "text-gray-07" : "text-gray-04"}
+          >
+            {hasMyCode && myNickname ? `${myNickname}님` : "나"}
           </Typography>
         </div>
 
