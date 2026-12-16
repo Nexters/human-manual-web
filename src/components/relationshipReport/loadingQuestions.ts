@@ -1,3 +1,5 @@
+import type { RelationshipKind } from "@/lib/relationshipKind";
+
 // 설명서를 만드는 동안 돌아가며 보여주는 질문
 export const LOADING_QUESTIONS = [
   "우리는 생각보다 잘 맞는 사이일까?",
@@ -104,4 +106,22 @@ export const LOADING_QUESTIONS = [
 ];
 
 // 질문에서 처음 나오는 단어 하나만 강조한다.
+// 연인에게만 맞는 질문. 친구로 산 사람에게는 빼고 돌린다.
+// 나머지는 관계를 가리지 않아 두 쪽이 같이 쓴다.
+const ROMANTIC_ONLY = new Set([
+  "우리의 사랑 표현 방식은 비슷할까?",
+  "즉흥 데이트가 잘 맞는 조합일까?",
+  "한 명은 말로, 한 명은 행동으로 사랑할까?",
+  "둘 중 누가 먼저 새로운 데이트를 제안할까?",
+  "챙김을 사랑으로 느끼는 정도는 비슷할까?",
+  "우리 둘은 친구 같은 연인일까?",
+  "연인다운 설렘을 더 중요하게 여기는 쪽은 누구일까?",
+]);
+
+const FRIEND_QUESTIONS = LOADING_QUESTIONS.filter((question) => !ROMANTIC_ONLY.has(question));
+
+export function loadingQuestionsFor(kind?: RelationshipKind | null): readonly string[] {
+  return kind === "friend" ? FRIEND_QUESTIONS : LOADING_QUESTIONS;
+}
+
 export const LOADING_ACCENT_WORDS = ["달라서", "비슷한", "다른", "먼저", "더", "누가"];

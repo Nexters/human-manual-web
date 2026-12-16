@@ -4,6 +4,9 @@ import TopBar from "@/components/shared/TopBar";
 import Typography from "@/components/shared/Typography";
 import ReportLoading from "@/components/relationshipReport/ReportLoading";
 import { generatePaidRomanticReport, getPaymentOrder, isReportInProgress } from "@/api/payment";
+import { getCompatibility } from "@/api/compatibility";
+import type { CompatibilityOutput } from "@/types/compatibility";
+import type { MyPaymentOrder } from "@/types/payment";
 import { trackPurchase } from "@/lib/google-analytics";
 import { firstInSession } from "@/lib/google-analytics/firstInSession";
 import { trackMetaEvent } from "@/lib/meta-pixel";
@@ -19,6 +22,10 @@ export default function KakaoPayCompletePage() {
   const orderId = searchParams.get("order_id") ?? "";
   const redirectStatus = searchParams.get("status");
   const started = useRef(false);
+  // 설명서 생성은 오래 걸린다. 그동안 빈 동그라미와 "연인"이라는 제목을 띄우지 않도록
+  // 주문과 두 사람을 먼저 받아 로딩 화면에 넘긴다.
+  const [order, setOrder] = useState<MyPaymentOrder | null>(null);
+  const [pair, setPair] = useState<CompatibilityOutput | null>(null);
   const [state, setState] = useState<ViewState>(
     redirectStatus === "canceled"
       ? "canceled"
@@ -57,6 +64,11 @@ export default function KakaoPayCompletePage() {
             content_name: order.product_name,
           });
         }
+        setOrder(order);
+        // 두 사람 정보는 로딩 화면을 채울 뿐이라, 실패해도 생성을 막지 않는다.
+        void getCompatibility(order.mine_result_code, order.partner_result_code)
+          .then(setPair)
+          .catch(() => undefined);
         return generatePaidRomanticReport(orderId);
       })
       .then((generated) => {
@@ -76,13 +88,23 @@ export default function KakaoPayCompletePage() {
       });
   }, [isPaymentReturn, navigate, orderId, redirectStatus]);
 
-  const topBar = <TopBar title="연인 관계 설명서" className="bg-[#f8f9fc]/95 backdrop-blur" />;
+  // 주문을 받기 전에는 어느 쪽인지 알 수 없어 중립으로 둔다.
+  const title = order
+    ? order.relationship_kind === "friend"
+      ? "친구 관계 설명서"
+      : "연인 관계 설명서"
+    : "관계 설명서";
+  const topBar = <TopBar title={title} className="bg-[#f8f9fc]/95 backdrop-blur" />;
 
   if (state === "loading") {
     return (
       <div className="flex min-h-dvh flex-col bg-white">
         {topBar}
-        <ReportLoading />
+        <ReportLoading
+          mine={pair?.mine}
+          friend={pair?.friend}
+          relationshipKind={order?.relationship_kind}
+        />
       </div>
     );
   }

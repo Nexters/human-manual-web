@@ -4,14 +4,15 @@ import type { CompatibilityPersonOutput } from "@/types/compatibility";
 import tokkiStandingImage from "@/assets/img/relationshipReport/tokki-standing.png";
 import {
   LOADING_ACCENT_WORDS,
-  LOADING_QUESTIONS,
+  loadingQuestionsFor,
 } from "@/components/relationshipReport/loadingQuestions";
+import type { RelationshipKind } from "@/lib/relationshipKind";
 
 const QUESTION_INTERVAL_MS = 2400;
 
-const randomIndex = (except: number) => {
+const randomIndex = (except: number, count: number) => {
   let next = except;
-  while (next === except) next = Math.floor(Math.random() * LOADING_QUESTIONS.length);
+  while (next === except) next = Math.floor(Math.random() * count);
   return next;
 };
 
@@ -55,17 +56,24 @@ function ToyBubble({
 export default function ReportLoading({
   mine,
   friend,
+  relationshipKind,
 }: {
   mine?: CompatibilityPersonOutput;
   friend?: CompatibilityPersonOutput;
+  /** 구매할 때 고른 관계. 모르면 연인으로 본다. */
+  relationshipKind?: RelationshipKind | null;
 }) {
-  const [index, setIndex] = useState(() => randomIndex(-1));
+  const questions = loadingQuestionsFor(relationshipKind);
+  const [index, setIndex] = useState(() => randomIndex(-1, questions.length));
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timer = window.setInterval(() => setIndex(randomIndex), QUESTION_INTERVAL_MS);
+    const timer = window.setInterval(
+      () => setIndex((current) => randomIndex(current, questions.length)),
+      QUESTION_INTERVAL_MS,
+    );
     return () => window.clearInterval(timer);
-  }, []);
+  }, [questions.length]);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -115,7 +123,7 @@ export default function ReportLoading({
               exit={{ opacity: 0, y: -8, transition: { duration: 0.26 } }}
               className="text-gray-09 max-w-[345px] text-[27px] leading-[1.38] font-extrabold tracking-[-1.2px] break-keep"
             >
-              <Question text={LOADING_QUESTIONS[index]} />
+              <Question text={questions[index]} />
             </motion.h1>
           </AnimatePresence>
         </div>

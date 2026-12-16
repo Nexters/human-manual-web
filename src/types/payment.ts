@@ -37,6 +37,8 @@ export interface MyPaymentOrder extends PaymentOrder {
   partner_result_code: string;
   mine_gender?: string;
   partner_gender?: string;
+  /** 관계를 묻기 전에 만들어진 주문에는 없다. */
+  relationship_kind?: RelationshipKind | null;
 }
 
 export interface MyPaymentOrdersOutput {

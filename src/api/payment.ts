@@ -4,7 +4,7 @@ import type { ErrorResponse } from "@/types/common";
 import type {
   KakaoPayReadyInput,
   KakaoPayReadyOutput,
-  PaymentOrder,
+  MyPaymentOrder,
   MyPaymentOrdersOutput,
   RomanticReportOutput,
 } from "@/types/payment";
@@ -49,8 +49,8 @@ export async function prepareKakaoPayPayment(
   return response.data;
 }
 
-export async function getPaymentOrder(orderId: string): Promise<PaymentOrder> {
-  const response = await apiClient.get<PaymentOrder>(
+export async function getPaymentOrder(orderId: string): Promise<MyPaymentOrder> {
+  const response = await apiClient.get<MyPaymentOrder>(
     `/api/payments/kakaopay/${encodeURIComponent(orderId)}`,
   );
   return response.data;
