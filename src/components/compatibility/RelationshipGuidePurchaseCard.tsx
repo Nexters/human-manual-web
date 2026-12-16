@@ -1,9 +1,15 @@
+import type { CompatibilityDetailOutput } from "@/types/compatibility";
 import Typography from "@/components/shared/Typography";
 import SampleReportLink from "@/components/relationshipReport/SampleReportLink";
+
+const LIST_PRICE = 3900;
+const SALE_PRICE = 990;
+const DISCOUNT_PERCENT = Math.round((1 - SALE_PRICE / LIST_PRICE) * 100);
 
 type RelationshipGuidePurchaseCardProps = {
   mineNickname: string;
   friendNickname: string;
+  weakestDetail?: CompatibilityDetailOutput;
   hasPurchased?: boolean;
   mineIsLegacy?: boolean;
   friendIsLegacy?: boolean;
@@ -18,7 +24,7 @@ const lockedTopics = [
     description: "같은 말이 서로 다르게 들리는 이유",
   },
   {
-    title: "서운함이 반복될 때 어디서 멈춰야 할까요?",
+    title: "서운함이 쌓일 때 어디서 멈춰야 할까요?",
     description: "두 사람만의 갈등 루프와 멈춤 지점",
   },
   {
@@ -26,6 +32,20 @@ const lockedTopics = [
     description: "각자에게 해주면 좋은 구체적인 방법",
   },
 ] as const;
+
+// 네 축 중 점수가 가장 낮은 축, 즉 두 사람이 실제로 가장 많이 엇갈리는 지점의 장면을 보여준다.
+// 누가 어느 쪽인지는 응답에서 알 수 없어 말풍선에 이름은 붙이지 않는다.
+type Scene = { ask: string; reply?: string; silence?: string };
+
+const SCENE_BY_KEY: Record<CompatibilityDetailOutput["key"], Scene> = {
+  distance: { ask: "이번 주도 못 보는 거야?", reply: "나도 혼자 충전할 시간이 필요해" },
+  conflict: { ask: "우리 지금 얘기 좀 하자", silence: "5시간째 답장 없음" },
+  care: { ask: "보고 싶다는 말 한 번을 안 하네", reply: "꼭 말로 해야 알아?" },
+  pace: {
+    ask: "오늘도 집데이트야? 새로운 데 가보자",
+    reply: "나가면 피곤하잖아, 그냥 집에서 쉬자",
+  },
+};
 
 const includedContents = [
   {
@@ -44,18 +64,18 @@ const includedContents = [
 
 function LockedTopic({ title, description }: (typeof lockedTopics)[number]) {
   return (
-    <li className="flex min-h-[66px] items-center gap-3 rounded-2xl border border-[#f1e5ec] bg-white px-3.5 py-3">
+    <li className="flex items-center gap-3 px-4 py-3.5">
       <span
         aria-hidden="true"
-        className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#fff0f8] text-base"
+        className="flex size-7 shrink-0 items-center justify-center rounded-full bg-[#fff0f8] text-[13px]"
       >
         🔒
       </span>
       <div className="min-w-0">
-        <Typography variant="sb4" className="text-gray-08 break-keep">
+        <Typography variant="me3" className="text-gray-08 font-semibold break-keep">
           {title}
         </Typography>
-        <Typography variant="me4" className="mt-1 text-gray-05">
+        <Typography variant="me4" className="text-gray-05 mt-1">
           {description}
         </Typography>
       </div>
@@ -87,6 +107,7 @@ function IncludedContent({ title, description }: (typeof includedContents)[numbe
 export default function RelationshipGuidePurchaseCard({
   mineNickname,
   friendNickname,
+  weakestDetail,
   hasPurchased = false,
   mineIsLegacy = false,
   friendIsLegacy = false,
@@ -221,27 +242,81 @@ export default function RelationshipGuidePurchaseCard({
         <span className="text-sub-4">그 삐걱임, 내년에도 그대로예요</span>
       </Typography>
 
-      <ul className="mt-6 flex flex-col gap-2">
-        {lockedTopics.map((topic) => (
-          <LockedTopic key={topic.title} {...topic} />
-        ))}
-      </ul>
+      {weakestDetail && (
+        <>
+          <Typography variant="me3" className="text-gray-07 mt-5 break-keep">
+            {mineNickname}님 {friendNickname}님의 관계에서 이런 상황이 종종 있지 않았나요?
+          </Typography>
 
-      <ul className="mt-6 flex flex-col gap-5">
+          <div className="mt-3 flex flex-col gap-2.5">
+            <div className="flex justify-start">
+              <div className="border-gray-02 max-w-[82%] rounded-[18px] border bg-white px-4 py-3 shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
+                <Typography variant="me3" className="text-gray-08 break-keep">
+                  {SCENE_BY_KEY[weakestDetail.key].ask}
+                </Typography>
+              </div>
+            </div>
+
+            {SCENE_BY_KEY[weakestDetail.key].reply && (
+              <div className="flex justify-end">
+                <div className="bg-sub-4/12 max-w-[82%] rounded-[18px] px-4 py-3">
+                  <Typography variant="me3" className="text-gray-08 break-keep">
+                    {SCENE_BY_KEY[weakestDetail.key].reply}
+                  </Typography>
+                </div>
+              </div>
+            )}
+
+            {/* 답이 없는 게 장면의 핵심이라, 답장이 올 자리를 빈 채로 남겨둔다. */}
+            {SCENE_BY_KEY[weakestDetail.key].silence && (
+              <div className="flex justify-end">
+                <div className="border-gray-04 max-w-[82%] rounded-[18px] border border-dashed px-4 py-3">
+                  <Typography variant="me3" className="text-gray-05 break-keep">
+                    {SCENE_BY_KEY[weakestDetail.key].silence}
+                  </Typography>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* 세 번째 항목은 아래 체크 목록과 겹쳐서 뺀다. */}
+          <ul className="mt-5 divide-y divide-[#f6edf2] overflow-hidden rounded-2xl border border-[#f1e5ec] bg-white/70">
+            {lockedTopics.slice(0, 2).map((topic) => (
+              <LockedTopic key={topic.title} {...topic} />
+            ))}
+          </ul>
+
+          <Typography variant="me3" className="text-gray-09 mt-5 font-bold break-keep">
+            맞춤 관계 설명서를 열면 이런 상황이 왜 반복되는지, 다음엔 어떻게 하면 좋을지 알려드려요.
+          </Typography>
+
+        </>
+      )}
+
+      <ul className="mt-5 flex flex-col gap-4">
         {includedContents.map((content) => (
           <IncludedContent key={content.title} {...content} />
         ))}
       </ul>
 
       <div className="border-gray-02 mt-7 border-t pt-5">
-        <div className="flex items-end justify-between gap-3">
-          {/* 배지 대신 가격 옆에 두 사람 이름을 둬서, 결제 순간에 "우리 둘 것"임을 보여준다. */}
-          <Typography variant="me3" className="min-w-0 pb-1 text-gray-06 break-keep">
-            {mineNickname}님과 {friendNickname}님의 관계 설명서
-          </Typography>
-          <span className="shrink-0 text-[32px] leading-none font-bold tracking-[-1.28px] text-gray-09">
-            990원
+        {/* 이름을 한 줄로 빼서, 배지와 가격이 좌우로 또렷하게 마주 보게 한다. */}
+        <Typography variant="me3" className="text-gray-06 break-keep">
+          {mineNickname}님과 {friendNickname}님의 관계 설명서
+        </Typography>
+
+        <div className="mt-3 flex items-end justify-between gap-3">
+          <span className="bg-sub-4 shrink-0 rounded-full px-3 py-1.5 text-[13px] leading-none font-bold text-white">
+            🎉 오픈 특가 {DISCOUNT_PERCENT}% 할인
           </span>
+          <div className="shrink-0 text-right">
+            <span className="text-gray-05 block text-[15px] leading-none font-medium line-through">
+              {LIST_PRICE.toLocaleString()}원
+            </span>
+            <span className="text-gray-09 mt-1.5 block text-[38px] leading-none font-bold tracking-[-1.5px]">
+              {SALE_PRICE.toLocaleString()}원
+            </span>
+          </div>
         </div>
 
         <button
@@ -255,6 +330,7 @@ export default function RelationshipGuidePurchaseCard({
         </button>
 
         <SampleReportLink />
+
         <div className="mt-3 text-center text-gray-05">
           <Typography variant="me4" className="break-keep">
             🔒 결제한 나만 볼 수 있고, 상대에게는 공개되지 않아요

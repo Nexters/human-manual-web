@@ -238,6 +238,7 @@ export default function CompatibilityPage() {
         <RelationshipGuidePurchaseCard
           mineNickname={data.mine.nickname}
           friendNickname={data.friend.nickname}
+          weakestDetail={[...data.details].sort((a, b) => a.score - b.score)[0]}
           hasPurchased={hasPurchasedRelationshipReport}
           mineIsLegacy={data.mine.is_legacy}
           friendIsLegacy={data.friend.is_legacy}

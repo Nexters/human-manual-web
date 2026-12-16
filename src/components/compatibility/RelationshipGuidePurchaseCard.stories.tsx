@@ -10,6 +10,13 @@ const meta = {
   args: {
     mineNickname: "지은",
     friendNickname: "선우",
+    weakestDetail: {
+      key: "conflict",
+      score: 68,
+      title: "서운함을 푸는 속도",
+      label: "조금 맞춰가면 돼요",
+      description: "지은님은 바로 확인해야 마음이 놓이고, 선우님은 생각을 정리할 시간이 필요해요.",
+    },
     onPurchase: () => undefined,
     onRetestMine: () => undefined,
     onRequestFriendRetest: () => undefined,
@@ -51,5 +58,53 @@ export const BothLegacy: Story = {
   args: {
     mineIsLegacy: true,
     friendIsLegacy: true,
+  },
+};
+
+export const WeakestDistance: Story = {
+  args: {
+    weakestDetail: {
+      key: "distance",
+      score: 58,
+      title: "우리 사이의 거리감",
+      label: "조금 맞춰가면 돼요",
+      description: "",
+    },
+  },
+};
+
+export const WeakestConflict: Story = {
+  args: {
+    weakestDetail: {
+      key: "conflict",
+      score: 62,
+      title: "서운함을 푸는 속도",
+      label: "조금 맞춰가면 돼요",
+      description: "",
+    },
+  },
+};
+
+export const WeakestCare: Story = {
+  args: {
+    weakestDetail: {
+      key: "care",
+      score: 55,
+      title: "마음을 주고받는 방식",
+      label: "조금 맞춰가면 돼요",
+      description: "",
+    },
+  },
+};
+
+export const WeakestPace: Story = {
+  args: {
+    weakestDetail: {
+      key: "pace",
+      score: 61,
+      title: "함께 노는 방식",
+      label: "조금 맞춰가면 돼요",
+      description: "",
+    },
   },
 };
