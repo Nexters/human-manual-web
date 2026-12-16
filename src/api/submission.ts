@@ -3,6 +3,7 @@ import type {
   AnswerInput,
   AnswerValue,
   AssessmentSubmissionInput,
+  Gender,
   MbtiSelection,
 } from "@/types/assessment";
 import { toMbtiString } from "@/stores/testStore";
@@ -19,10 +20,11 @@ export class SubmissionValidationError extends Error {
 
 export const buildSubmission = (params: {
   nickname: string;
+  gender: Gender | null;
   answers: Record<string, AnswerValue>;
   mbti: MbtiSelection;
 }): AssessmentSubmissionInput => {
-  const { nickname, answers, mbti } = params;
+  const { nickname, gender, answers, mbti } = params;
   const reasons: string[] = [];
 
   const payload: AnswerInput[] = [];
@@ -48,7 +50,7 @@ export const buildSubmission = (params: {
 
   return {
     assessment_version: ASSESSMENT_VERSION,
-    participant: { nickname: nickname.trim() },
+    participant: { nickname: nickname.trim(), gender },
     answers: payload,
     mbti: mbtiString!,
   };

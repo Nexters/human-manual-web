@@ -4,21 +4,23 @@
 // 한 번 넣어 만든 본문을 그대로 고정했다. 프롬프트가 크게 바뀌면 다시 만들어 교체한다.
 
 import { apiBaseURL } from "@/api/client";
+import type { Gender } from "@/types/assessment";
 import type { CompatibilityPersonOutput } from "@/types/compatibility";
 
 // 두 사람의 가상 응답이 실제로 받은 결과(연, 공구함)와 같은 캐릭터를 쓴다.
-const samplePerson = (nickname: string, noun: string, characterId: string) =>
+const samplePerson = (nickname: string, noun: string, characterId: string, gender: Gender) =>
   ({
     nickname,
     noun,
     character_id: characterId,
     image_url: `${apiBaseURL}/assets/characters/${characterId}.png`,
     is_legacy: false,
+    gender,
   }) satisfies CompatibilityPersonOutput;
 
 export const SAMPLE_REPORT_PAIR = {
-  mine: samplePerson("지현", "연", "kite"),
-  friend: samplePerson("규민", "공구함", "toolbox"),
+  mine: samplePerson("지현", "연", "kite", "여자"),
+  friend: samplePerson("규민", "공구함", "toolbox", "남자"),
 };
 
 export const SAMPLE_REPORT_MARKDOWN =

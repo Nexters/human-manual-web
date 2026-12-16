@@ -10,6 +10,7 @@ import DetailAccordionItem from "@/components/compatibility/DetailAccordionItem"
 import { DETAIL_CONTENT, DETAIL_ORDER } from "@/components/compatibility/detailAnalysisContent";
 import LongTermTipCard from "@/components/compatibility/LongTermTipCard";
 import RelationshipGuidePurchaseCard from "@/components/compatibility/RelationshipGuidePurchaseCard";
+import { guessRelationshipKind } from "@/lib/relationshipKind";
 import NextChemiSection from "@/components/compatibility/NextChemiSection";
 import LockedPreview from "@/components/compatibility/LockedPreview";
 import { FROM_CARD, reportPaths } from "@/components/relationshipReport/reportFlow";
@@ -239,6 +240,7 @@ export default function CompatibilityPage() {
           mineNickname={data.mine.nickname}
           friendNickname={data.friend.nickname}
           weakestDetail={[...data.details].sort((a, b) => a.score - b.score)[0]}
+          relationshipKind={guessRelationshipKind(data.mine.gender, data.friend.gender)}
           hasPurchased={hasPurchasedRelationshipReport}
           mineIsLegacy={data.mine.is_legacy}
           friendIsLegacy={data.friend.is_legacy}

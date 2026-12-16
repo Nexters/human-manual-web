@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/useToast";
 import { useAuth } from "@/hooks/useAuth";
 import { takeResultCode } from "@/lib/resultCode";
 import { getPendingGenderSelection } from "@/lib/paymentFlow";
+import { SALE_PRICE } from "@/constants/price";
 import { startKakaoLogin } from "@/lib/auth";
 import { trackEvent } from "@/lib/google-analytics";
 import { GA_EVENTS } from "@/lib/google-analytics/event";
@@ -42,6 +43,8 @@ export default function RelationshipGuideCheckoutPage() {
     friend,
     mineGender: genderSelection?.mineGender ?? "",
     partnerGender: genderSelection?.partnerGender ?? "",
+    relationshipKind: genderSelection?.relationshipKind ?? "romantic",
+    concern: genderSelection?.concern ?? "",
   });
   const canPay = isTermsAgreed && isImmediateProvisionAgreed && !isPaying;
   const purchasedOrderId =
@@ -207,7 +210,7 @@ export default function RelationshipGuideCheckoutPage() {
               </Typography>
             </div>
             <Typography variant="h3" className="shrink-0 text-gray-09">
-              990원
+              {SALE_PRICE.toLocaleString()}원
             </Typography>
           </div>
         </section>
@@ -222,7 +225,7 @@ export default function RelationshipGuideCheckoutPage() {
               최종 결제 금액
             </Typography>
             <span className="text-[28px] leading-none font-bold tracking-[-1.12px] text-gray-09">
-              990원
+              {SALE_PRICE.toLocaleString()}원
             </span>
           </div>
         </section>
@@ -322,7 +325,9 @@ export default function RelationshipGuideCheckoutPage() {
             className="flex h-[58px] w-full items-center justify-center rounded-[14px] bg-[#FFEB00] text-[#191919] transition-opacity hover:opacity-90 active:opacity-80 disabled:cursor-not-allowed disabled:bg-gray-02 disabled:text-gray-04"
           >
             <Typography variant="h3" as="span">
-              {isPaying ? "결제창을 여는 중이에요" : "990원 카카오페이로 결제하기"}
+              {isPaying
+                ? "결제창을 여는 중이에요"
+                : `${SALE_PRICE.toLocaleString()}원 카카오페이로 결제하기`}
             </Typography>
           </button>
           <Typography variant="me4" className="mt-3 text-center leading-[1.5] text-gray-04">

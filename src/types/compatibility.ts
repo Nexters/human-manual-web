@@ -1,9 +1,13 @@
+import type { Gender } from "@/types/assessment";
+
 export interface CompatibilityPersonOutput {
   nickname: string;
   noun: string;
   character_id: string;
   image_url: string;
   is_legacy: boolean;
+  /** 테스트에서 성별을 묻기 전에 만들어진 결과에는 없다. */
+  gender: Gender | null;
 }
 
 export interface SynergyOutput {

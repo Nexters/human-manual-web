@@ -39,6 +39,7 @@ const QuestionPage = () => {
   const friendCode = useFriendCode();
 
   const nickname = useTestStore((state) => state.nickname);
+  const gender = useTestStore((state) => state.gender);
   const answers = useTestStore((state) => state.answers);
   const mbti = useTestStore((state) => state.mbti);
   const setAnswer = useTestStore((state) => state.setAnswer);
@@ -112,7 +113,7 @@ const QuestionPage = () => {
     setSubmitError(null);
     setSubmitting(true);
     try {
-      const result = await submitAssessment(buildSubmission({ nickname, answers, mbti }));
+      const result = await submitAssessment(buildSubmission({ nickname, gender, answers, mbti }));
       trackEvent(GA_EVENTS.QUESTION.SUBMIT_COMPLETE);
       // 광고 최적화 목표로 쓸 핵심 전환. 이 신호가 없으면 Meta 는 "링크를 누르는 사람"
       // 까지만 찾아주고 "테스트를 끝내는 사람"은 못 찾는다.

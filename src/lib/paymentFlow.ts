@@ -1,3 +1,5 @@
+import type { RelationshipKind } from "@/lib/relationshipKind";
+
 interface PaymentFlowContext {
   mine: string;
   friend: string;
@@ -6,6 +8,8 @@ interface PaymentFlowContext {
 export interface GenderSelection {
   mineGender: string;
   partnerGender: string;
+  relationshipKind: RelationshipKind;
+  concern: string;
 }
 
 const PAYMENT_CONTEXT_PREFIX = "pakit:payment-context:";
@@ -33,9 +37,16 @@ export function getPendingGenderSelection(mine: string, friend: string): GenderS
     );
     if (!value) return null;
     const parsed = JSON.parse(value) as Partial<GenderSelection>;
-    return typeof parsed.mineGender === "string" && typeof parsed.partnerGender === "string"
-      ? { mineGender: parsed.mineGender, partnerGender: parsed.partnerGender }
-      : null;
+    if (typeof parsed.mineGender !== "string" || typeof parsed.partnerGender !== "string") {
+      return null;
+    }
+    return {
+      mineGender: parsed.mineGender,
+      partnerGender: parsed.partnerGender,
+      // 관계와 고민은 나중에 생긴 칸이라, 로그인 왕복 전에 저장된 값에는 없다.
+      relationshipKind: parsed.relationshipKind === "friend" ? "friend" : "romantic",
+      concern: typeof parsed.concern === "string" ? parsed.concern : "",
+    };
   } catch {
     return null;
   }

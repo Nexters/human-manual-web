@@ -4,6 +4,14 @@ import Typography from "@/components/shared/Typography";
 import QuestionCtaButton from "@/components/question/QuestionCtaButton";
 import { cn } from "@/lib/cn";
 import type { GenderSelection } from "@/lib/paymentFlow";
+import type { RelationshipKind } from "@/lib/relationshipKind";
+
+const RELATIONSHIPS: { value: RelationshipKind; label: string }[] = [
+  { value: "romantic", label: "썸·연인" },
+  { value: "friend", label: "친구" },
+];
+
+const CONCERN_MAX = 300;
 
 const GENDERS = ["여자", "남자"] as const;
 type Gender = (typeof GENDERS)[number];
@@ -16,7 +24,7 @@ const GENDER_STYLE: Record<Gender, { button: string; toy: string }> = {
   남자: { button: "border-main bg-[#f2f6ff] text-main", toy: "bg-[#f2f6ff]" },
 };
 
-type Person = { nickname: string; noun: string; image_url: string };
+type Person = { nickname: string; noun: string; image_url: string; gender: Gender | null };
 
 type GenderSheetProps = {
   mine: Person;
@@ -35,12 +43,17 @@ export default function GenderSheet({
   onClose,
   onConfirm,
 }: GenderSheetProps) {
+  // 테스트에서 이미 고른 성별이 있으면 그 값으로 켜두되, 여기서 바꿀 수 있다.
   const [mineGender, setMineGender] = useState<Gender | null>(() =>
-    isGender(initial?.mineGender) ? initial.mineGender : null,
+    isGender(initial?.mineGender) ? initial.mineGender : mine.gender,
   );
   const [partnerGender, setPartnerGender] = useState<Gender | null>(() =>
-    isGender(initial?.partnerGender) ? initial.partnerGender : null,
+    isGender(initial?.partnerGender) ? initial.partnerGender : friend.gender,
   );
+  const [relationshipKind, setRelationshipKind] = useState<RelationshipKind | null>(
+    () => initial?.relationshipKind ?? null,
+  );
+  const [concern, setConcern] = useState(() => initial?.concern ?? "");
 
   useEffect(() => {
     document.body.style.overflow = "hidden";
@@ -83,10 +96,10 @@ export default function GenderSheet({
           as="h2"
           className="text-gray-09 mt-5 break-keep"
         >
-          두 사람의 성별을 알려주세요
+          두 분에 대해 알려주세요
         </Typography>
         <Typography variant="me3" className="text-gray-06 mt-1.5 break-keep">
-          두 사람에게 맞는 표현으로 설명서를 만들어요.
+          알려주신 만큼 두 분에게 맞는 설명서를 만들어요.
         </Typography>
 
         <div className="mt-5 flex flex-col gap-2.5">
@@ -146,13 +159,60 @@ export default function GenderSheet({
           각자 따로 선택할 수 있어요. 같은 성별 조합도 가능해요.
         </p>
 
+        <section aria-label="두 사람의 관계" className="mt-5">
+          <Typography variant="sb4" as="h3" className="text-gray-09 font-extrabold">
+            두 분은 어떤 사이인가요?
+          </Typography>
+          <div className="mt-2.5 grid grid-cols-2 gap-[7px]">
+            {RELATIONSHIPS.map(({ value, label }) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={relationshipKind === value}
+                onClick={() => setRelationshipKind(value)}
+                className={cn(
+                  "h-11 cursor-pointer rounded-[11px] border text-[14px] font-extrabold transition-colors",
+                  relationshipKind === value
+                    ? "border-sub-4 bg-[#fff3f8] text-sub-4"
+                    : "border-gray-02 text-gray-05 bg-white",
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </section>
+
+        <section aria-label="고민되는 부분" className="mt-5">
+          <div className="flex items-baseline gap-1.5">
+            <Typography variant="sb4" as="h3" className="text-gray-09 font-extrabold">
+              요즘 고민되는 부분이 있나요?
+            </Typography>
+            <Typography variant="me4" className="text-gray-05">
+              선택
+            </Typography>
+          </div>
+          <textarea
+            value={concern}
+            onChange={(e) => setConcern(e.target.value.slice(0, CONCERN_MAX))}
+            maxLength={CONCERN_MAX}
+            rows={3}
+            placeholder="예) 서운한 걸 말 못 하고 넘어가요"
+            className="border-gray-02 text-gray-09 placeholder:text-gray-04 focus:border-sub-4 mt-2.5 w-full resize-none rounded-[11px] border px-3.5 py-3 text-[14px] leading-[1.5] outline-none"
+          />
+          <p className="mx-1 mt-[7px] text-right text-[11px] tracking-[-0.25px] text-[#9aa3ad]">
+            {concern.length} / {CONCERN_MAX}
+          </p>
+        </section>
+
         <div className="mt-5">
           <QuestionCtaButton
             type="button"
             tone="point"
-            disabled={!mineGender || !partnerGender}
+            disabled={!mineGender || !partnerGender || !relationshipKind}
             onClick={() => {
-              if (mineGender && partnerGender) onConfirm({ mineGender, partnerGender });
+              if (!mineGender || !partnerGender || !relationshipKind) return;
+              onConfirm({ mineGender, partnerGender, relationshipKind, concern: concern.trim() });
             }}
           >
             다음

@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { ASSESSMENT_VERSION } from "@/constants/assessment";
 import { MBTI_AXES } from "@/types/assessment";
-import type { AnswerValue, MbtiAxisKey, MbtiSelection } from "@/types/assessment";
+import type { AnswerValue, Gender, MbtiAxisKey, MbtiSelection } from "@/types/assessment";
 import { QUESTIONS } from "@/constants/questions";
 
 const STORAGE_PREFIX = "pakit-test-";
@@ -28,6 +28,7 @@ dropStaleVersions();
 
 type TestState = {
   nickname: string;
+  gender: Gender | null;
   answers: Record<string, AnswerValue>;
   mbti: MbtiSelection;
   resultCode: string | null;
@@ -35,6 +36,7 @@ type TestState = {
 
 type TestActions = {
   setNickname: (nickname: string) => void;
+  setGender: (gender: Gender | null) => void;
   setAnswer: (questionId: string, value: AnswerValue) => void;
   clearAnswer: (questionId: string) => void;
   setMbtiAxis: (axis: MbtiAxisKey, pole: string) => void;
@@ -44,6 +46,7 @@ type TestActions = {
 
 const initialState: TestState = {
   nickname: "",
+  gender: null,
   answers: {},
   mbti: {},
   resultCode: null,
@@ -55,6 +58,8 @@ export const useTestStore = create<TestState & TestActions>()(
       ...initialState,
 
       setNickname: (nickname) => set({ nickname }),
+
+      setGender: (gender) => set({ gender }),
 
       setAnswer: (questionId, value) =>
         set((state) => ({ answers: { ...state.answers, [questionId]: value } })),

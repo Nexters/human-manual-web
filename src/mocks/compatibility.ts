@@ -15,6 +15,7 @@ export const mockCompatibility: CompatibilityOutput = {
     character_id: "spinning-top",
     image_url: spinningTop,
     is_legacy: false,
+    gender: "여자",
   },
   friend: {
     nickname: "선우",
@@ -22,6 +23,7 @@ export const mockCompatibility: CompatibilityOutput = {
     character_id: "bear",
     image_url: bearLarge,
     is_legacy: false,
+    gender: "남자",
   },
   headline: "티키타카가 즐거운 케미",
   description: "서로 다른 속도지만, 맞춰갈수록 더 즐거워지는 조합이에요.",

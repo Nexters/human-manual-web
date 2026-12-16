@@ -108,3 +108,27 @@ export const WeakestPace: Story = {
     },
   },
 };
+
+// 성별이 같으면 친구로 보고 장면을 바꾼다. 네 축을 한자리에서 보려고 따로 둔다.
+const FRIEND_AXES = [
+  { key: "distance", score: 57, title: "우리 사이의 거리감", label: "조금 맞춰가면 돼요" },
+  { key: "conflict", score: 61, title: "서운함을 푸는 속도", label: "조금 맞춰가면 돼요" },
+  { key: "care", score: 54, title: "마음을 주고받는 방식", label: "조금 맞춰가면 돼요" },
+  { key: "pace", score: 60, title: "함께 노는 방식", label: "조금 맞춰가면 돼요" },
+] as const;
+
+export const FriendDistance: Story = {
+  args: { relationshipKind: "friend", weakestDetail: { ...FRIEND_AXES[0], description: "" } },
+};
+
+export const FriendConflict: Story = {
+  args: { relationshipKind: "friend", weakestDetail: { ...FRIEND_AXES[1], description: "" } },
+};
+
+export const FriendCare: Story = {
+  args: { relationshipKind: "friend", weakestDetail: { ...FRIEND_AXES[2], description: "" } },
+};
+
+export const FriendPace: Story = {
+  args: { relationshipKind: "friend", weakestDetail: { ...FRIEND_AXES[3], description: "" } },
+};

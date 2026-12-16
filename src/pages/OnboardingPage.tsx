@@ -96,6 +96,8 @@ export default function OnboardingPage() {
   const answers = useTestStore((state) => state.answers);
   const mbti = useTestStore((state) => state.mbti);
   const setNickname = useTestStore((state) => state.setNickname);
+  const gender = useTestStore((state) => state.gender);
+  const setGender = useTestStore((state) => state.setGender);
   const resetTest = useTestStore((state) => state.reset);
 
   const [step, setStep] = useState<Step>("splash-cta");
@@ -281,7 +283,9 @@ export default function OnboardingPage() {
     return (
       <NameInputStep
         name={name}
+        gender={gender}
         onNameChange={setName}
+        onGenderChange={setGender}
         onNext={() => {
           setNickname(name.trim());
           setStep("part-intro");

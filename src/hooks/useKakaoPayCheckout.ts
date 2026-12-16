@@ -7,12 +7,15 @@ import {
   syncMyResult,
 } from "@/api/payment";
 import { savePaymentFlowContext } from "@/lib/paymentFlow";
+import type { RelationshipKind } from "@/lib/relationshipKind";
 
 interface KakaoPayCheckoutInput {
   mine: string;
   friend: string;
   mineGender: string;
   partnerGender: string;
+  relationshipKind: RelationshipKind;
+  concern: string;
 }
 
 export function useKakaoPayCheckout({
@@ -20,6 +23,8 @@ export function useKakaoPayCheckout({
   friend,
   mineGender,
   partnerGender,
+  relationshipKind,
+  concern,
 }: KakaoPayCheckoutInput) {
   const [isPaying, setIsPaying] = useState(false);
 
@@ -33,6 +38,8 @@ export function useKakaoPayCheckout({
         partner_result_code: friend,
         mine_gender: mineGender,
         partner_gender: partnerGender,
+        relationship_kind: relationshipKind,
+        ...(concern.trim() ? { concern: concern.trim() } : {}),
       });
       savePaymentFlowContext(payment.order_id, { mine, friend });
       window.location.assign(selectKakaoPayRedirectUrl(payment));

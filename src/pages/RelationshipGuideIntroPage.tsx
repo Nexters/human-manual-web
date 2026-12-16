@@ -19,6 +19,8 @@ import {
 import { trackEvent } from "@/lib/google-analytics";
 import { GA_EVENTS } from "@/lib/google-analytics/event";
 import { FROM_CARD, reportPaths } from "@/components/relationshipReport/reportFlow";
+import { guessRelationshipKind } from "@/lib/relationshipKind";
+import { DISCOUNT_PERCENT, LIST_PRICE, SALE_PRICE } from "@/constants/price";
 
 function CenterMessage({ children }: { children: ReactNode }) {
   return (
@@ -119,13 +121,22 @@ export default function RelationshipGuideIntroPage() {
             옛날 결과는 결제할 수 없어 재검사 안내가 있는 전체 카드를 그대로 보여준다. */}
         {from === FROM_CARD && !data.mine.is_legacy && !data.friend.is_legacy ? (
           <section aria-label="결제" className="mt-1">
-            <div className="flex items-end justify-between gap-3">
-              <Typography variant="me3" className="min-w-0 pb-1 text-gray-06 break-keep">
-                {data.mine.nickname}님과 {data.friend.nickname}님의 관계 설명서
-              </Typography>
-              <span className="shrink-0 text-[32px] leading-none font-bold tracking-[-1.28px] text-gray-09">
-                990원
+            {/* 방금 본 카드와 같은 가격 표시를 쓴다. 한쪽만 맨 가격이면 할인이 사라진 것처럼 보인다. */}
+            <Typography variant="me3" className="text-gray-06 break-keep">
+              {data.mine.nickname}님과 {data.friend.nickname}님의 관계 설명서
+            </Typography>
+            <div className="mt-3 flex items-end justify-between gap-3">
+              <span className="bg-sub-4 shrink-0 rounded-full px-3 py-1.5 text-[13px] leading-none font-bold text-white">
+                🎉 오픈 특가 {DISCOUNT_PERCENT}% 할인
               </span>
+              <div className="shrink-0 text-right">
+                <span className="text-gray-05 block text-[15px] leading-none font-medium line-through">
+                  {LIST_PRICE.toLocaleString()}원
+                </span>
+                <span className="text-gray-09 mt-1.5 block text-[38px] leading-none font-bold tracking-[-1.5px]">
+                  {SALE_PRICE.toLocaleString()}원
+                </span>
+              </div>
             </div>
             <button
               type="button"
@@ -134,7 +145,9 @@ export default function RelationshipGuideIntroPage() {
               className="bg-sub-4 mt-5 flex h-[58px] w-full items-center justify-center rounded-[14px] text-white shadow-[0_10px_22px_rgba(255,58,180,0.18)] transition-opacity hover:opacity-90 active:opacity-80 disabled:opacity-60"
             >
               <Typography variant="h2" as="span">
-                {hasPurchased ? "맞춤 관계 설명서 바로 보기" : "990원 결제하러 가기"}
+                {hasPurchased
+                  ? "맞춤 관계 설명서 바로 보기"
+                  : `${SALE_PRICE.toLocaleString()}원 결제하러 가기`}
               </Typography>
             </button>
             <SampleReportLink />
@@ -146,6 +159,8 @@ export default function RelationshipGuideIntroPage() {
           <RelationshipGuidePurchaseCard
             mineNickname={data.mine.nickname}
             friendNickname={data.friend.nickname}
+            weakestDetail={[...data.details].sort((a, b) => a.score - b.score)[0]}
+            relationshipKind={guessRelationshipKind(data.mine.gender, data.friend.gender)}
             hasPurchased={hasPurchased}
             mineIsLegacy={data.mine.is_legacy}
             friendIsLegacy={data.friend.is_legacy}

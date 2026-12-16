@@ -1,3 +1,5 @@
+import type { RelationshipKind } from "@/lib/relationshipKind";
+
 export type PaymentStatus = "CREATED" | "READY" | "APPROVED" | "CANCELED" | "FAILED";
 
 export interface KakaoPayReadyInput {
@@ -5,6 +7,9 @@ export interface KakaoPayReadyInput {
   partner_result_code: string;
   mine_gender: string;
   partner_gender: string;
+  relationship_kind: RelationshipKind;
+  /** 쓰지 않고 넘어갈 수 있는 칸이라, 비어 있으면 보내지 않는다. */
+  concern?: string;
 }
 
 export interface PaymentOrder {

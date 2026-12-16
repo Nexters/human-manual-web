@@ -56,9 +56,11 @@ export type AnswerInput = {
   value: AnswerValue;
 };
 
+export type Gender = "여자" | "남자";
+
 export type AssessmentSubmissionInput = {
   assessment_version: string;
-  participant: { nickname: string };
+  participant: { nickname: string; gender: Gender | null };
   answers: AnswerInput[];
   mbti: string;
 };
@@ -80,11 +82,7 @@ export interface AxisScoresOutput {
   egen: number;
 }
 
-export type PackagingType =
-  | "fragile_box"
-  | "minimal_box"
-  | "matryoshka_box"
-  | "locked_box";
+export type PackagingType = "fragile_box" | "minimal_box" | "matryoshka_box" | "locked_box";
 
 export interface PackagingOutput {
   type: PackagingType;
@@ -94,11 +92,7 @@ export interface PackagingOutput {
   reason: string;
 }
 
-export type OpeningToolType =
-  | "glove"
-  | "utility_knife"
-  | "magic_wand"
-  | "chainsaw";
+export type OpeningToolType = "glove" | "utility_knife" | "magic_wand" | "chainsaw";
 
 export interface OpeningToolOutput {
   type: OpeningToolType;
