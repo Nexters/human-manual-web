@@ -6,6 +6,8 @@ import TopBar from "@/components/shared/TopBar";
 import InfoCard from "@/components/shared/InfoCard";
 import Typography from "@/components/shared/Typography";
 import MatchupProfileCard from "@/components/compatibility/MatchupProfileCard";
+import { findMission } from "@/components/result/chemiGacha/missions";
+import ReceivedMission from "@/components/result/chemiGacha/ReceivedMission";
 import ChemiScoreBadge from "@/components/compatibility/ChemiScoreBadge";
 import Chip from "@/components/shared/Chip";
 import DetailAccordionItem from "@/components/compatibility/DetailAccordionItem";
@@ -70,13 +72,18 @@ export default function CompatibilityPage() {
   const mine = takeResultCode(searchParams.get("mine")) ?? "";
   const friend = takeResultCode(searchParams.get("friend")) ?? "";
 
+  const mission = findMission(searchParams.get("mission"));
   const { data, isLoading, isError } = useCompatibility(mine, friend);
   const { open: openToast } = useToast();
   // 기존 케미 URL은 그대로 열람하고, 다음 친구 초대는 대표 결과로 시작한다.
-  const { code: savedResultCode } = usePrimaryResult();
+  const { code: savedResultCode, isPending: primaryPending } = usePrimaryResult();
   // 저장된 코드가 삭제·만료됐으면 조회가 실패한다. 그때만 코드 없음으로 되돌린다 —
   // 하단 "새 친구와 케미 보기" 가 죽은 코드로 링크를 만들면 안 된다.
-  const { data: myResult, isError: myResultError } = useAssessmentResult(savedResultCode ?? "");
+  const {
+    data: myResult,
+    isError: myResultError,
+    isLoading: loadingMine,
+  } = useAssessmentResult(savedResultCode ?? "");
   const hasMyCode = Boolean(savedResultCode) && !myResultError;
   const inviter =
     savedResultCode && myResult && !myResultError ? { code: savedResultCode } : undefined;
@@ -168,8 +175,10 @@ export default function CompatibilityPage() {
   // 주소창에 붙여넣어도 열리도록 클립보드에는 링크만 넣고, 시트를 닫아버린 사람도
   // 복사된 걸 알도록 토스트는 어느 환경에서든 띄운 뒤, 시트를 쓸 수 있으면 시트도 연다.
   const handleShare = async () => {
+    const url = new URL(window.location.href);
+    url.searchParams.delete("mission");
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(url.href);
     } catch {
       // 클립보드 권한이 없는 환경에서도 공유 시트는 그대로 띄운다
     }
@@ -181,7 +190,7 @@ export default function CompatibilityPage() {
       await share({
         title: data.headline,
         text: data.description,
-        url: window.location.href,
+        url: url.href,
       });
     }
   };
@@ -310,6 +319,17 @@ export default function CompatibilityPage() {
   return (
     <div className="bg-gray-00 flex min-h-dvh flex-col">
       {topBar}
+      {mission && (
+        <ReceivedMission
+          key={mine + ":" + friend + ":" + mission.id}
+          mine={mine}
+          friend={friend}
+          data={data}
+          question={mission.question}
+          myCode={inviter?.code}
+          pending={primaryPending || loadingMine}
+        />
+      )}
 
       <div className="flex flex-1 flex-col gap-8 bg-gray-00 px-5 pt-[54px] pb-8">
         {/* ------- 헤드라인 (프로필 위) ------ */}

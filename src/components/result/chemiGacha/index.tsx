@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import ChemiScoreBadge from "@/components/compatibility/ChemiScoreBadge";
+import SectionTitle from "@/components/result/SectionTitle";
+import CapsuleReveal from "./CapsuleReveal";
+import { titles, zone } from "./tiers";
+import { missions } from "./missions";
 import { useModal } from "@/hooks/useModal";
 import { useToast } from "@/hooks/useToast";
 import { saveElementAsImage } from "@/utils/captureImage";
@@ -7,6 +10,7 @@ import type { CompatibilityRankingItemOutput as Friend } from "@/types/compatibi
 import styles from "./Gacha.module.css";
 
 interface Props {
+  resultCode: string;
   nickname: string;
   friends: Friend[];
   onSelectFriend: (code: string) => void;
@@ -15,9 +19,6 @@ interface Props {
 
 // 서버 compatibility_headline의 점수 구간. 순위와 동점은 서버 값을 그대로 쓴다.
 const BIN_LIMIT = 24;
-const titles = ["환상의 조합", "찰떡궁합", "설명서 필독", "환장의 조합"];
-const stamps = ["한정판", null, null, "취급주의"];
-const zone = (score: number) => (score >= 88 ? 0 : score >= 76 ? 1 : score >= 64 ? 2 : 3);
 const nameOf = (friend: Friend) => friend.nickname || friend.noun;
 
 // 뽑기통 너비를 100으로 보고 각 칸(42 × 31)에 아래부터 엇갈려 쌓는다.
@@ -44,17 +45,24 @@ function position(count: number, index: number, bin: number) {
 
 function Capsule({
   friend,
-  onSelectFriend,
+  onOpen,
   style,
   drop = false,
-}: Pick<Props, "onSelectFriend"> & { friend: Friend; style?: CSSProperties; drop?: boolean }) {
+}: {
+  onOpen: (friend: Friend) => void;
+  friend: Friend;
+  style?: CSSProperties;
+  drop?: boolean;
+}) {
   return (
     <button
       type="button"
       className={styles.ball + " " + (drop ? styles.drop : "")}
       style={style}
-      aria-label={nameOf(friend) + " " + friend.score + "점"}
-      onClick={() => onSelectFriend(friend.result_code)}
+      aria-label={
+        drop ? nameOf(friend) + " 뽑기 결과 다시 보기" : nameOf(friend) + " " + friend.score + "점"
+      }
+      onClick={() => onOpen(friend)}
     >
       <img src={friend.image_url} alt="" />
       <span>{nameOf(friend)}</span>
@@ -62,21 +70,140 @@ function Capsule({
   );
 }
 
-export default function ChemiGacha({ nickname, friends, onSelectFriend, onInvite }: Props) {
+function Mission({
+  mine,
+  friend,
+  owner,
+  index,
+  onNext,
+}: {
+  mine: string;
+  friend: Friend;
+  owner: string | null;
+  index: number;
+  onNext: () => void;
+}) {
+  const [status, setStatus] = useState<"ready" | "copying" | "copied" | "manual">("ready");
+  const url = new URL("/compatibility", window.location.origin);
+  url.searchParams.set("mine", mine);
+  url.searchParams.set("friend", friend.result_code);
+  url.searchParams.set("mission", missions[index].id);
+  const intro =
+    owner === null
+      ? "나 케미 뽑기 했는데 너 나옴ㅋㅋㅋ"
+      : (owner || "장난감 주인") + "님과 " + nameOf(friend) + "님의 케미 뽑기";
+  const message = [intro, "우리한테 미션이 도착했대 🎯", "", url.href].join("\n");
+
+  async function copy() {
+    setStatus("copying");
+    try {
+      await navigator.clipboard.writeText(message);
+      setStatus("copied");
+    } catch {
+      setStatus("manual");
+    }
+  }
+
+  return (
+    <>
+      <div className={styles.mission}>
+        <div>
+          <strong>🎯 오늘의 케미 미션</strong>
+          <button
+            type="button"
+            disabled={status === "copying"}
+            onClick={() => {
+              onNext();
+              setStatus("ready");
+            }}
+          >
+            <svg
+              aria-hidden="true"
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6" />
+            </svg>
+            다른 미션
+          </button>
+        </div>
+        <p>{missions[index].question}</p>
+        {status === "manual" && (
+          <textarea
+            aria-label="직접 복사할 미션과 케미 링크"
+            readOnly
+            rows={5}
+            onFocus={(event) => event.target.select()}
+            value={message}
+          />
+        )}
+      </div>
+      <button type="button" className={styles.send} onClick={copy} disabled={status === "copying"}>
+        {status === "copied"
+          ? "복사 완료! 대화방에 붙여넣기"
+          : status === "manual"
+            ? "다시 복사하기"
+            : "미션 보내기 ↗"}
+      </button>
+    </>
+  );
+}
+
+export default function ChemiGacha({
+  resultCode,
+  nickname,
+  friends,
+  onSelectFriend,
+  onInvite,
+}: Props) {
   const { open, close } = useModal();
   const toast = useToast();
   const card = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (window.location.hash !== "#chemi-gacha") return;
+    const frame = requestAnimationFrame(() => card.current?.scrollIntoView({ block: "center" }));
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const [sharing, setSharing] = useState(false);
   const [drawing, setDrawing] = useState<Friend | null>(null);
   const [prize, setPrize] = useState<Friend | null>(null);
+  const [dispensed, setDispensed] = useState<Friend | null>(null);
+  const [missionByCode, setMissionByCode] = useState<Record<string, number>>({});
   const busy = !!drawing || sharing;
   const empty = !friends.length;
   const bins = titles.map((_, i) => friends.filter((f) => zone(f.score) === i));
 
   const [opened, setOpened] = useState(false);
-  const stamp = prize && stamps[zone(prize.score)];
-  const champion = opened && friends.length > 1 && prize?.rank === 1;
+
   const result = useRef<HTMLDialogElement>(null);
+  const seen = useRef(new Set<number>());
+  function drawMission(code: string) {
+    const current = missionByCode[code];
+    const candidates = missions.map((_, i) => i).filter((i) => i !== current);
+    let pool = candidates.filter((i) => !seen.current.has(i));
+    if (!pool.length) {
+      seen.current.clear();
+      pool = candidates;
+    }
+    const next = pool[Math.floor(Math.random() * pool.length)];
+    seen.current.add(next);
+    setMissionByCode({ ...missionByCode, [code]: next });
+  }
+
+  function openCard(friend: Friend) {
+    if (busy) return;
+    if (missionByCode[friend.result_code] === undefined) drawMission(friend.result_code);
+    setPrize(friend);
+    setOpened(true);
+    result.current?.showModal();
+  }
+
   function draw(again = false) {
     const pool =
       again && friends.length > 1
@@ -85,12 +212,21 @@ export default function ChemiGacha({ nickname, friends, onSelectFriend, onInvite
     result.current?.close();
     setOpened(false);
     setPrize(null);
-    setDrawing(pool[Math.floor(Math.random() * pool.length)]);
+    setDispensed(null);
+    const friend = pool[Math.floor(Math.random() * pool.length)];
+    drawMission(friend.result_code);
+    setDrawing(friend);
   }
   useEffect(() => {
     if (!drawing) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const reveal = window.setTimeout(() => setPrize(drawing), reduced ? 0 : 650);
+    const reveal = window.setTimeout(
+      () => {
+        setDispensed(drawing);
+        setPrize(drawing);
+      },
+      reduced ? 0 : 650,
+    );
     const finish = window.setTimeout(
       () => {
         setDrawing(null);
@@ -153,45 +289,20 @@ export default function ChemiGacha({ nickname, friends, onSelectFriend, onInvite
 
   return (
     <section
+      id="chemi-gacha"
       aria-label="케미 뽑기"
       className="mx-auto w-full max-w-[440px] px-3 py-8 font-bold tracking-tight"
     >
-      <div ref={card} className="rounded-[26px] bg-white p-2 shadow-sm">
-        <div className="flex items-center justify-between gap-1 px-2 pt-2.5 pb-4">
-          <div className="min-w-0">
-            <h2 className="truncate text-[clamp(18px,5.4vw,23px)]">
-              {nickname ? nickname + "님의 " : ""}케미 뽑기
-            </h2>
-            <p className="mt-1 text-[13px] text-gray-06">
-              {empty
+      <div ref={card} className="px-2 pb-2">
+        <div className="pb-6 [overflow-wrap:anywhere]">
+          <SectionTitle
+            title={(nickname ? nickname + "님의 " : "") + "케미 뽑기"}
+            subtitle={
+              empty
                 ? "친구와 케미를 보면 이곳에 하나씩 모여요"
-                : "친구 " + friends.length + "명과 모은 케미 캡슐"}
-            </p>
-          </div>
-          {!empty && (
-            <button
-              data-capture-hide
-              type="button"
-              disabled={busy}
-              className="flex shrink-0 items-center gap-1 rounded-full bg-gray-01 px-3 py-2 text-[13px] text-gray-07"
-              onClick={() => ranking(friends, "전체 케미 순위")}
-            >
-              <svg
-                aria-hidden="true"
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.8"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              >
-                <path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2c0 4 1 6 4.5 6M18 5h4c0 4-1 6-4.5 6M12 15v5m-4 1h8" />
-              </svg>{" "}
-              전체 순위
-            </button>
-          )}
+                : "친구 " + friends.length + "명과 모은 케미 캡슐"
+            }
+          />
         </div>
         <div className={styles.machine} inert={busy}>
           {titles.map((title, i) => {
@@ -214,7 +325,7 @@ export default function ChemiGacha({ nickname, friends, onSelectFriend, onInvite
                       key={friend.result_code}
                       friend={friend}
                       style={position(visible.length, k, i)}
-                      onSelectFriend={onSelectFriend}
+                      onOpen={openCard}
                     />
                   ))}
                   {!list.length && onInvite && (
@@ -238,35 +349,50 @@ export default function ChemiGacha({ nickname, friends, onSelectFriend, onInvite
             className={styles.dial + " " + (drawing ? styles.turn : "")}
             onClick={() => draw()}
           />
-          {prize && (
-            <div className={styles.prize + " " + styles["bin" + zone(prize.score)]}>
+          {dispensed && (
+            <div className={styles.prize + " " + styles["bin" + zone(dispensed.score)]}>
               <Capsule
-                friend={prize}
+                friend={dispensed}
                 drop
                 style={{ "--tilt": "-8deg" } as CSSProperties}
-                onSelectFriend={onSelectFriend}
+                onOpen={openCard}
               />
             </div>
           )}
         </div>
-        {!empty && (
-          <p
-            data-capture-hide
-            aria-live="polite"
-            className={styles.hint + " mt-3 mb-1 text-center text-gray-06"}
-          >
+      </div>
+      {!empty && (
+        <div className="flex items-center justify-between gap-2 px-2">
+          <p aria-live="polite" className={styles.hint + " text-gray-06 break-keep"}>
             {drawing
               ? prize
                 ? "캡슐이 나왔어요!"
                 : "캡슐을 뽑고 있어요…"
               : bins.some((list) => list.length > BIN_LIMIT)
                 ? "칸마다 상위 " + BIN_LIMIT + "명까지 보여요. 조합 이름을 눌러 모두 확인해요"
-                : "캡슐을 누르거나 노란 손잡이로 랜덤 뽑기를 해보세요"}
+                : "캡슐로 직접 선택 · 손잡이로 랜덤 뽑기"}
           </p>
-        )}
-      </div>
+          <button
+            type="button"
+            disabled={busy}
+            className="flex min-h-11 shrink-0 items-center gap-0.5 pl-1 text-[14px] text-gray-08"
+            onClick={() => ranking(friends, "전체 케미 순위")}
+          >
+            전체 순위
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none">
+              <path
+                d="m6 3 5 5-5 5"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
+      )}
       {onInvite && (
-        <div className="mt-3 flex gap-2">
+        <div className="mt-2 flex gap-2 px-2">
           <button
             type="button"
             disabled={busy}
@@ -319,119 +445,47 @@ export default function ChemiGacha({ nickname, friends, onSelectFriend, onInvite
         ref={result}
         className={styles.result}
         aria-label="케미 뽑기 결과"
+        onClose={() => {
+          if (!drawing && !result.current?.open) setPrize(null);
+        }}
         onClick={(event) => {
           if (event.target === event.currentTarget) result.current?.close();
         }}
       >
         {prize && (
-          <div
-            className={[
-              styles["bin" + zone(prize.score)],
-              opened ? styles.opened : styles.sealed,
-              champion && styles.champion,
-            ]
-              .filter(Boolean)
-              .join(" ")}
+          <CapsuleReveal
+            prize={prize}
+            name={nameOf(prize)}
+            opened={opened}
+            onOpen={() => setOpened(true)}
+            onClose={() => result.current?.close()}
+            rankings={friends}
+            friendCode={prize.result_code}
           >
-            <button
-              className={styles.close}
-              aria-label="닫기"
-              type="button"
-              onClick={() => result.current?.close()}
-            >
-              <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
-                <path
-                  d="M4 4l12 12M4 16L16 4"
-                  stroke="currentColor"
-                  strokeLinecap="round"
-                  strokeWidth="2"
-                />
-              </svg>
-            </button>
-            <div className={styles.stage}>
-              <div className={styles.reveal}>
-                {opened &&
-                  Array.from({ length: 12 }, (_, k) => (
-                    <i
-                      aria-hidden="true"
-                      key={k}
-                      style={
-                        {
-                          "--angle": 15 + k * 30 + "deg",
-                          "--wait": (k % 4) * 65 + "ms",
-                          "--tilt": (k % 2 ? 1 : -1) * (18 + k * 3) + "deg",
-                        } as CSSProperties
-                      }
-                    />
-                  ))}
-                {champion && (
-                  <div className={styles.celebration} aria-hidden="true">
-                    {Array.from({ length: 20 }, (_, i) => (
-                      <span
-                        key={i}
-                        style={
-                          {
-                            "--angle": i * 18 + "deg",
-                            "--wait": (i % 4) * 65 + "ms",
-                          } as CSSProperties
-                        }
-                      />
-                    ))}
-                  </div>
-                )}
-                <div className={styles.shell}>
-                  {champion && (
-                    <span className={styles.crown} role="img" aria-label="케미 1위 왕관" />
-                  )}
-                  <div className={styles.bowl} />
-                  <img alt={prize.noun} src={prize.image_url} />
-                  <div className={styles.front} />
-                  <div className={styles.lid} />
-                </div>
-              </div>
-            </div>
-            {!opened ? (
-              <button type="button" className={styles.tap} onClick={() => setOpened(true)}>
-                <span>캡슐을 톡 눌러 열어보세요</span>
+            <Mission
+              index={missionByCode[prize.result_code]}
+              onNext={() => drawMission(prize.result_code)}
+              mine={resultCode}
+              friend={prize}
+              owner={onInvite ? null : nickname}
+            />
+            <div className={styles.actions}>
+              {friends.length > 1 && (
+                <button type="button" onClick={() => draw(true)}>
+                  다시 뽑기
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  result.current?.close();
+                  onSelectFriend(prize.result_code);
+                }}
+              >
+                케미 자세히 보기
               </button>
-            ) : (
-              <div className={styles.ticket} aria-live="polite">
-                <div className={styles.summary}>
-                  <div>
-                    <h3>{nameOf(prize)}님과의 케미</h3>
-                    <div className={styles.headline}>
-                      <span className={styles.label}>{titles[zone(prize.score)]}</span>
-                      {stamp && <span className={styles.stamp}>{stamp}</span>}
-                    </div>
-                    <p className={styles.rankLine}>
-                      전체 {friends.length}명 중{" "}
-                      <strong>
-                        {friends.filter((f) => f.rank === prize.rank).length > 1 ? "공동 " : ""}
-                        {prize.rank}위
-                      </strong>
-                    </p>
-                  </div>
-                  <ChemiScoreBadge score={prize.score} className="size-[88px] shadow-none" />
-                </div>
-                <div className={styles.actions}>
-                  {friends.length > 1 && (
-                    <button type="button" onClick={() => draw(true)}>
-                      다시 뽑기
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      result.current?.close();
-                      onSelectFriend(prize.result_code);
-                    }}
-                  >
-                    케미 자세히 보기
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
+            </div>
+          </CapsuleReveal>
         )}
       </dialog>
     </section>

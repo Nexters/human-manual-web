@@ -479,6 +479,15 @@
   flex-wrap: wrap;
   gap: 4px 12px;
 }
+.bin0 .stamp {
+  color: #df167e;
+}
+.bin1 .stamp {
+  color: #1461de;
+}
+.bin2 .stamp {
+  color: #008371;
+}
 .stamp {
   rotate: -10deg;
   padding: 4px 6px;
@@ -488,7 +497,7 @@
   outline-offset: -4px;
   font-size: 14px;
   line-height: 1.2;
-  color: #e73256;
+  color: #de3039;
   font-weight: 850;
   letter-spacing: -0.03em;
 }
@@ -545,23 +554,78 @@
   color: var(--color-gray-09);
   font-weight: 800;
 }
-.actions {
+.mission {
+  margin: 14px 0;
+  padding: 4px 14px 14px;
+  border-radius: 12px;
+  background: #f2f5ff;
+  text-align: left;
+}
+.mission > div,
+.mission button {
   display: flex;
-  gap: 8px;
-  margin-top: 20px;
+  align-items: center;
 }
-.actions button {
-  border-radius: 10px;
+.mission > div {
+  justify-content: space-between;
+  font-size: 14px;
+  color: var(--color-main);
+}
+.mission button {
+  min-height: 40px;
+  gap: 3px;
+  font-size: 13px;
+  color: var(--color-gray-06);
+}
+.mission p {
+  font-size: 16px;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+.mission textarea {
+  width: 100%;
+  padding: 8px;
+  margin-top: 8px;
+  background: white;
+  font-size: 14px;
+}
+.send {
+  width: 100%;
   height: 48px;
-  background: var(--color-gray-01);
-  padding: 0 15px;
-  color: var(--color-gray-07);
-}
-.actions button:last-child {
   background: var(--color-main);
   color: white;
+  border-radius: 10px;
+}
+.actions {
+  display: flex;
+  margin-top: 6px;
+  margin-bottom: -10px;
+}
+.actions button {
   flex: 1;
-  padding: 0 5px;
+  min-height: 42px;
+  font-size: 15px;
+  color: var(--color-gray-07);
+}
+.actions button + button {
+  position: relative;
+}
+.actions button + button::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 30%;
+  height: 40%;
+  border-left: 1px solid var(--color-gray-03);
+}
+@media (max-height: 700px) {
+  .opened .stage {
+    height: 36dvh;
+    min-height: 190px;
+  }
+  .mission {
+    margin: 10px 0;
+  }
 }
 .reveal i {
   --radius: 129px;
@@ -968,4 +1032,17 @@
     opacity: 0;
     transform: translateY(98px) rotate(var(--angle)) translateY(-156px) rotate(440deg);
   }
+}
+
+.sender {
+  position: absolute;
+  bottom: calc(50% + min(34vw, 120px, 17dvh) + 40px);
+  width: 94%;
+  overflow-wrap: anywhere;
+  font-size: 22px;
+  text-shadow: 0 1px 8px #13224666;
+}
+.sender + span {
+  font-size: clamp(14px, 4.3vw, 16px);
+  background: #19253c55;
 }

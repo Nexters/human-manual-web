@@ -230,6 +230,7 @@ export default function ResultPage() {
       {/* 빈 뽑기통은 조회 성공 시에만 보여준다. */}
       {rankingData && (
         <ChemiGacha
+          resultCode={rankingData.result_code}
           nickname={resultNickname}
           friends={rankingData.rankings}
           key={id}
