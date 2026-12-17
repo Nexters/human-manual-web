@@ -50,135 +50,35 @@ async function fetchFont(origin: string, path: string): Promise<ArrayBuffer | nu
   }
 }
 
-// 케미 페이지 상단(MatchupProfileCard + ChemiScoreBadge)을 키운 카드다. 링크를 누르면 보게 될
-// 화면에서 점수와 상대만 비워 두고, 위에 멘트 한 줄을 얹는다. 치수는 앱의 px 값에 K 를 곱한 것.
-// 카톡은 카드를 2:1 로 잘라 위아래 15px 이 사라지므로 중요한 요소는 그 안쪽에 둔다.
+// 카톡의 2:1 크롭에서도 제목과 두 이름표가 보이도록 여백을 둔다.
 const WIDTH = 1200;
 const HEIGHT = 630;
-const K = 2.3;
-
-const MAIN = "#0131FF";
-const GRAY_06 = "#6B7684";
-
-const CIRCLE = 134 * K;
-const TOY = 108 * K;
-const BADGE = 76 * K;
-const BADGE_OVERLAP = 16 * K;
-const CIRCLE_TOP = 196;
-const COLUMN_DX = (CIRCLE + BADGE) / 2 - BADGE_OVERLAP;
-const COLUMN_WIDTH = 400;
-
-const RING_STROKE = 5 * K;
-const RING_RADIUS = BADGE / 2 - RING_STROKE / 2 - 4 * K;
+const CIRCLE = 336;
+const BADGE = 194;
+const RING_STROKE = 12;
+const RING_RADIUS = BADGE / 2 - RING_STROKE / 2 - 12;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
+const SHADOW = "0 12px 32px rgba(130,74,60,0.08)";
 
-const NAME_FONT = 40;
-const NAME_MAX_WIDTH = 340;
-
-// 시즌 테마는 middleware 가 기간을 보고 theme 쿼리로 넘긴다. 이미지 URL 이 테마마다 달라야
-// 카톡 캐시가 섞이지 않는다.
-interface Theme {
-  hook: [string, string];
-  background: (origin: string) => ReactNode;
-  hookColor: string;
-  accent: string;
-  hookShadow: string;
-  pillBackground: string;
-  pillColor: string;
-  circleShadow: string;
-  decor?: (origin: string) => ReactNode;
-}
-
-const THEMES = {
-  default: {
-    hook: ["우리,", "몇 점 나올까?"],
-    background: () => fill("#F2F4F6"),
-    hookColor: "#191F28",
-    accent: "#FF3AB4",
-    hookShadow: "none",
-    pillBackground: "#FFFFFF",
-    pillColor: "#191F28",
-    circleShadow: "0 12px 40px rgba(0,0,0,0.09)",
-  },
-  xmas: {
-    hook: ["산타도 궁금한", "우리 케미"],
-    // 배경은 scripts/render-invite-xmas-bg.mjs 로 찍는다(가랜드·눈송이·눈밭).
-    background: (origin) =>
-      h("img", {
-        src: `${origin}/og/invite-xmas-bg.jpg`,
-        width: WIDTH,
-        height: HEIGHT,
-        style: { position: "absolute", left: 0, top: 0 },
-      }),
-    hookColor: "#FFFFFF",
-    accent: "#FFC94D",
-    hookShadow: "0 3px 12px rgba(0,0,0,0.25)",
-    pillBackground: "#D5323B",
-    pillColor: "#FFFFFF",
-    circleShadow: "0 14px 40px rgba(0,0,0,0.28)",
-    // 오른쪽 아래 눈밭에 앉은 산타 토끼. 왼쪽 블록은 프로필 원 뒤로 살짝 숨는다.
-    decor: (origin) =>
-      h("img", {
-        src: `${origin}/og/santa-rabbit.png`,
-        width: 330,
-        height: 331,
-        style: { position: "absolute", left: 893, top: 282 },
-      }),
-  },
-} satisfies Record<string, Theme>;
-
-type ThemeName = keyof typeof THEMES;
-
-function themeFrom(value: string | null): Theme {
-  return value && value in THEMES ? THEMES[value as ThemeName] : THEMES.default;
-}
-
-function fill(color: string) {
-  return h("div", {
-    style: {
-      position: "absolute",
-      left: 0,
-      top: 0,
-      width: WIDTH,
-      height: HEIGHT,
-      background: color,
-      display: "flex",
-    },
-  });
-}
-
-// 앱 입력창은 6자까지지만 서버는 20자까지 받는다. 긴 이름은 글자를 줄여 한 줄에 맞춘다.
-function nameFontSize(name: string): number {
-  return Math.min(NAME_FONT, Math.floor(NAME_MAX_WIDTH / ([...name].length * 0.92)));
-}
-
-function profile(theme: Theme, centerX: number, name: string, ...children: ReactNode[]) {
+function profile(side: "sender" | "receiver", nickname: string, ...children: ReactNode[]) {
+  const receiver = side === "receiver";
+  const chars = Array.from(nickname.trim());
+  const name = chars.length > 6 ? chars.slice(0, 5).join("") + "…" : chars.join("");
   return h(
     "div",
-    {
-      style: {
-        position: "absolute",
-        left: centerX - COLUMN_WIDTH / 2,
-        top: CIRCLE_TOP,
-        width: COLUMN_WIDTH,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-      },
-    },
+    { style: { display: "flex", flexDirection: "column", alignItems: "center", width: 390 } },
     h(
       "div",
       {
         style: {
-          position: "relative",
-          width: CIRCLE,
-          height: CIRCLE,
-          borderRadius: CIRCLE / 2,
-          background: "#FFFFFF",
-          boxShadow: theme.circleShadow,
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
+          width: CIRCLE,
+          height: CIRCLE,
+          borderRadius: CIRCLE / 2,
+          background: "#FFFCF9",
+          boxShadow: SHADOW,
         },
       },
       ...children,
@@ -187,16 +87,17 @@ function profile(theme: Theme, centerX: number, name: string, ...children: React
       "div",
       {
         style: {
-          marginTop: 12,
-          height: 60,
-          padding: "0 26px",
-          borderRadius: 30,
-          background: theme.pillBackground,
-          color: theme.pillColor,
           display: "flex",
           alignItems: "center",
-          fontSize: nameFontSize(name),
-          letterSpacing: "-0.04em",
+          justifyContent: "center",
+          marginTop: -54,
+          borderRadius: 50,
+          background: receiver ? "#DBE6FF" : "#FAD7D1",
+          color: receiver ? "#263C65" : "#633636",
+          minWidth: 188,
+          padding: "6px 30px 9px",
+          fontSize: chars.length > 5 ? 48 : 54,
+          letterSpacing: -2,
           whiteSpace: "nowrap",
         },
       },
@@ -205,13 +106,13 @@ function profile(theme: Theme, centerX: number, name: string, ...children: React
   );
 }
 
-function ring(props: Record<string, unknown>) {
+function ring(color: string, props: Record<string, unknown>) {
   return h("circle", {
     cx: BADGE / 2,
     cy: BADGE / 2,
     r: RING_RADIUS,
     fill: "none",
-    stroke: MAIN,
+    stroke: color,
     strokeWidth: RING_STROKE,
     ...props,
   });
@@ -222,7 +123,8 @@ function ring(props: Record<string, unknown>) {
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const origin = url.origin;
-  const theme = themeFrom(url.searchParams.get("theme"));
+  const xmas = url.searchParams.get("theme") === "xmas";
+  const accent = xmas ? "#BC3645" : "#0131FF";
 
   const code = takeResultCode(url.searchParams.get("code"));
   if (!code) return fallbackResponse(origin);
@@ -242,116 +144,120 @@ export async function GET(request: Request) {
           display: "flex",
           width: "100%",
           height: "100%",
-          position: "relative",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
           fontFamily: "Pretendard",
           fontWeight: 700,
+          color: xmas ? "#FFFFFF" : "#10294A",
+          paddingTop: xmas ? 32 : 0,
+          ...(xmas
+            ? { backgroundColor: "#06412B" }
+            : {
+                backgroundColor: "#FFF9EF",
+                backgroundImage: "linear-gradient(155deg, #FAF3E9 0%, #FFF9F5 48%, #FCE3DF 100%)",
+              }),
         },
       },
-      theme.background(origin),
-      // 멘트
-      h(
-        "div",
-        {
-          style: {
-            position: "absolute",
-            left: 0,
-            top: 78,
-            width: WIDTH,
-            height: 100,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            fontSize: 80,
-            letterSpacing: "-0.045em",
-            color: theme.hookColor,
-            textShadow: theme.hookShadow,
-            whiteSpace: "nowrap",
-          },
-        },
-        h("span", {}, theme.hook[0]),
-        h("span", { style: { marginLeft: 20, color: theme.accent } }, theme.hook[1]),
-      ),
-      theme.decor?.(origin) ?? null,
-      profile(
-        theme,
-        WIDTH / 2 - COLUMN_DX,
-        `${participant.nickname}님`,
+      xmas &&
         h("img", {
-          src: overview.image_url,
-          width: TOY,
-          height: TOY,
-          style: { objectFit: "contain" },
+          src: `${origin}/og/invite-xmas-bg.jpg`,
+          width: WIDTH,
+          height: HEIGHT,
+          style: { position: "absolute", left: 0, top: 0 },
         }),
-      ),
-      // 아직 모르는 상대: 곰돌이 실루엣 + 물음표
-      profile(
-        theme,
-        WIDTH / 2 + COLUMN_DX,
-        "나",
-        h("img", { src: `${origin}/og/bear.png`, width: CIRCLE * 0.92, height: CIRCLE * 0.92 }),
-        h(
-          "div",
-          {
-            style: {
-              position: "absolute",
-              top: 0,
-              left: 0,
-              width: CIRCLE,
-              height: CIRCLE,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: 120,
-              lineHeight: 1,
-              color: MAIN,
-            },
-          },
-          "?",
-        ),
-      ),
-      // 점수 배지. 점수를 모르니 링은 1/4 만 채운다.
+      xmas &&
+        h("img", {
+          src: `${origin}/og/santa-rabbit.png`,
+          width: 218,
+          height: 219,
+          style: { position: "absolute", right: 0, bottom: 24 },
+        }),
       h(
         "div",
-        {
-          style: {
-            position: "absolute",
-            left: (WIDTH - BADGE) / 2,
-            top: CIRCLE_TOP + (CIRCLE - BADGE) / 2,
-            width: BADGE,
-            height: BADGE,
-            borderRadius: BADGE / 2,
-            background: "#FFFFFF",
-            boxShadow: theme.circleShadow,
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            justifyContent: "center",
-          },
-        },
-        h(
-          "svg",
-          {
-            width: BADGE,
-            height: BADGE,
-            viewBox: `0 0 ${BADGE} ${BADGE}`,
-            style: { position: "absolute", top: 0, left: 0 },
-          },
-          ring({ strokeOpacity: 0.15 }),
-          ring({
-            strokeLinecap: "round",
-            strokeDasharray: `${RING_LENGTH * 0.25} ${RING_LENGTH}`,
-            transform: `rotate(-90 ${BADGE / 2} ${BADGE / 2})`,
+        { style: { fontSize: 76, letterSpacing: -3.5, marginBottom: 26, whiteSpace: "nowrap" } },
+        "우리 둘만의 사용설명서가 궁금해!",
+      ),
+      h(
+        "div",
+        { style: { display: "flex", alignItems: "center" } },
+        profile(
+          "sender",
+          participant.nickname,
+          h("img", {
+            src: overview.image_url,
+            width: 268,
+            height: 268,
+            style: { objectFit: "contain", marginBottom: 24 },
           }),
         ),
         h(
           "div",
-          { style: { display: "flex", fontSize: 27, lineHeight: 1, color: GRAY_06 } },
-          "케미",
+          {
+            style: {
+              display: "flex",
+              position: "relative",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              width: BADGE,
+              height: BADGE,
+              borderRadius: BADGE / 2,
+              marginBottom: 48,
+              background: "#FFFFFF",
+              boxShadow: SHADOW,
+            },
+          },
+          h(
+            "svg",
+            {
+              width: BADGE,
+              height: BADGE,
+              viewBox: `0 0 ${BADGE} ${BADGE}`,
+              style: { position: "absolute", top: 0, left: 0 },
+            },
+            ring(accent, { strokeOpacity: 0.15 }),
+            ring(accent, {
+              strokeLinecap: "round",
+              strokeDasharray: `${RING_LENGTH * 0.25} ${RING_LENGTH}`,
+              transform: `rotate(-90 ${BADGE / 2} ${BADGE / 2})`,
+            }),
+          ),
+          h(
+            "div",
+            { style: { display: "flex", fontSize: 36, lineHeight: 1, color: "#52647B" } },
+            "케미",
+          ),
+          h(
+            "div",
+            {
+              style: { display: "flex", marginTop: 4, fontSize: 70, lineHeight: 1, color: accent },
+            },
+            "??",
+          ),
         ),
-        h(
-          "div",
-          { style: { display: "flex", marginTop: 4, fontSize: 66, lineHeight: 1, color: MAIN } },
-          "??",
+        profile(
+          "receiver",
+          "나",
+          h("img", {
+            src: `${origin}/og/bear.png`,
+            width: 268,
+            height: 268,
+            style: { marginBottom: 24 },
+          }),
+          h(
+            "div",
+            {
+              style: {
+                position: "absolute",
+                top: 80,
+                fontSize: 122,
+                lineHeight: 1,
+                color: "#39527A",
+              },
+            },
+            "?",
+          ),
         ),
       ),
     ),
