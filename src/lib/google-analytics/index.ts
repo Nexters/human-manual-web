@@ -34,13 +34,14 @@ export function trackQuestion(
   });
 }
 
-export type GaEvent = { action: string; category: string; label?: string };
+export type GaEvent = { action: string; category: string; label?: string; messageVariant?: string };
 
 export const trackEvent = (params: GaEvent) => {
   if (!isProduction) return;
   window.gtag("event", params.action, {
     event_category: params.category,
     event_label: params.label,
+    ...(params.messageVariant && { message_variant: params.messageVariant }),
   });
 };
 

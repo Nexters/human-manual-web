@@ -11,7 +11,6 @@ import Warning from "@/components/result/warning";
 import Charging from "@/components/result/charging";
 import RelationShelf from "@/components/result/relationShelf";
 import ShareResult from "@/components/result/shareResult";
-import FriendChemiTestModal from "@/components/result/FriendChemiTestModal";
 import ResultPageSkeleton from "@/components/result/skeleton";
 import FloatingChemiButton from "@/components/result/FloatingChemiButton";
 import ScrollButtons from "@/components/result/ScrollButtons";
@@ -23,11 +22,10 @@ import { useFontsReady } from "@/hooks/useFontsReady";
 import { getCompatibility } from "@/api/compatibility";
 import { compatibilityQueryKey, useCompatibilityRanking } from "@/hooks/useCompatibility";
 import { useFriendCode } from "@/hooks/useFriendCode";
-import { useModal } from "@/hooks/useModal";
+import { useChemiShareModal } from "@/hooks/useChemiShareModal";
 import { useToast } from "@/hooks/useToast";
 import { usePrimaryResult } from "@/hooks/usePrimaryResult";
 import { useMyResultStore } from "@/stores/myResultStore";
-import { buildChemiTestMessage, canUseSystemShare, share } from "@/utils/share";
 import { trackEvent } from "@/lib/google-analytics";
 import { GA_EVENTS } from "@/lib/google-analytics/event";
 import { entryState } from "@/lib/google-analytics/entry";
@@ -61,7 +59,11 @@ export default function ResultPage() {
   const { data, isPending, isError, refetch } = useAssessmentResult(id ?? "");
   const { data: friendData } = useAssessmentResult(friendCode ?? "");
   const { data: rankingData } = useCompatibilityRanking(id ?? "");
-  const { open, close } = useModal();
+  const inviteCode = myResultCode ?? id;
+  const openChemiTestModal = useChemiShareModal(
+    inviteCode ? { code: inviteCode } : undefined,
+    "결과지",
+  );
   const { open: openToast } = useToast();
   const [checkingChemi, setCheckingChemi] = useState(false);
   const fontsReady = useFontsReady(RESULT_PAGE_FONT_SPECS);
@@ -117,50 +119,6 @@ export default function ResultPage() {
   const chemiMine = viewingSomeoneElse ? myResultCode : id;
   const chemiFriend = viewingSomeoneElse ? id : friendCode;
 
-  // 새 케미 초대는 로그인 여부와 관계없이 내 대표 결과를 사용한다.
-  // 친구 결과지를 보는 중에는 초대 UI 대신 그 친구와 내 케미를 안내한다.
-  const inviteCode = myResultCode ?? id;
-
-  // 링크에 내 결과 코드를 담아 보내면, 받은 친구는 코드를 입력하지 않아도 케미를 볼 수 있다.
-  const chemiTestUrl = (() => {
-    const url = new URL("/", window.location.origin);
-    url.searchParams.set("friend", inviteCode ?? "");
-    return url.toString();
-  })();
-  const chemiTestMessage = buildChemiTestMessage({ url: chemiTestUrl });
-
-  const handleShareChemiTest = async () => {
-    try {
-      await navigator.clipboard.writeText(chemiTestMessage);
-    } catch {
-      // 클립보드 권한이 없는 환경에서도 공유 시트는 그대로 띄운다
-    }
-    trackEvent({ ...GA_EVENTS.CHEMI_SHARE.SHARE, label: "결과지_문구공유" });
-    // 데스크톱 크롬에도 navigator.share 가 있어서 공유 시트가 열린다. 시트를 닫아버리면
-    // 복사된 줄 모르니, 복사는 이미 끝났다는 걸 어느 환경에서든 알려준다.
-    openToast("문구를 복사했어요");
-
-    // share() 의 폴백은 클립보드를 덮어쓰므로, 시트를 쓸 수 있을 때만 호출한다.
-    if (canUseSystemShare()) {
-      // 문구 안에 링크가 이미 있어 text 만 넘긴다(ShareData 주석 참고).
-      await share({ text: chemiTestMessage });
-    }
-
-    close();
-  };
-
-  // 문구와 링크가 한 문자열이면 주소창에 붙여넣어도 이동할 수 없다. 링크만 따로 복사한다.
-  const handleCopyChemiLink = async () => {
-    try {
-      await navigator.clipboard.writeText(chemiTestUrl);
-    } catch {
-      // 클립보드 권한이 없는 환경에서도 안내는 그대로 노출한다
-    }
-    trackEvent({ ...GA_EVENTS.CHEMI_SHARE.SHARE, label: "결과지_링크복사" });
-    openToast("링크를 복사했어요");
-    close();
-  };
-
   // 친구 링크로 들어와 테스트를 마친 경우, 두 결과 코드로 케미를 바로 볼 수 있다.
   const handleViewChemi = async () => {
     if (!chemiMine || !chemiFriend || chemiMine === chemiFriend || checkingChemi) return;
@@ -195,21 +153,6 @@ export default function ResultPage() {
       `/compatibility?mine=${encodeURIComponent(mine)}&friend=${encodeURIComponent(friend)}`,
       { state: entryState("결과지_관계진열장") },
     );
-  };
-
-  const openChemiTestModal = () => {
-    if (primaryPending) return;
-    trackEvent({ ...GA_EVENTS.CHEMI_SHARE.OPEN, label: "결과지" });
-    open({
-      title: "친구 케미 테스트",
-      contents: (
-        <FriendChemiTestModal
-          message={chemiTestMessage}
-          onShare={handleShareChemiTest}
-          onCopyLink={handleCopyChemiLink}
-        />
-      ),
-    });
   };
 
   return (

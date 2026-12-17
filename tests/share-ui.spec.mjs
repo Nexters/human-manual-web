@@ -45,6 +45,7 @@ test("결과지 코드 UI를 제거해도 결과 공유와 케미 초대 링크�
   await expect(page.getByRole("textbox", { name: "친구에게 보낼 문구" })).toHaveValue(
     /friend=STORYMIN/,
   );
+  await page.getByRole("button", { name: "멘트 바꾸기" }).click();
   await page.getByRole("button", { name: "링크만 복사하기", exact: true }).click();
   await expect
     .poll(() => page.evaluate(() => window.copiedText))
@@ -318,7 +319,7 @@ test("점수 아래에서 현재 보는 사람의 대표 결과로 새 친구를
   await expect(page.getByText("82점 넘을 것 같은 친구 있어?")).toBeVisible();
   await page.getByRole("button", { name: /케미 도전장 보내기/ }).click();
   await expect(page.getByRole("textbox", { name: "친구에게 보낼 문구" })).toHaveValue(
-    /누가 1등인지 궁금함 👀\nhttp:\/\/127\.0\.0\.1:4173\/\?friend=STORYMIN$/,
+    /야 이거 해봐ㅋㅋ 우리 몇 점 나오는지 궁금함 👀\nhttp:\/\/127\.0\.0\.1:4173\/\?friend=STORYMIN$/,
   );
 });
 
@@ -547,4 +548,42 @@ test("성향 분석은 친밀 점수 50부터 오른쪽을 강조한다", async 
       side === "left" ? /text-sub-4/ : /text-main/,
     );
   }
+});
+
+test("멘트 바꾸기는 여섯 문구를 순환하고 선택한 문구와 초대 링크를 그대로 공유한다", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await seedMine(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: async (data) => {
+        window.sharedData = data;
+      },
+    });
+  });
+  await page.goto("/result/STORYMIN");
+  await page.getByRole("button", { name: "친구에게 케미 테스트 공유하기" }).click();
+  const preview = page.getByRole("textbox", { name: "친구에게 보낼 문구" });
+  await expect(page.getByRole("dialog", { name: "케미 테스트", exact: true })).toBeVisible();
+  const change = page.getByRole("button", { name: "멘트 바꾸기" });
+  await expect(change).toBeInViewport();
+  const first = await preview.inputValue();
+  const seen = new Set();
+  for (let i = 0; i < 6; i++) {
+    const text = await preview.inputValue();
+    expect(text.split("\n").slice(1)).toEqual(["http://127.0.0.1:4173/?friend=STORYMIN"]);
+    expect(text.split("\n")[0]).toMatch(/\p{Extended_Pictographic}/u);
+    seen.add(text);
+    await change.click();
+  }
+  expect(seen.size).toBe(6);
+  await expect(preview).toHaveValue(first);
+  await change.click();
+  const selected = await preview.inputValue();
+  expect(selected).not.toBe(first);
+  await page.getByRole("button", { name: "복사 후 친구에게 공유" }).click();
+  await expect.poll(() => page.evaluate(() => window.sharedData)).toEqual({ text: selected });
+  expect(await page.evaluate(() => window.copiedText)).toBe(selected);
 });

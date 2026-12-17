@@ -3,14 +3,13 @@ import { useModal } from "@/hooks/useModal";
 import { useToast } from "@/hooks/useToast";
 import { trackEvent } from "@/lib/google-analytics";
 import { GA_EVENTS } from "@/lib/google-analytics/event";
-import { buildChemiTestMessage, canUseSystemShare, share } from "@/utils/share";
+import { canUseSystemShare, share } from "@/utils/share";
 
-/** 홈과 케미 페이지에서 같은 케미 초대 팝업을 연다. */
+/** 홈, 결과지, 보관함, 케미 페이지에서 같은 케미 초대 팝업을 연다. */
 export function useChemiShareModal(
   mine: { code: string } | undefined,
   /** GA 에서 구분할 위치 이름. */
   place: string,
-  inviteText?: string,
 ) {
   const toast = useToast();
   const { open, close } = useModal();
@@ -18,16 +17,13 @@ export function useChemiShareModal(
     if (!mine) return;
     const url = new URL("/", window.location.origin);
     url.searchParams.set("friend", mine.code);
-    const message = inviteText
-      ? [inviteText, url.toString()].join("\n")
-      : buildChemiTestMessage({ url: url.toString() });
     trackEvent({ ...GA_EVENTS.CHEMI_SHARE.OPEN, label: place });
     open({
-      title: "친구 케미 테스트",
+      title: "케미 테스트",
       contents: (
         <FriendChemiTestModal
-          message={message}
-          onShare={async () => {
+          url={url.toString()}
+          onShare={async (message, variant) => {
             try {
               await navigator.clipboard.writeText(message);
               toast.open("문구를 복사했어요");
@@ -37,7 +33,11 @@ export function useChemiShareModal(
                 return;
               }
             }
-            trackEvent({ ...GA_EVENTS.CHEMI_SHARE.SHARE, label: `${place}_문구공유` });
+            trackEvent({
+              ...GA_EVENTS.CHEMI_SHARE.SHARE,
+              label: `${place}_문구공유`,
+              messageVariant: variant,
+            });
             if (canUseSystemShare()) {
               // 문구 안에 링크가 이미 있어 text 만 넘긴다(ShareData 주석 참고).
               await share({ text: message });

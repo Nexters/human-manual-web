@@ -54,8 +54,6 @@ const LOCKED_TIP_FILLER =
 const LOCKED_CONFLICT_FILLER =
   "같은 장면에서 한 사람은 바로 풀고 싶고 다른 사람은 정리할 시간이 필요해서, 기다림이 서운함으로 바뀌는 순간이 있어요.";
 
-const INVITE_TEXT = "나랑 케미 몇 점 나오는지 해봐ㅋㅋ\n내 친구 중에 누가 1등인지 궁금함 👀";
-
 // 서버 compatibility_headline과 같은 구간. 만점은 별도 문구로 강조한다.
 function invitePrompt(score: number) {
   if (score === 100) return { icon: "💎", text: "전설의 100점 조합 발견! 또 있을까?" };
@@ -82,8 +80,8 @@ export default function CompatibilityPage() {
   const hasMyCode = Boolean(savedResultCode) && !myResultError;
   const inviter =
     savedResultCode && myResult && !myResultError ? { code: savedResultCode } : undefined;
-  const inviteFromScore = useChemiShareModal(inviter, "케미페이지_상단", INVITE_TEXT);
-  const inviteFromBottom = useChemiShareModal(inviter, "케미페이지_하단", INVITE_TEXT);
+  const inviteFromScore = useChemiShareModal(inviter, "케미페이지_상단");
+  const inviteFromBottom = useChemiShareModal(inviter, "케미페이지_하단");
   const fontsReady = useFontsReady(COMPATIBILITY_PAGE_FONT_SPECS);
   const relationshipGuideRef = useRef<HTMLDivElement>(null);
 

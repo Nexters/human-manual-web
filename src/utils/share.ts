@@ -34,15 +34,3 @@ export async function share(data: ShareData) {
 
   await navigator.clipboard.writeText(data.url ?? data.text);
 }
-
-/**
- * 친구 케미 테스트 모달에서 복사·공유하는 문구.
- * 링크에 내 결과 코드를 담아 보내면 받은 친구가 코드를 따로 입력하지 않아도 된다.
- *
- * 모달 표시·클립보드 복사·공유 시트에 모두 쓴다.
- * 링크를 마지막 줄에 넣어 뒤에 아무것도 붙지 않게 하고, 공유 시트에는 이 문구만 넘긴다.
- * 받는 사람이 점수를 확인할 이유가 생기도록 짧은 내기 한 줄로 쓴다.
- */
-export function buildChemiTestMessage({ url }: { url: string }) {
-  return ["진짜 신박한 테스트 찾았다. 케미 80점 넘으면 치킨 콜? 🍗", url].join("\n");
-}
