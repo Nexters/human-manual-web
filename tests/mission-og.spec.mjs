@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
+import { GET } from "../api/og/compat.ts";
+import { zone } from "../src/components/result/chemiGacha/tiers.ts";
 import middleware from "../middleware.ts";
 
 test("미션 링크만 캡슐 미리보기를 사용하고 기존 케미 링크는 유지한다", async () => {
@@ -26,7 +28,7 @@ test("미션 링크만 캡슐 미리보기를 사용하고 기존 케미 링크�
       expect(html).toContain(
         'property="og:description" content="캡슐을 열어 미션을 확인해 보세요"',
       );
-      expect(html).toContain("friend=STORYFRI&card=mission");
+      expect(html).toContain("friend=STORYFRI&card=mission&v=2");
       expect(html).not.toContain("찰떡궁합");
     }
     for (const suffix of ["", "&mission=08", "&mission=999"]) {
@@ -37,5 +39,41 @@ test("미션 링크만 캡슐 미리보기를 사용하고 기존 케미 링크�
     expect(await middleware(new Request(base + "&mission=147"))).toBeUndefined();
   } finally {
     globalThis.fetch = fetch;
+  }
+});
+
+test("미션 OG 배경은 뽑기통과 동일한 점수 구간으로 선택한다", async () => {
+  const original = globalThis.fetch;
+  const themes = ["stars", "bubbles", "manual", "capsule"];
+  const toy = "data:image/png;base64," + readFileSync("public/og/bear.png").toString("base64");
+  try {
+    for (const score of [-1, 0, 63, 64, 75, 76, 87, 88, 100, 101]) {
+      const origin = "https://preview-" + score + ".example";
+      let background;
+      globalThis.fetch = async (url, init) => {
+        const { hostname, pathname } = new URL(url);
+        if (hostname === "api.pakit.kr") {
+          return Response.json({ synergy: { score }, friend: { image_url: toy } });
+        }
+        if (String(url).startsWith(origin + "/og/")) {
+          background = pathname;
+          return new Response(readFileSync("public" + pathname), {
+            headers: { "Content-Type": "image/jpeg" },
+          });
+        }
+        return original(url, init);
+      };
+      const response = await GET(
+        new Request(origin + "/api/og/compat?mine=STORYMIN&friend=STORYFRI&card=mission"),
+      );
+      if (score < 0 || score > 100) {
+        expect(response.status).toBe(302);
+        continue;
+      }
+      await response.arrayBuffer();
+      expect(background).toBe("/og/mission-" + themes[zone(score)] + ".jpg");
+    }
+  } finally {
+    globalThis.fetch = original;
   }
 });

@@ -133,13 +133,19 @@ export async function GET(request: Request) {
   const data = await fetchCompatibility(mine, friend);
   if (!data) return fallbackResponse(origin);
 
+  const score = data.synergy?.score;
+  if (!Number.isInteger(score) || score < 0 || score > 100) return fallbackResponse(origin);
+
   if (url.searchParams.get("card") === "mission") {
     // 미션을 보낼 때 뽑힌 상대는 friend다. 질문과 점수는 카드에 노출하지 않는다.
+    // 서버리스 함수는 독립 빌드하므로 chemiGacha/tiers.ts와 경계값을 테스트로 대조한다.
+    const theme =
+      score >= 88 ? "stars" : score >= 76 ? "bubbles" : score >= 64 ? "manual" : "capsule";
     return new ImageResponse(
       h(
         "div",
         { style: { display: "flex", width: 1200, height: 630 } },
-        h("img", { src: origin + "/og/mission-capsule.jpg", width: 1200, height: 630 }),
+        h("img", { src: `${origin}/og/mission-${theme}.jpg`, width: 1200, height: 630 }),
         h("img", {
           src: data.friend.image_url,
           width: 332,
@@ -150,9 +156,6 @@ export async function GET(request: Request) {
       { width: 1200, height: 630, headers: { "Cache-Control": CACHE_CONTROL } },
     );
   }
-
-  const score = data.synergy?.score;
-  if (!Number.isInteger(score) || score < 0 || score > 100) return fallbackResponse(origin);
 
   const pretendard = await fetchFont(origin, "/og/fonts/pretendard-bold.woff");
   if (!pretendard) return fallbackResponse(origin);
