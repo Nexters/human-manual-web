@@ -5,9 +5,7 @@ const meta = {
   title: "Onboarding/IntroStep",
   component: IntroStep,
   args: {
-    onBack: () => {},
     onNext: () => {},
-    onSkip: () => {},
   },
   parameters: {
     layout: "fullscreen",
@@ -17,14 +15,8 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-export const Greeting: Story = {
-  args: { step: "greeting" },
-};
+export const Greeting: Story = {};
 
-export const Surprised: Story = {
-  args: { step: "surprised" },
-};
-
-export const Guide: Story = {
-  args: { step: "guide" },
+export const Invitation: Story = {
+  args: { friendNickname: "지은" },
 };

@@ -60,6 +60,43 @@ test("친구 초대 링크는 미리보기와 테스트 시작으로 이어진�
   await page.getByRole("button", { name: "테스트하고 케미 보기", exact: true }).click();
   await expect(page).toHaveURL(/friend=STORYFRI/);
   await expect(page.getByText("선우님이 함께 케미를 보고 싶어 해요")).toHaveCount(0);
+  await expectIntroPreview(page);
+  await expect(page.getByText(/선우님과의 케미까지 알려드릴게요/)).toBeVisible();
+  await page.getByRole("button", { name: "우리 케미 알아보기" }).click();
+  await enterProfile(page);
+  await expect(page).toHaveURL("/test/1?friend=STORYFRI");
+});
+
+async function expectIntroPreview(page) {
+  await expect(
+    page.getByRole("heading", { name: "3분 뒤, 나만의 장난감이 도착해요" }),
+  ).toBeInViewport();
+  for (const label of ["나의 장난감", "나의 포장도구", "나 사용설명서"]) {
+    await expect(page.getByText(label, { exact: true })).toBeInViewport();
+  }
+  await expect(
+    page.getByRole("listitem").filter({ hasText: "나의 포장도구" }).locator("img"),
+  ).toHaveCount(2);
+  await expect(
+    page.getByRole("button", { name: /내 장난감 만들기|우리 케미 알아보기/ }),
+  ).toBeInViewport({ ratio: 1 });
+}
+
+async function enterProfile(page) {
+  await page.getByRole("textbox").fill("민지");
+  await page.getByRole("button", { name: "여자", exact: true }).click();
+  await page.getByRole("button", { name: "다음", exact: true }).click();
+}
+
+test("일반 시작은 인트로 한 장과 이름 입력 후 첫 문항으로 이동한다", async ({ page }) => {
+  await page.goto("/?start=1");
+  await expectIntroPreview(page);
+  await expect(
+    page.getByText("당신을 꼭 닮은 장난감을 만들어 드릴게요!", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "내 장난감 만들기", exact: true }).click();
+  await enterProfile(page);
+  await expect(page).toHaveURL("/test/1");
 });
 
 test("저장된 내 결과로 초대 링크의 케미를 자동 조회하고 다시 초대한다", async ({ page }) => {

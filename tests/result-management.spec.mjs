@@ -123,7 +123,8 @@ test("옛날 결과에만 안내를 표시하고 새 테스트로 이동한다",
   await expect(page).toHaveURL("/my/results");
   await expect(dialog).toContainText("프리미엄 분석 등 일부 기능은 이용하기 어려워요.");
   await expect(dialog.getByRole("button", { name: "닫기", exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "닫기", exact: true }).click();
+  // 배경 중앙은 안내 모달에 가려져 있어 바깥쪽을 누른다.
+  await page.getByRole("button", { name: "닫기", exact: true }).click({ position: { x: 8, y: 8 } });
   await expect(dialog).toHaveCount(0);
   await legacy.getByRole("button", { name: /대표로 설정/ }).click();
   const primaryBadge = page.getByRole("button", { name: /선우 옛날 결과 안내/ });
@@ -132,5 +133,5 @@ test("옛날 결과에만 안내를 표시하고 새 테스트로 이동한다",
   await dialog.getByRole("button", { name: "새 테스트 시작하기", exact: true }).click();
   await expect(page).toHaveURL("/?start=1");
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "SKIP", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "내 장난감 만들기", exact: true })).toBeVisible();
 });

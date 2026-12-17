@@ -41,7 +41,13 @@ export default function AppLayout() {
           }
         />
       </div>
-      <main className={location.pathname.startsWith("/test/") ? "flex flex-1 flex-col" : "flex-1"}>
+      <main
+        className={
+          location.pathname === "/" || location.pathname.startsWith("/test/")
+            ? "flex flex-1 flex-col"
+            : "flex-1"
+        }
+      >
         <Outlet />
       </main>
     </div>

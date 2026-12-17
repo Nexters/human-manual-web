@@ -6,10 +6,8 @@ import BusinessFooter from "@/components/shared/BusinessFooter";
 import { splashImages } from "@/constants/splashAssets";
 import NameInputStep from "@/components/onboarding/NameInputStep";
 import IntroStep from "@/components/onboarding/IntroStep";
-import PartIntroStep from "@/components/onboarding/PartIntroStep";
 import InvitePreviewStep from "@/components/onboarding/InvitePreviewStep";
 import CompatibilityPageSkeleton from "@/components/compatibility/skeleton";
-import { introOrder, introPreloadImages, type IntroKey } from "@/components/onboarding/introSteps";
 import {
   questionPreloadImages,
   unboxingPreloadImages,
@@ -30,25 +28,26 @@ import { usePrimaryResult } from "@/hooks/usePrimaryResult";
 import { startKakaoLogin } from "@/lib/auth";
 import { compatibilityQueryKey } from "@/hooks/useCompatibility";
 import { useMyResultStore } from "@/stores/myResultStore";
-import { findFirstIncompleteOrder, useTestStore } from "@/stores/testStore";
+import { useTestStore } from "@/stores/testStore";
 import { trackEvent } from "@/lib/google-analytics";
 import { trackMetaEvent } from "@/lib/meta-pixel";
 import { GA_EVENTS } from "@/lib/google-analytics/event";
 import { entryState, readEntry } from "@/lib/google-analytics/entry";
 import { firstInSession } from "@/lib/google-analytics/firstInSession";
 import { HOME_NAVIGATION_EVENT } from "@/lib/homeNavigation";
+import onboardingBg from "@/assets/img/onboarding-bg.jpg";
+import characterGreeting from "@/assets/gif/character-greeting.webp";
 import notebookBg from "@/assets/img/notebook-bg.jpg";
-import partIntroBg from "@/assets/img/part-intro-bg.jpg";
 import characterNotebook from "@/assets/gif/character-notebook.webp";
 
-type Step = "splash-cta" | IntroKey | "name-input" | "part-intro";
+type Step = "splash-cta" | "greeting" | "name-input";
 
 // 이후 화면(문항, 언박싱, 결과)에서 쓰는 에셋을 첫 화면(스플래시 CTA) 노출 동안 미리 받아둔다.
 // 캐릭터/결과 이미지처럼 API 응답으로 오는 값은 미리 알 수 없어 제외한다.
 const firstScreenPreloadImages = [
-  ...introPreloadImages,
+  onboardingBg,
+  characterGreeting,
   notebookBg,
-  partIntroBg,
   characterNotebook,
   ...questionPreloadImages,
   ...unboxingPreloadImages,
@@ -93,8 +92,6 @@ export default function OnboardingPage() {
   const [restoreHint, setRestoreHint] = useState("");
 
   const nickname = useTestStore((state) => state.nickname);
-  const answers = useTestStore((state) => state.answers);
-  const mbti = useTestStore((state) => state.mbti);
   const setNickname = useTestStore((state) => state.setNickname);
   const gender = useTestStore((state) => state.gender);
   const setGender = useTestStore((state) => state.setGender);
@@ -288,35 +285,16 @@ export default function OnboardingPage() {
         onGenderChange={setGender}
         onNext={() => {
           setNickname(name.trim());
-          setStep("part-intro");
+          navigate("/test/1");
         }}
       />
     );
   }
 
-  if (step === "part-intro") {
-    return (
-      <PartIntroStep
-        onBack={() => setStep("name-input")}
-        onNext={() => navigate(`/test/${findFirstIncompleteOrder(answers, mbti)}`)}
-      />
-    );
-  }
-
-  const introIndex = introOrder.indexOf(step);
-
   return (
     <IntroStep
-      step={step}
-      onBack={() => introIndex > 0 && setStep(introOrder[introIndex - 1])}
-      onNext={() => {
-        if (introIndex < introOrder.length - 1) {
-          setStep(introOrder[introIndex + 1]);
-        } else {
-          setStep("name-input");
-        }
-      }}
-      onSkip={() => setStep("name-input")}
+      friendNickname={friendPreview?.participant.nickname}
+      onNext={() => setStep("name-input")}
     />
   );
 }

@@ -1,71 +1,52 @@
-import { AnimatePresence, motion } from "framer-motion";
+import IntroPreview from "./IntroPreview";
 import Button from "@/components/shared/Button";
-import ChevronLeftIcon from "@/components/shared/icons/ChevronLeftIcon";
 import SpeechBubble from "@/components/onboarding/SpeechBubble";
-import { introOrder, introSteps, type IntroKey } from "@/components/onboarding/introSteps";
-import { cn } from "@/lib/cn";
+import onboardingBg from "@/assets/img/onboarding-bg.jpg";
+import characterGreeting from "@/assets/gif/character-greeting.webp";
 
 type IntroStepProps = {
-  step: IntroKey;
-  onBack: () => void;
+  friendNickname?: string;
   onNext: () => void;
-  onSkip: () => void;
 };
 
-export default function IntroStep({ step, onBack, onNext, onSkip }: IntroStepProps) {
-  const introIndex = introOrder.indexOf(step);
-  const intro = introSteps[step];
-
+export default function IntroStep({ friendNickname, onNext }: IntroStepProps) {
   return (
-    <div className="relative flex h-full min-h-dvh flex-col overflow-hidden">
-      <img src={intro.background} alt="" className="absolute inset-0 size-full object-cover" />
-      <div className="absolute inset-0 bg-white/10" />
-      <motion.button
-        whileTap={{ scale: 0.95 }}
-        type="button"
-        aria-label="뒤로가기"
-        onClick={onBack}
-        className={cn(
-          "relative z-10 mt-[15px] ml-5 flex size-[30px] items-center justify-center text-white",
-          introIndex === 0 && "invisible",
-        )}
-      >
-        <ChevronLeftIcon className="w-[10px]" />
-      </motion.button>
-      <div className="relative flex flex-1 items-end justify-center pb-[6px]">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={step}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3 }}
-            className="h-[360px] w-[260px] overflow-hidden"
-          >
-            <img src={intro.character} alt="" className="size-full object-cover" />
-          </motion.div>
-        </AnimatePresence>
+    <div className="relative flex flex-1 flex-col overflow-hidden">
+      <img
+        src={onboardingBg}
+        alt=""
+        className="absolute inset-0 size-full object-cover object-[center_48%]"
+      />
+      <div className="absolute inset-0 bg-white/10 bg-linear-to-b from-[#78bfff] via-[#9ed6ff] via-24% to-transparent to-46%" />
+      <IntroPreview />
+      <div className="relative min-h-[146px] flex-1">
+        <img
+          src={characterGreeting}
+          alt=""
+          className="absolute inset-x-0 bottom-0 mx-auto h-full max-h-[360px] w-full origin-[center_30%] scale-110 object-contain"
+        />
       </div>
-      <div className="relative flex flex-col gap-6 px-5 pb-5">
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={step}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3 }}
-          >
-            <SpeechBubble message={intro.message} />
-          </motion.div>
-        </AnimatePresence>
-        <div className="flex gap-3">
-          <Button variant="ghost" className="w-[104px] shrink-0" onClick={onSkip}>
-            SKIP
-          </Button>
-          <Button className="flex-1" onClick={onNext}>
-            {intro.buttonLabel}
-          </Button>
-        </div>
+      <div className="relative flex flex-col gap-5 px-5 pt-1.5 pb-5">
+        <SpeechBubble
+          message={
+            <>
+              안녕하세요! <span className="text-sub-4 font-bold">배달원 토키</span>예요.
+              <br />
+              {friendNickname ? (
+                <>
+                  당신을 꼭 닮은 장난감을 만들고
+                  <br />
+                  {friendNickname}님과의 케미까지 알려드릴게요!
+                </>
+              ) : (
+                <span className="block text-balance">당신을 꼭 닮은 장난감을 만들어 드릴게요!</span>
+              )}
+            </>
+          }
+        />
+        <Button className="w-full" onClick={onNext}>
+          {friendNickname ? "우리 케미 알아보기" : "내 장난감 만들기"}
+        </Button>
       </div>
     </div>
   );
