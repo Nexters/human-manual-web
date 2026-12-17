@@ -41,7 +41,9 @@ test("결과지 코드 UI를 제거해도 결과 공유와 케미 초대 링크�
     .toBe("http://127.0.0.1:4173/result/STORYMIN");
   await expect(page.locator("body")).not.toContainText("코드");
   await expect(page.getByRole("textbox")).toHaveCount(0);
-  await page.getByRole("button", { name: "친구에게 케미 테스트 공유하기", exact: true }).click();
+  await expect(page.getByText("나랑 케미 1위인 사람은 누구일까?")).toBeVisible();
+  await expect(page.getByText("친구부터 연인까지, 우리 사이를 점수로 확인해요")).toBeVisible();
+  await page.getByRole("button", { name: "케미 도전장 보내기", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "친구에게 보낼 문구" })).toHaveValue(
     /friend=STORYMIN/,
   );
@@ -183,9 +185,9 @@ test("초대 미리보기에서 친구 결과지를 구경한 뒤 테스트해�
   await expect(page).toHaveURL("/result/STORYFRI?friend=STORYFRI");
   const start = page.getByRole("button", { name: "선우님과 케미 보기", exact: true });
   await expect(start).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "친구에게 케미 테스트 공유하기", exact: true }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "케미 도전장 보내기", exact: true })).toHaveCount(
+    0,
+  );
   await expect(page.getByRole("button", { name: "↗ 이 결과지 공유", exact: true })).toBeVisible();
   await start.click();
   await expect(page.getByRole("button", { name: "카카오 로그인", exact: true })).toBeVisible();
@@ -199,7 +201,9 @@ test("내 결과 없이 기본 친구 결과지를 열면 친구 기준의 케�
 }) => {
   await page.goto("/result/STORYFRI");
   await expect(page.getByText("선우님과 나의 케미를 알아볼까요?", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "선우님과 케미 보기", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "나도 테스트하고 케미 보기", exact: true }),
+  ).toBeVisible();
   await page.getByRole("button", { name: "↗ 이 결과지 공유", exact: true }).click();
   await expect
     .poll(() => page.evaluate(() => window.copiedText))
@@ -218,9 +222,7 @@ test("내 초대 링크로 내 결과지를 보면 자기 자신과의 케미 �
 }) => {
   await seedMine(page);
   await page.goto("/result/STORYMIN?friend=STORYMIN");
-  await expect(
-    page.getByRole("button", { name: "친구에게 케미 테스트 공유하기", exact: true }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "케미 도전장 보내기", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "지은님과 케미 보기", exact: true })).toHaveCount(
     0,
   );
@@ -300,7 +302,7 @@ test("케미 이력이 없는 내 결과에도 빈 관계 진열장과 초대 �
   await expect(
     page.getByText("친구와 케미를 보면 이곳에 하나씩 모여요", { exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "친구에게 케미 테스트 공유하기", exact: true }).click();
+  await page.getByRole("button", { name: "케미 도전장 보내기", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "친구에게 보낼 문구" })).toHaveValue(
     /friend=STORYMIN/,
   );
@@ -564,7 +566,7 @@ test("멘트 바꾸기는 여섯 문구를 순환하고 선택한 문구와 초�
     });
   });
   await page.goto("/result/STORYMIN");
-  await page.getByRole("button", { name: "친구에게 케미 테스트 공유하기" }).click();
+  await page.getByRole("button", { name: "케미 도전장 보내기" }).click();
   const preview = page.getByRole("textbox", { name: "친구에게 보낼 문구" });
   await expect(page.getByRole("dialog", { name: "케미 테스트", exact: true })).toBeVisible();
   const change = page.getByRole("button", { name: "멘트 바꾸기" });
