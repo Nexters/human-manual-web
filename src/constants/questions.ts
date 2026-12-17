@@ -100,6 +100,7 @@ export type QuestionDef =
       axes: readonly MbtiAxisKey[];
     };
 
+// order는 서버 계약의 원래 순번이다. 화면 이동에는 아래 QUESTIONS의 순번만 사용한다.
 export const QUESTION_META: QuestionMeta[] = [
   {
     order: 1,
@@ -371,9 +372,40 @@ const resolve = (meta: QuestionMeta): QuestionDef => {
   }
 };
 
-export const QUESTIONS: QuestionDef[] = [...QUESTION_META]
-  .sort((a, b) => a.order - b.order)
-  .map(resolve);
+// 화면에서만 섞는다. 답변 저장, 제출 및 채점은 고정 questionId와 value를 사용한다.
+const displayOrder = [
+  "step2.q03", // 싸운 뒤 메시지 전송
+  "step1.q05", // 건드리면 안 되는 시간
+  "step1.q08", // 금요일 약속 취소
+  "step1.q02", // 토키 고르기
+  "step2.q01", // 마음에 드는 사람
+  "step1.q07", // 휴일 첫 일정
+  "step2.q12", // 금지 버튼
+  "step2.q07", // 자취방 꾸미기
+  "step1.q12", // 반가운 연락
+  "step2.q10", // 단골 카페 신메뉴
+  "step2.q04", // 연애 거리 슬라이더
+  "step2.q09", // 단톡방 반응
+  "step1.q01", // 친구들이 나를 찾을 때
+  "step2.q05", // 일상 공유
+  "step1.q06", // 화나는 순간
+  "step2.q06", // 카톡 개수
+  "step2.q02", // 서운한 말
+  "step1.q11", // 주말 외출
+  "step2.q11", // 배달 주문 내역
+  "step2.q08", // 애정 표현
+];
+
+const byId = new Map(QUESTION_META.map((meta) => [meta.questionId, meta]));
+if (displayOrder.length !== TOTAL_STEPS - 1 || new Set(displayOrder).size !== displayOrder.length) {
+  throw new Error("화면 순서에 누락 또는 중복된 문항이 있습니다.");
+}
+
+export const QUESTIONS: QuestionDef[] = [...displayOrder, null].map((id, index) => {
+  const meta = byId.get(id);
+  if (!meta) throw new Error(`화면 순서에 알 수 없는 문항이 있습니다: ${id}`);
+  return resolve({ ...meta, order: index + 1 });
+});
 
 export const getQuestion = (order: number): QuestionDef | undefined => {
   return QUESTIONS.find((q) => q.order === order);

@@ -23,7 +23,7 @@ import {
   useTestStore,
 } from "@/stores/testStore";
 import { useMyResultStore } from "@/stores/myResultStore";
-import { trackEvent } from "@/lib/google-analytics";
+import { trackEvent, trackQuestion } from "@/lib/google-analytics";
 import { trackMetaEvent } from "@/lib/meta-pixel";
 import { GA_EVENTS } from "@/lib/google-analytics/event";
 
@@ -65,6 +65,18 @@ const QuestionPage = () => {
 
   const question = order === null ? undefined : getQuestion(order);
 
+  const canView = !!nickname && !!question && canEnterOrder(question.order, answers, mbti);
+  const invited = !!friendCode;
+  const lastView = useRef<string | null>(null);
+  useEffect(() => {
+    const view = canView && question ? `${question.order}:${invited}` : null;
+    if (lastView.current === view) return;
+    lastView.current = view;
+    if (canView && question) {
+      trackQuestion("question_view", question.questionId ?? "mbti", question.order, invited);
+    }
+  }, [canView, question, invited]);
+
   const pressed =
     question?.kind === "action" && answers[question.questionId] === question.pressValue;
 
@@ -72,7 +84,7 @@ const QuestionPage = () => {
     return <Navigate to={appendFriendParam("/", friendCode)} replace />;
   }
 
-  if (order === null || !question || !canEnterOrder(order, answers, mbti)) {
+  if (order === null || !question || !canView) {
     return (
       <Navigate
         to={appendFriendParam(`/test/${findFirstIncompleteOrder(answers, mbti)}`, friendCode)}
@@ -98,7 +110,10 @@ const QuestionPage = () => {
   };
 
   const goNext = () => {
-    if (order < TOTAL_STEPS) navigate(`/test/${order + 1}`);
+    if (order < TOTAL_STEPS && question.questionId) {
+      trackQuestion("question_complete", question.questionId, order, invited);
+      navigate(`/test/${order + 1}`);
+    }
   };
 
   const goBack = () => {
@@ -120,6 +135,7 @@ const QuestionPage = () => {
     setSubmitting(true);
     try {
       const result = await submitAssessment(buildSubmission({ nickname, gender, answers, mbti }));
+      trackQuestion("question_complete", "mbti", order, invited);
       trackEvent(GA_EVENTS.QUESTION.SUBMIT_COMPLETE);
       // 광고 최적화 목표로 쓸 핵심 전환. 이 신호가 없으면 Meta 는 "링크를 누르는 사람"
       // 까지만 찾아주고 "테스트를 끝내는 사람"은 못 찾는다.

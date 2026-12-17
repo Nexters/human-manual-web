@@ -103,7 +103,12 @@ export const verifyQuestionContract = (): string[] => {
 
     const contentValues = (content.options ?? []).map((option) => option.value);
     const specValues = contract.values ?? [];
-    if (contentValues.join("|") !== specValues.join("|")) {
+    // 토키는 캐러셀의 첫 캐릭터만 다르다. ID별로 매핑하므로 순서와 무관하게 중복·누락을 검사한다.
+    const matches =
+      meta.kind === "carousel"
+        ? [...contentValues].sort().join("|") === [...specValues].sort().join("|")
+        : contentValues.join("|") === specValues.join("|");
+    if (!matches) {
       errors.push(
         `${questionId} value 불일치\n  문구: ${contentValues.join(", ")}\n  계약: ${specValues.join(", ")}`,
       );

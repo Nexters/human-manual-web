@@ -355,30 +355,33 @@ test("친구 초대 문항은 진행률과 이전 문항 이동에 맞춰 안내
   await expect(start).toHaveCount(0);
 });
 
-async function seedQuestions(page) {
+async function seedQuestions(page, answers = {}) {
   const { assessment_version } = JSON.parse(
     readFileSync(
       new URL("../src/constants/assessment-identifiers.v1.json", import.meta.url),
       "utf8",
     ),
   );
-  await page.addInitScript((version) => {
-    if (localStorage.getItem(`pakit-test-${version}`)) return;
-    localStorage.setItem(
-      `pakit-test-${version}`,
-      JSON.stringify({
-        state: { nickname: "지은", answers: {}, mbti: {} },
-        version: 0,
-      }),
-    );
-  }, assessment_version);
+  await page.addInitScript(
+    ({ version, answers }) => {
+      if (localStorage.getItem(`pakit-test-${version}`)) return;
+      localStorage.setItem(
+        `pakit-test-${version}`,
+        JSON.stringify({
+          state: { nickname: "지은", answers, mbti: {} },
+          version: 0,
+        }),
+      );
+    },
+    { version: assessment_version, answers },
+  );
 }
 
 test("단일 선택은 자동 진행하고 돌아가서 같은 답을 다시 누를 수 있다", async ({ page }) => {
   await seedQuestions(page);
   await page.setViewportSize({ width: 375, height: 667 });
   await page.goto("/test/1?friend=STORYFRI");
-  const first = page.getByRole("button", { name: "결정이 필요할 때" });
+  const first = page.getByRole("button", { name: "고민 없이 바로 보낸다" });
   await expect(page.getByRole("button", { name: "다음", exact: true })).toHaveCount(0);
   await first.click();
   await expect(page).toHaveURL("/test/2?friend=STORYFRI");
@@ -389,4 +392,159 @@ test("단일 선택은 자동 진행하고 돌아가서 같은 답을 다시 누
   await expect(page).toHaveURL("/test/2?friend=STORYFRI");
   await page.getByRole("button", { name: "기상 직후" }).click();
   await expect(page).toHaveURL("/test/3?friend=STORYFRI");
+});
+
+test("바뀐 순서의 21개 화면을 거쳐도 원래 질문 ID와 값으로 제출한다", async ({ page }) => {
+  // GA SDK 없이 운영 전송 분기만 실행하고 브라우저 안에서 이벤트를 수집한다.
+  await page.route("**/src/lib/google-analytics/index.ts*", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace('import.meta.env.MODE === "production"', "true");
+    await route.fulfill({ response, body });
+  });
+  await page.addInitScript(() => {
+    window.questionEvents = [];
+    window.gtag = (type, name, params) => {
+      if (type === "event" && name.startsWith("question_")) {
+        window.questionEvents.push([name, params]);
+      }
+    };
+  });
+  await page.goto("/?start=1");
+  await page.getByRole("button", { name: "내 장난감 만들기" }).click();
+  await enterProfile(page);
+  const click = (name) => page.getByRole("button", { name }).click();
+  await click(/AI랑 몇번이고 상담한다/);
+  await click(/기상 직후/);
+  await click(/개꿀/);
+  await click(/이 토키로 결정/);
+  await click(/SNS 염탐형/);
+  await click(/낮 12시 기상/);
+  await click(/버튼 누르기/);
+  await click(/^다음$/);
+  await click(/감성은 필수/);
+  await click(/천천히 들어줄게/);
+  await click(/원래 계속 먹던/);
+  const distance = page.getByRole("slider", { name: "각자 시간 ~ 늘 함께" });
+  await expect(page).toHaveURL("/test/11");
+  await distance.press("Home");
+  await expect(distance).toHaveValue("0");
+  await distance.press("End");
+  await expect(distance).toHaveValue("100");
+  await click(/^다음$/);
+  await click(/곱씹어본다/);
+  await click(/결정이 필요할 때/);
+  await click(/오늘 뭐 먹었는지/);
+  await click(/재촉하기/);
+  await page.getByRole("textbox").fill("247");
+  await click(/^다음$/);
+  await click(/고구마형/);
+  await click(/궁금한 새 장소/);
+  await click(/늘 시키던 맛집/);
+  await click(/폭풍 리액션/);
+  await expect(page).toHaveURL("/test/21");
+  for (const letter of "ENFP") await click(new RegExp("^" + letter));
+  // 모킹된 서버 응답 대신 실제 Axios 요청 직전의 제출 본문을 확인한다.
+  await page.evaluate(async () => {
+    const { apiClient } = await import("/src/api/client.ts");
+    apiClient.interceptors.request.use((config) => {
+      if (config.url === "/api/tests/submissions") window.testSubmission = config.data;
+      return config;
+    });
+  });
+  await click(/장난감 배송하기/);
+  await expect(page).toHaveURL("/unboxing");
+  const events = await page.evaluate(() => window.questionEvents);
+  const ids = await page.evaluate(async () => {
+    const { QUESTIONS } = await import("/src/constants/questions.ts");
+    return QUESTIONS.map((q) => q.questionId ?? "mbti");
+  });
+  expect(ids[0]).toBe("step2.q03");
+  expect(events).toEqual(
+    ids.flatMap((id, index) =>
+      ["question_view", "question_complete"].map((event) => [
+        event,
+        expect.objectContaining({
+          question_id: id,
+          question_order: index + 1,
+          question_order_version: "v2",
+          entry_type: "standard",
+        }),
+      ]),
+    ),
+  );
+  const input = await page.evaluate(() => window.testSubmission);
+  expect(input.mbti).toBe("ENFP");
+  expect(input.assessment_version).toBe("2026-08-20.1");
+  expect(input.answers).toEqual(
+    [
+      ["step1.q01", "decision"],
+      ["step1.q05", "after_waking"],
+      ["step1.q06", "rush"],
+      ["step1.q07", "sleep_until_noon"],
+      ["step1.q08", "go_to_bed"],
+      ["step1.q12", "listen_to_me"],
+      ["step1.q11", "curiosity"],
+      ["step1.q02", "care_for_others"],
+      ["step2.q01", "inspect_profile"],
+      ["step2.q02", "hint_and_wait"],
+      ["step2.q03", "rehearse_with_ai"],
+      ["step2.q04", 100],
+      ["step2.q05", "share_everything"],
+      ["step2.q06", 247],
+      ["step2.q10", "order_familiar_menu"],
+      ["step2.q07", "decorate_for_mood"],
+      ["step2.q08", "express_with_words"],
+      ["step2.q09", "ruminate"],
+      ["step2.q11", "order_familiar_stores"],
+      ["step2.q12", "press"],
+    ].map(([question_id, value]) => ({ question_id, value })),
+  );
+});
+
+test("이전 순서에서 저장한 답은 같은 번호가 아닌 같은 문항에 복원된다", async ({ page }) => {
+  await seedQuestions(page, { "step1.q01": "decision", "step1.q05": "after_waking" });
+  await page.goto("/test/3?friend=STORYFRI");
+  await expect(page).toHaveURL("/test/1?friend=STORYFRI");
+  const first = page.getByRole("button", { name: "고민 없이 바로 보낸다" });
+  await expect(first).toHaveAttribute("aria-pressed", "false");
+  await first.click();
+  await expect(page.getByRole("button", { name: "기상 직후" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.reload();
+  await expect(page.getByRole("button", { name: "기상 직후" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await page.getByRole("button", { name: "이전 문항으로" }).click();
+  await expect(first).toHaveAttribute("aria-pressed", "true");
+});
+
+test("성향 분석은 친밀 점수 50부터 오른쪽을 강조한다", async ({ page }) => {
+  await seedMine(page);
+  for (const [score, label, side, width] of [
+    [13, "독립형", "left", 87],
+    [49, "독립형", "left", 51],
+    [50, "친밀형", "right", 50],
+    [100, "친밀형", "right", 100],
+  ]) {
+    await page.route(
+      "**/src/mocks/assessmentResult.ts*",
+      async (route) => {
+        const response = await route.fetch();
+        const body = (await response.text()).replace(/attachment: \d+/, `attachment: ${score}`);
+        await route.fulfill({ response, body });
+      },
+      { times: 1 },
+    );
+    await page.goto("/result/STORYMIN");
+    const row = page.getByRole("button", { name: "독립형", exact: true }).locator("../..");
+    const bar = row.locator("div.absolute.top-0").first();
+    await expect(bar).toHaveAttribute("style", new RegExp(side + ": 0px"));
+    await expect(bar).toHaveAttribute("style", new RegExp("width: " + width + "%"));
+    await expect(row.getByText(label, { exact: true })).toHaveClass(
+      side === "left" ? /text-sub-4/ : /text-main/,
+    );
+  }
 });

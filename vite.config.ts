@@ -4,7 +4,23 @@ import tailwindcss from "@tailwindcss/vite";
 import path from "path";
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [
+    react(),
+    tailwindcss(),
+    {
+      name: "exclude-local-analytics",
+      apply: "serve",
+      transformIndexHtml: {
+        order: "pre",
+        handler(html) {
+          return html.replace(
+            /<!-- production-analytics:start -->[\s\S]*?<!-- production-analytics:end -->/,
+            "",
+          );
+        },
+      },
+    },
+  ],
   resolve: {
     alias: {
       "@": path.resolve(__dirname, "./src"),

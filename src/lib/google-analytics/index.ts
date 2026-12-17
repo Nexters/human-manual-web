@@ -12,6 +12,28 @@ export const trackPageView = (path: string) => {
   window.gtag("config", GA_ID, { page_path: path });
 };
 
+// 화면 순서가 바뀌면 버전을 올린다. 채점 계약의 assessment_version과 별개다.
+const QUESTION_ORDER_VERSION = "v2";
+
+export function trackQuestion(
+  event: "question_view" | "question_complete",
+  questionId: string,
+  order: number,
+  invited: boolean,
+) {
+  if (!isProduction) return;
+  const step = String(order).padStart(2, "0");
+  window.gtag("event", event, {
+    question_id: questionId,
+    question_order: order,
+    question_order_version: QUESTION_ORDER_VERSION,
+    entry_type: invited ? "invite" : "standard",
+    // GA 기본 '페이지 제목'으로도 이벤트를 분해할 수 있게 한다.
+    page_title: `Pakit | ${QUESTION_ORDER_VERSION} | ${step} | ${questionId}`,
+    page_location: `${window.location.origin}/test/${order}`,
+  });
+}
+
 export type GaEvent = { action: string; category: string; label?: string };
 
 export const trackEvent = (params: GaEvent) => {
