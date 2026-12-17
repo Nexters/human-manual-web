@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Navigate, useParams } from "react-router-dom";
 import ActionQuestion from "@/components/question/ActionQuestion";
 import CarouselChoiceQuestion from "@/components/question/CarouselChoiceQuestion";
@@ -57,6 +57,12 @@ const QuestionPage = () => {
   const [carousel, setCarousel] = useState({ questionId: "", index: 0 });
 
   const order = parseOrder(number);
+  const advanceTimer = useRef<number | undefined>(undefined);
+  // 선택 표시 중 뒤로 가거나 문항을 이동하면 이전 답변의 예약 이동을 취소한다.
+  useEffect(() => {
+    return () => window.clearTimeout(advanceTimer.current);
+  }, [order, resetOpen, friendCode]);
+
   const question = order === null ? undefined : getQuestion(order);
 
   const pressed =
@@ -145,7 +151,11 @@ const QuestionPage = () => {
             layout={question.layout}
             options={question.options}
             value={answers[question.questionId] as string | undefined}
-            onChange={(value) => setAnswer(question.questionId, value)}
+            onChange={(value) => {
+              setAnswer(question.questionId, value);
+              window.clearTimeout(advanceTimer.current);
+              advanceTimer.current = window.setTimeout(goNext, 220);
+            }}
           />
         );
       case "carousel":
@@ -192,6 +202,7 @@ const QuestionPage = () => {
   };
 
   const renderFooter = () => {
+    if (question.kind === "choice") return null;
     if (question.kind === "action") {
       return (
         <QuestionCtaButton

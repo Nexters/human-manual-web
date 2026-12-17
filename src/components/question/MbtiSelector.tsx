@@ -10,10 +10,10 @@ type MbtiSelectorProps = {
 
 const MbtiSelector = ({ value, onChange }: MbtiSelectorProps) => {
   return (
-    <div className="flex flex-col gap-[27px]">
+    <div className="flex flex-col gap-[clamp(8px,calc(10dvh-60px),27px)]">
       {MBTI_AXES.map((axis) => (
         <fieldset key={axis.key}>
-          <legend className="mb-[15px] w-full text-center">
+          <legend className="mb-1.5 w-full text-center">
             <Typography variant="sb4" as="span" className="text-black">
               {axis.label}
             </Typography>

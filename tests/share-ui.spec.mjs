@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 
 test.beforeEach(async ({ page }) => {
@@ -53,6 +54,7 @@ test("결과지 코드 UI를 제거해도 결과 공유와 케미 초대 링크�
 test("친구 초대 링크는 미리보기와 테스트 시작으로 이어진다", async ({ page }) => {
   await page.goto("/?friend=STORYFRI");
   await expect(page.getByText("선우님이 함께 케미를 보고 싶어 해요")).toBeVisible();
+  await expect(page.getByText("약 3분 · 회원가입 없이 무료")).toBeInViewport();
   await expect(page.getByRole("textbox")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "이미 테스트 했다면?" })).toBeVisible();
   await page.getByRole("button", { name: "테스트하고 케미 보기", exact: true }).click();
@@ -287,4 +289,67 @@ test("내 결과가 없으면 점수 아래에 재초대 버튼이 없다", asyn
   await page.goto("/compatibility?mine=STORYMIN&friend=STORYFRI");
   await expect(page.getByText("나도 테스트하고 케미 보기", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /케미 도전장 보내기/ })).toHaveCount(0);
+});
+
+test("친구 초대 문항은 진행률과 이전 문항 이동에 맞춰 안내한다", async ({ page }) => {
+  await seedQuestions(page);
+  await page.goto("/test/1?friend=STORYFRI");
+  const start = page.getByText("선우님과의 케미를 알아보는 중");
+  await expect(start).toBeVisible();
+  await page.getByRole("button", { name: "답변 건너뛰기" }).click();
+  const end = "선우님과의 케미 공개까지 조금만!";
+  await expect(page.getByText(end)).toBeVisible();
+  const half = "벌써 절반! 선우님과 닮았을까?";
+  const quarter = "선우님과 나의 성향 비교 중";
+  for (const [order, text] of [
+    [16, end],
+    [15, half],
+    [11, half],
+    [10, quarter],
+    [6, quarter],
+    [5, "선우님과의 케미를 알아보는 중"],
+  ]) {
+    await page.goto(`/test/${order}?friend=STORYFRI`);
+    await expect(page.getByText(`${order}/21`, { exact: true })).toBeVisible();
+    await expect(page.getByText(text)).toBeVisible();
+  }
+  await page.goto("/test/1");
+  await expect(page.getByRole("slider", { name: "문항 이동" })).toBeVisible();
+  await expect(start).toHaveCount(0);
+});
+
+async function seedQuestions(page) {
+  const { assessment_version } = JSON.parse(
+    readFileSync(
+      new URL("../src/constants/assessment-identifiers.v1.json", import.meta.url),
+      "utf8",
+    ),
+  );
+  await page.addInitScript((version) => {
+    if (localStorage.getItem(`pakit-test-${version}`)) return;
+    localStorage.setItem(
+      `pakit-test-${version}`,
+      JSON.stringify({
+        state: { nickname: "지은", answers: {}, mbti: {} },
+        version: 0,
+      }),
+    );
+  }, assessment_version);
+}
+
+test("단일 선택은 자동 진행하고 돌아가서 같은 답을 다시 누를 수 있다", async ({ page }) => {
+  await seedQuestions(page);
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto("/test/1?friend=STORYFRI");
+  const first = page.getByRole("button", { name: "결정이 필요할 때" });
+  await expect(page.getByRole("button", { name: "다음", exact: true })).toHaveCount(0);
+  await first.click();
+  await expect(page).toHaveURL("/test/2?friend=STORYFRI");
+  await expect(page.getByRole("listitem").last()).toBeInViewport({ ratio: 1 });
+  await page.getByRole("button", { name: "이전 문항으로" }).click();
+  await expect(first).toHaveAttribute("aria-pressed", "true");
+  await first.click();
+  await expect(page).toHaveURL("/test/2?friend=STORYFRI");
+  await page.getByRole("button", { name: "기상 직후" }).click();
+  await expect(page).toHaveURL("/test/3?friend=STORYFRI");
 });

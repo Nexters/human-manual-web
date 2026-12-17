@@ -1,6 +1,7 @@
 import {
   useRef,
   useState,
+  type ReactNode,
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
 } from "react";
@@ -8,13 +9,14 @@ import Typography from "@/components/shared/Typography";
 import { cn } from "@/lib/cn";
 
 type ProgressBarProps = {
+  children?: ReactNode;
   current: number;
   total: number;
   onSeek?: (order: number) => void;
   maxOrder?: number;
 };
 
-const ProgressBar = ({ current, total, onSeek, maxOrder }: ProgressBarProps) => {
+const ProgressBar = ({ current, total, onSeek, maxOrder, children }: ProgressBarProps) => {
   const trackRef = useRef<HTMLDivElement>(null);
   const lastSeeked = useRef<number | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -67,7 +69,8 @@ const ProgressBar = ({ current, total, onSeek, maxOrder }: ProgressBarProps) => 
   };
 
   return (
-    <div>
+    <div className={children ? "pb-3" : undefined}>
+      {children}
       <div
         ref={trackRef}
         role={onSeek ? "slider" : "progressbar"}
@@ -96,9 +99,11 @@ const ProgressBar = ({ current, total, onSeek, maxOrder }: ProgressBarProps) => 
           />
         </div>
       </div>
-      <Typography variant="me2" className="text-gray-04 mt-[49px]">
-        {current}/{total}
-      </Typography>
+      {!children && (
+        <Typography variant="me2" className="text-gray-04 mt-4">
+          {current}/{total}
+        </Typography>
+      )}
     </div>
   );
 };

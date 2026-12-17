@@ -83,7 +83,10 @@ export default function InvitePreviewStep({
       </div>
 
       {/* ------- 시작 버튼: 짧은 화면(인앱 브라우저)에서도 바로 보이도록 아래에 붙인다 ------ */}
-      <div className="from-gray-00/0 to-gray-00 sticky bottom-0 z-20 -mx-5 mt-8 w-[calc(100%+40px)] bg-gradient-to-b to-30% px-5 pt-6 pb-[calc(env(safe-area-inset-bottom)+16px)]">
+      <div className="from-gray-00/0 to-gray-00 sticky bottom-0 z-20 -mx-5 mt-4 w-[calc(100%+40px)] bg-gradient-to-b to-30% px-5 pt-6 pb-[calc(env(safe-area-inset-bottom)+16px)]">
+        <Typography variant="me3" className="text-gray-07 mb-2 text-center">
+          약 3분 · 회원가입 없이 무료
+        </Typography>
         <QuestionCtaButton tone="point" onClick={onStart}>
           테스트하고 케미 보기
         </QuestionCtaButton>

@@ -17,7 +17,7 @@ const SELECTED_SURFACE = "bg-sub-5 shadow-[inset_0_0_0_2px_var(--color-point)]";
 const ChoiceQuestion = ({ questionId, layout, options, value, onChange }: ChoiceQuestionProps) => {
   if (layout === "grid") {
     return (
-      <ul className="grid grid-cols-2 justify-items-center gap-x-4 gap-y-[27px]">
+      <ul className="mt-3 grid grid-cols-2 justify-items-center gap-x-4 gap-y-[27px]">
         {options.map((option) => {
           const selected = value === option.value;
 
@@ -28,19 +28,19 @@ const ChoiceQuestion = ({ questionId, layout, options, value, onChange }: Choice
                 onClick={() => onChange(option.value)}
                 aria-pressed={selected}
                 className={cn(
-                  "relative size-[159px] rounded-full transition-colors",
+                  "relative block size-[min(159px,40vw)] rounded-full transition-colors",
                   selected ? SELECTED_SURFACE : "bg-gray-01",
                 )}
               >
                 <AssetImage
                   src={questionAsset(questionId, option.value)}
-                  className="absolute top-[-34px] left-[10px] size-[140px]"
+                  className="absolute -top-[21%] left-[6%] size-[88%]"
                 />
                 <Typography
                   variant="sb4"
                   as="span"
                   className={cn(
-                    "absolute top-[108px] left-1/2 -translate-x-1/2 whitespace-nowrap",
+                    "absolute top-[68%] left-1/2 -translate-x-1/2 whitespace-nowrap",
                     selected ? "text-sub-4" : "text-black",
                   )}
                 >
@@ -56,7 +56,7 @@ const ChoiceQuestion = ({ questionId, layout, options, value, onChange }: Choice
 
   if (layout === "card") {
     return (
-      <ul className="grid grid-cols-2 justify-items-center gap-x-[13px] gap-y-[22px]">
+      <ul className="grid grid-cols-2 justify-items-center gap-x-[13px] gap-y-4">
         {options.map((option) => {
           const selected = value === option.value;
 
@@ -67,13 +67,13 @@ const ChoiceQuestion = ({ questionId, layout, options, value, onChange }: Choice
                 onClick={() => onChange(option.value)}
                 aria-pressed={selected}
                 className={cn(
-                  "relative h-[191px] w-full overflow-hidden rounded-[10px] transition-colors",
+                  "relative block h-[clamp(130px,23dvh,191px)] w-full overflow-hidden rounded-[10px] transition-colors",
                   selected ? SELECTED_SURFACE : "bg-gray-01",
                 )}
               >
                 <AssetImage
                   src={questionAsset(questionId, option.value)}
-                  className="absolute inset-x-0 top-[2px] mx-auto h-[150px] w-[160px]"
+                  className="absolute inset-x-0 top-[2px] mx-auto h-[calc(100%-40px)] w-full max-w-[160px]"
                 />
                 <span
                   className={cn(
@@ -181,7 +181,7 @@ const ChoiceQuestion = ({ questionId, layout, options, value, onChange }: Choice
                 className="flex flex-col items-center"
               >
                 {/* 선택/비선택 시안이 카드 안쪽(말풍선·전송 버튼 색)까지 달라서 두 장을 겹쳐 두고 투명도로 전환한다. */}
-                <span className="relative block h-[196px] w-[170px]">
+                <span className="relative block aspect-[170/196] w-[min(170px,calc(50vw-25px))]">
                   <AssetImage
                     src={questionAsset(questionId, option.value)}
                     className="absolute inset-0 size-full"
@@ -255,7 +255,9 @@ const ChoiceQuestion = ({ questionId, layout, options, value, onChange }: Choice
               aria-pressed={selected}
               className={cn(
                 "flex w-full items-center rounded-[10px] px-5 text-left transition-colors",
-                twoLine ? "min-h-[94px] py-5" : "min-h-[62px] py-[17px]",
+                twoLine
+                  ? "min-h-[94px] py-5"
+                  : "min-h-[62px] py-[17px] [@media(max-height:740px)]:min-h-12 [@media(max-height:740px)]:py-2",
                 selected ? SELECTED_SURFACE : twoLine ? "bg-gray-00" : "bg-gray-01",
               )}
             >

@@ -4,6 +4,8 @@ import ProgressBar from "@/components/question/ProgressBar";
 import ChevronLeftIcon from "@/components/shared/icons/ChevronLeftIcon";
 import Typography from "@/components/shared/Typography";
 import { TOTAL_STEPS } from "@/constants/questions";
+import { useAssessmentResult } from "@/hooks/useAssessment";
+import { useFriendCode } from "@/hooks/useFriendCode";
 import { cn } from "@/lib/cn";
 
 type QuestionLayoutProps = {
@@ -20,6 +22,15 @@ type QuestionLayoutProps = {
   footer: ReactNode;
 };
 
+function inviteMessage(order: number, nickname: string) {
+  const progress = order / TOTAL_STEPS;
+  const name = <strong className="text-gray-08 truncate font-semibold">{nickname}님</strong>;
+  if (progress >= 0.75) return <>{name}과의 케미 공개까지 조금만!</>;
+  if (progress >= 0.5) return <>벌써 절반! {name}과 닮았을까?</>;
+  if (progress >= 0.25) return <>{name}과 나의 성향 비교 중</>;
+  return <>{name}과의 케미를 알아보는 중</>;
+}
+
 const QuestionLayout = ({
   order,
   title,
@@ -33,6 +44,8 @@ const QuestionLayout = ({
   children,
   footer,
 }: QuestionLayoutProps) => {
+  const friendCode = useFriendCode();
+  const { data: friend } = useAssessmentResult(friendCode ?? "");
   const contentRef = useRef<HTMLDivElement>(null);
 
   // 문항이 바뀔 때마다 선택지 영역에 포커스를 옮겨둔다.
@@ -44,11 +57,11 @@ const QuestionLayout = ({
   return (
     <div
       className={cn(
-        "flex min-h-dvh flex-col px-5 pb-[37px]",
+        "flex flex-1 flex-col px-5 pb-[max(16px,env(safe-area-inset-bottom))]",
         background === "white" ? "bg-white" : "bg-gray-00",
       )}
     >
-      <div className="relative flex h-[60px] shrink-0 items-center">
+      <div className="relative flex h-12 shrink-0 items-center [@media(max-height:740px)]:h-10">
         <button
           type="button"
           onClick={onBack}
@@ -75,8 +88,24 @@ const QuestionLayout = ({
         </div>
       </div>
 
-      <div className="mt-[13px]">
-        <ProgressBar current={order} total={TOTAL_STEPS} onSeek={onSeek} maxOrder={maxOrder} />
+      <div className="mt-1">
+        <ProgressBar current={order} total={TOTAL_STEPS} onSeek={onSeek} maxOrder={maxOrder}>
+          {friend && (
+            <div className="mb-3 flex items-center gap-2 text-sm leading-5 tracking-[-0.03em] max-[359px]:gap-1 max-[359px]:text-[13px]">
+              <img
+                src={friend.overview.image_url}
+                alt=""
+                className="size-7 shrink-0 object-contain"
+              />
+              <span className="text-gray-07 flex min-w-0 items-center font-medium whitespace-pre">
+                {inviteMessage(order, friend.participant.nickname)}
+              </span>
+              <span className="text-gray-06 ml-auto shrink-0 text-[13px] font-medium tabular-nums">
+                {order}/{TOTAL_STEPS}
+              </span>
+            </div>
+          )}
+        </ProgressBar>
       </div>
 
       <Typography
@@ -98,12 +127,17 @@ const QuestionLayout = ({
       <div
         ref={contentRef}
         tabIndex={-1}
-        className="flex flex-1 flex-col justify-center py-8 outline-none"
+        className={cn(
+          "flex flex-1 flex-col outline-none",
+          footer
+            ? "justify-center py-4 [@media(max-height:740px)]:py-2"
+            : "pt-[clamp(20px,calc(15dvh-80px),48px)]",
+        )}
       >
         {children}
       </div>
 
-      <div className="mt-auto">{footer}</div>
+      {footer && <div className="mt-auto">{footer}</div>}
     </div>
   );
 };

@@ -70,11 +70,11 @@ const CarouselChoiceQuestion = ({ options, index, onIndexChange }: CarouselChoic
               !drag && "transition-transform duration-200",
             )}
           >
-            <SpeechBubble className="mt-[37px]">{active.quote}</SpeechBubble>
+            <SpeechBubble className="mt-1">{active.quote}</SpeechBubble>
             <AssetImage
               src={characterAsset(active.characterId)}
               alt={active.name}
-              className="pointer-events-none mt-[21px] h-[280px] w-[250px]"
+              className="pointer-events-none mt-4 h-[clamp(145px,calc(100dvh-485px),280px)] w-[250px]"
             />
             <Typography variant="h2" className="mt-[5px] text-black">
               {active.name}
@@ -82,7 +82,7 @@ const CarouselChoiceQuestion = ({ options, index, onIndexChange }: CarouselChoic
           </div>
         </div>
 
-        <div className="absolute inset-x-0 top-[92px] flex h-[280px] items-center justify-between">
+        <div className="absolute inset-x-0 top-[54px] bottom-9 flex items-center justify-between">
           <CarouselArrow
             direction="prev"
             disabled={atStart}
@@ -96,7 +96,7 @@ const CarouselChoiceQuestion = ({ options, index, onIndexChange }: CarouselChoic
         </div>
       </div>
 
-      <div className="mt-[29px] flex items-center gap-[4px]">
+      <div className="mt-3 flex items-center gap-[4px]">
         {options.map((option, optionIndex) =>
           optionIndex === index ? (
             <span key={option.value} className="bg-main h-[5px] w-[11px] rounded-[2.5px]" />
