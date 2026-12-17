@@ -9,7 +9,7 @@ import KeyFeatures from "@/components/result/keyFeatures";
 import WhatItCanDo from "@/components/result/whatItCanDo";
 import Warning from "@/components/result/warning";
 import Charging from "@/components/result/charging";
-import RelationShelf from "@/components/result/relationShelf";
+import ChemiGacha from "@/components/result/chemiGacha";
 import ShareResult from "@/components/result/shareResult";
 import ResultPageSkeleton from "@/components/result/skeleton";
 import FloatingChemiButton from "@/components/result/FloatingChemiButton";
@@ -227,15 +227,13 @@ export default function ResultPage() {
         onViewChemi={() => void handleViewChemi()}
       />
 
-      {/* ------- 관계 진열장(케미 랭킹) UI ------
-          케미를 봐야 선반이 차므로 케미 보기 뒤에 둔다. 앞에 두면 처음 온 사람에게 빈 선반을
-          먼저 보여주게 되고, 정작 선반을 채울 버튼은 그 아래로 밀린다. */}
-      {/* 조회에 성공한 빈 진열장도 보여주되 조회 실패를 빈 기록으로 표시하지 않는다. */}
+      {/* 빈 뽑기통은 조회 성공 시에만 보여준다. */}
       {rankingData && (
-        <RelationShelf
+        <ChemiGacha
           nickname={resultNickname}
           friends={rankingData.rankings}
-          isOwner={!viewingSomeoneElse}
+          key={id}
+          onInvite={viewingSomeoneElse ? undefined : openChemiTestModal}
           onSelectFriend={(friendResultCode) => navigateToCompatibility(id ?? "", friendResultCode)}
         />
       )}

@@ -60,7 +60,7 @@ test("결과지 코드 UI를 제거해도 결과 공유와 케미 초대 링크�
   await expect(page.getByRole("textbox")).toHaveCount(0);
   await expect(page.getByText("나랑 케미 1위인 사람은 누구일까?")).toBeVisible();
   await expect(page.getByText("친구부터 연인까지, 우리 둘만의 사용설명서")).toBeVisible();
-  await page.getByRole("button", { name: "케미 도전장 보내기", exact: true }).click();
+  await page.getByRole("button", { name: "케미 도전장 보내기", exact: true }).first().click();
   await expect(page.getByRole("textbox", { name: "친구에게 보낼 문구" })).toHaveValue(
     /friend=STORYMIN/,
   );
@@ -253,7 +253,9 @@ test("내 초대 링크로 내 결과지를 보면 자기 자신과의 케미 �
 }) => {
   await seedMine(page);
   await page.goto("/result/STORYMIN?friend=STORYMIN");
-  await expect(page.getByRole("button", { name: "케미 도전장 보내기", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "케미 도전장 보내기", exact: true }).first(),
+  ).toBeVisible();
   await expect(page.getByRole("button", { name: "지은님과 케미 보기", exact: true })).toHaveCount(
     0,
   );
@@ -326,24 +328,28 @@ test("친구 결과지의 케미 보기 팝업에서 로그인해 보관한 결�
   await expect(page).toHaveURL("/compatibility?mine=STORYMIN&friend=STORYFRI");
 });
 
-test("케미 이력이 없는 내 결과에도 빈 관계 진열장과 초대 팝업을 보여준다", async ({ page }) => {
+test("케미 이력이 없는 내 결과에도 빈 케미 뽑기통과 초대 팝업을 보여준다", async ({ page }) => {
   await seedMine(page);
   await page.goto("/result/STORYMIN");
-  await expect(page.getByText("지은님의 관계 진열장", { exact: true })).toBeVisible();
+  await expect(page.getByText("지은님의 케미 뽑기", { exact: true })).toBeVisible();
   await expect(
     page.getByText("친구와 케미를 보면 이곳에 하나씩 모여요", { exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "케미 도전장 보내기", exact: true }).click();
+  const machine = page.getByRole("region", { name: "케미 뽑기" });
+  await expect(machine.getByRole("button", { name: "랜덤 케미 뽑기" })).toBeDisabled();
+  await machine.getByRole("button", { name: "케미 도전장 보내기" }).click();
   await expect(page.getByRole("textbox", { name: "친구에게 보낼 문구" })).toHaveValue(
     /friend=STORYMIN/,
   );
 });
 
-test("초대한 친구의 빈 진열장에서는 그 친구와 케미를 보는 흐름으로 연결한다", async ({ page }) => {
+test("초대한 친구의 빈 뽑기통에서는 그 친구와 케미를 보는 흐름으로 연결한다", async ({ page }) => {
   await page.goto("/result/STORYFRI?friend=STORYFRI");
-  await page.getByRole("button", { name: "선우님과 케미 보기", exact: true }).click();
-  await expect(page.getByRole("button", { name: "새로 테스트하기", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "카카오 로그인", exact: true })).toBeVisible();
+  const machine = page.getByRole("region", { name: "케미 뽑기" });
+  await expect(machine.getByRole("button", { name: "랜덤 케미 뽑기" })).toBeDisabled();
+  await expect(machine.getByText("케미 도전장 보내기")).toHaveCount(0);
+  await page.getByRole("button", { name: "나도 테스트하고 케미 보기", exact: true }).click();
+  await expect(page).toHaveURL("/?friend=STORYFRI&start=1");
 });
 
 test("점수 아래에서 현재 보는 사람의 대표 결과로 새 친구를 초대한다", async ({ page }) => {
@@ -602,7 +608,7 @@ test("멘트 바꾸기는 여섯 문구를 순환하고 선택한 문구와 초�
     });
   });
   await page.goto("/result/STORYMIN");
-  await page.getByRole("button", { name: "케미 도전장 보내기" }).click();
+  await page.getByRole("button", { name: "케미 도전장 보내기" }).first().click();
   const preview = page.getByRole("textbox", { name: "친구에게 보낼 문구" });
   await expect(page.getByRole("dialog", { name: "케미 테스트", exact: true })).toBeVisible();
   const change = page.getByRole("button", { name: "멘트 바꾸기" });
@@ -660,4 +666,139 @@ test("일반 유입 GA는 fbclid만으로 광고로 분류하지 않고 케미 �
       ),
     )
     .toBe("standard");
+});
+
+async function openGacha(page, scores) {
+  await seedMine(page);
+  await page.addInitScript((scores) => {
+    const rankings = scores.map((score, i) => ({
+      result_code: i === 0 ? "STORYFRI" : "FRI" + String(i).padStart(5, "0"),
+      nickname: i === 0 ? "선우" : "친구" + i,
+      score,
+      rank: scores.indexOf(score) + 1,
+      noun: "팽이",
+      result_name: "장난감",
+      character_id: "spinning-top",
+      image_url: "/src/assets/img/compatibility-spinning-top.png",
+      tested_at: "2026-01-01T00:00:00Z",
+    }));
+    localStorage.setItem("pakit-auth-mock-ranking:STORYMIN", JSON.stringify(rankings));
+  }, scores);
+  await page.goto("/result/STORYMIN");
+  const machine = page.getByRole("region", { name: "케미 뽑기" });
+  await machine.scrollIntoViewIfNeeded();
+  return machine;
+}
+
+test("케미 뽑기 점수 경계와 동점 순위를 유지하고 선택한 친구 결과로 이동한다", async ({ page }) => {
+  const machine = await openGacha(page, [88, 88, 87, 76, 75, 64, 63]);
+  for (const name of [
+    "환상의 조합 · 2명",
+    "찰떡궁합 · 2명",
+    "설명서 필독 · 2명",
+    "환장의 조합 · 1명",
+  ]) {
+    await expect(machine.getByRole("button", { name })).toBeVisible();
+  }
+  await machine.getByText("전체 순위").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("1위", { exact: true })).toHaveCount(2);
+  await expect(dialog.getByText("3위", { exact: true })).toBeVisible();
+  await dialog.getByRole("button", { name: "닫기" }).click();
+  await machine.getByRole("button", { name: "선우 88점" }).click();
+  await expect(page).toHaveURL("/compatibility?mine=STORYMIN&friend=STORYFRI");
+});
+
+test("케미 뽑기 손잡이를 돌린 뒤에만 점수와 순위를 보여준다", async ({ page }) => {
+  const machine = await openGacha(page, [82]);
+  await machine.getByRole("button", { name: "랜덤 케미 뽑기" }).click();
+  const result = page.getByRole("dialog", { name: "케미 뽑기 결과" });
+  await expect(result.getByRole("meter", { name: "케미 점수" })).not.toBeVisible();
+  await result.getByRole("button", { name: /캡슐을 톡/ }).click();
+  await expect(result.getByRole("meter", { name: "케미 점수" })).toHaveAttribute(
+    "aria-valuenow",
+    "82",
+  );
+  await expect(result.getByRole("img", { name: "케미 1위 왕관" })).toHaveCount(0);
+  await expect(result.getByText("1위")).toBeVisible();
+  await result.getByText("케미 자세히 보기").click();
+  await expect(page).toHaveURL("/compatibility?mine=STORYMIN&friend=STORYFRI");
+});
+
+test("케미 뽑기 한 칸에 몰린 친구 전체를 조회하고 이미지로 저장한다", async ({ page }) => {
+  const machine = await openGacha(page, Array(25).fill(90));
+  await machine.getByRole("button", { name: "환상의 조합 · 25명" }).click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByText("1위", { exact: true })).toHaveCount(25);
+  await dialog.getByRole("button", { name: "닫기" }).click();
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, "canShare", { value: () => false, configurable: true }),
+  );
+  const download = page.waitForEvent("download", { timeout: 18000 });
+  await machine.getByRole("button", { name: "뽑기통 공유" }).click();
+  expect((await download).suggestedFilename()).toBe("pakit-capsules.png");
+  expect(await (await download).failure()).toBeNull();
+});
+
+test("케미 뽑기 동점은 공동 순위로 표시하고 다시 뽑으면 다른 친구를 보여준다", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const machine = await openGacha(page, [90, 90]);
+  const result = page.getByRole("dialog", { name: "케미 뽑기 결과" });
+  await machine.getByRole("button", { name: "랜덤 케미 뽑기" }).click();
+  await result.getByRole("button", { name: /캡슐을 톡/ }).click();
+  await expect(result.getByText("공동 1위")).toBeVisible();
+  await expect(result.getByRole("img", { name: "케미 1위 왕관" })).toBeVisible();
+  const first = await result.getByRole("heading").innerText();
+  await result.getByText("다시 뽑기").click();
+  await result.getByRole("button", { name: /캡슐을 톡/ }).click();
+  await expect(result.getByRole("heading")).not.toHaveText(first);
+  await result.getByRole("button", { name: "닫기" }).click();
+  await expect(result).not.toBeVisible();
+});
+
+for (const [score, title] of [
+  [88, "환상의 조합"],
+  [76, "찰떡궁합"],
+  [64, "설명서 필독"],
+  [63, "환장의 조합"],
+]) {
+  test("케미 뽑기 연출 " + title, async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+    const machine = await openGacha(page, [score]);
+    await machine.getByRole("button", { name: "랜덤 케미 뽑기" }).click();
+    const result = page.getByRole("dialog", { name: "케미 뽑기 결과" });
+    await result.getByRole("button", { name: /캡슐을 톡/ }).click();
+    await expect(result.getByText(title, { exact: true })).toBeVisible();
+    await expect(result.getByText("한정판", { exact: true })).toHaveCount(score === 88 ? 1 : 0);
+    await expect(result.getByText("취급주의", { exact: true })).toHaveCount(score === 63 ? 1 : 0);
+    await expect(result.getByRole("meter", { name: "케미 점수" })).toHaveAttribute(
+      "aria-valuenow",
+      String(score),
+    );
+    await expect(result.getByText(String(score), { exact: true })).toBeVisible();
+    await expect(result.getByRole("button", { name: "케미 자세히 보기" })).toBeInViewport();
+  });
+}
+
+test("케미 뽑기 왕관은 개봉한 전체 1위에게만 보여준다", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  const machine = await openGacha(page, [99, 95]);
+  const result = page.getByRole("dialog", { name: "케미 뽑기 결과" });
+  const crown = result.getByRole("img", { name: "케미 1위 왕관" });
+  await machine.getByRole("button", { name: "랜덤 케미 뽑기" }).click();
+  for (let i = 0; i < 2; i++) {
+    if (i) await result.getByText("다시 뽑기").click();
+    const open = result.getByRole("button", { name: /캡슐을 톡/ });
+    await expect(open).toBeVisible();
+    await expect(crown).toHaveCount(0);
+    await open.click();
+    await expect(result.getByRole("heading")).toBeVisible();
+    const meter = result.getByRole("meter", { name: "케미 점수" });
+    if ((await meter.getAttribute("aria-valuenow")) === "99") {
+      await expect(crown).toBeVisible();
+    } else {
+      await expect(meter).toHaveAttribute("aria-valuenow", "95");
+      await expect(crown).toHaveCount(0);
+    }
+  }
 });

@@ -1,3 +1,4 @@
+import type { CompatibilityRankingItemOutput } from "@/types/compatibility";
 import { AxiosError, AxiosHeaders } from "axios";
 import type { AxiosAdapter, InternalAxiosRequestConfig } from "axios";
 import type { AccountResult } from "@/api/auth";
@@ -154,8 +155,13 @@ const adapter: AxiosAdapter = async (config) => {
     const code = decodeURIComponent(path.split("/")[3]);
     const result = findResult(code);
     if (!result) return fail(404);
-    if (path.endsWith("/compatibility-ranking"))
-      return ok({ result_code: code, total: 0, rankings: [] });
+    if (path.endsWith("/compatibility-ranking")) {
+      const rankings = readStored<CompatibilityRankingItemOutput[]>(
+        "pakit-auth-mock-ranking:" + code,
+        [],
+      );
+      return ok({ result_code: code, total: rankings.length, rankings });
+    }
     return ok({
       ...mockAssessmentResult,
       result_code: code,
