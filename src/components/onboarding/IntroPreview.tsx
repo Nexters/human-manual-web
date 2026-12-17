@@ -15,7 +15,7 @@ export default function IntroPreview() {
   return (
     <section className="relative pt-[clamp(18px,4dvh,46px)] text-center text-[#183959]">
       <h1 className="text-[clamp(17px,4.8vw,20px)] font-bold tracking-tight">
-        3분 뒤, 나만의 장난감이 도착해요
+        3분 뒤, 이 모든 게 도착해요!
       </h1>
       <ul className="mx-auto mt-[clamp(12px,2.2dvh,24px)] grid w-[86%] max-w-[336px] grid-cols-3">
         {items.map(({ label, image, tool }, index) => (

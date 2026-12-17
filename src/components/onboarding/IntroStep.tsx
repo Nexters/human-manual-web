@@ -45,7 +45,7 @@ export default function IntroStep({ friendNickname, onNext }: IntroStepProps) {
           }
         />
         <Button className="w-full" onClick={onNext}>
-          {friendNickname ? "우리 케미 알아보기" : "내 장난감 만들기"}
+          내 장난감 만들기
         </Button>
       </div>
     </div>
