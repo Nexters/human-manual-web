@@ -94,14 +94,14 @@ test("대표 결과는 오래된 브라우저 값보다 우선하며 친구 결�
   await expect.poll(() => page.evaluate(() => window.copiedText)).toContain("friend=STORYFRI");
   await page.goto("/result/STORYMIN");
   await expect(
-    page.getByRole("button", { name: "지은님과 내 케미 보기", exact: true }),
+    page.getByRole("button", { name: "💞 지은님과 케미 확인하기", exact: true }),
   ).toBeVisible();
   await page.getByRole("button", { name: "↗ 이 결과지 공유", exact: true }).click();
   await expect
     .poll(() => page.evaluate(() => window.copiedText))
     .toBe("http://127.0.0.1:4173/result/STORYMIN");
   await page.goto("/result/STORYMIN?friend=STORYMIN");
-  await page.getByRole("button", { name: "지은님과 내 케미 보기", exact: true }).click();
+  await page.getByRole("button", { name: "💞 지은님과 케미 확인하기", exact: true }).click();
   await expect(page).toHaveURL("/compatibility?mine=STORYFRI&friend=STORYMIN");
 });
 

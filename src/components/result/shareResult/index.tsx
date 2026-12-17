@@ -76,6 +76,14 @@ export default function ShareResult({
   const ownerLabel = nickname ? `${nickname}님` : "나";
   // 친구 링크로 들어와 테스트를 마친 경우: 첫 버튼이 케미 페이지로 바로 넘기는 버튼이 된다.
   const hasFriend = Boolean(friendNickname);
+  // 상대 결과지에서는 주인이, 내 결과지에서는 초대한 친구가 케미 상대다.
+  const partnerLabel = invitation
+    ? invitation.hasMyResult
+      ? ownerLabel
+      : null
+    : friendNickname
+      ? `${friendNickname}님`
+      : null;
 
   const handleCopyLink = async () => {
     // 결과 코드가 경로에 담긴 실제 결과지 링크를 복사한다.
@@ -100,20 +108,18 @@ export default function ShareResult({
       {/* ------- 1. 케미 초대 ------ */}
       <SectionHeading
         title={
-          invitation
-            ? `${ownerLabel}과 나의 케미를 알아볼까요?`
-            : hasFriend && friendNickname
-              ? `${friendNickname}님과 나의 케미를 확인해볼까요?`
+          partnerLabel
+            ? "두 사람의 케미 분석이 끝났어요!"
+            : invitation
+              ? `${ownerLabel}과 나의 케미를 알아볼까요?`
               : "나랑 케미 1위인 사람은 누구일까?"
         }
         subtitle={
-          invitation
-            ? invitation.hasMyResult
-              ? "내 결과로 둘의 케미를 바로 확인해보세요."
-              : "테스트를 마치면 둘의 케미가 바로 열려요."
-            : hasFriend
-              ? "두 사람의 결과가 모두 준비됐어요."
-              : "친구부터 연인까지, 우리 사이를 점수로 확인해요"
+          partnerLabel
+            ? "우리 얼마나 잘 맞을까요?"
+            : invitation
+              ? "테스트를 마치면 둘의 케미가 바로 열려요."
+              : "친구부터 연인까지, 우리 둘만의 사용설명서"
         }
       />
 
@@ -154,12 +160,10 @@ export default function ShareResult({
 
       {/* ------- 2. 행동 버튼 ------ */}
       <div className="mt-14 flex w-full flex-col gap-3">
-        {/* 친구 링크로 들어와 테스트를 마친 경우(hasFriend)엔 첫 버튼이 케미 페이지로
-            바로 넘기는 버튼이 된다. 나머지 레이아웃은 그대로다. */}
-        {invitation ? (
+        {partnerLabel || invitation ? (
           <button
             type="button"
-            onClick={invitation.hasMyResult ? onViewChemi : invitation.onStart}
+            onClick={partnerLabel ? onViewChemi : invitation?.onStart}
             disabled={isCheckingChemi}
             className="bg-main flex min-h-[54px] w-full items-center justify-center rounded-[10px] px-4 py-3 text-white transition-opacity hover:opacity-90 active:opacity-80 disabled:opacity-60"
           >
@@ -167,24 +171,7 @@ export default function ShareResult({
               <Spinner className="size-6" />
             ) : (
               <Typography variant="h2" as="span">
-                {invitation.hasMyResult
-                  ? `${ownerLabel}과 내 케미 보기`
-                  : "나도 테스트하고 케미 보기"}
-              </Typography>
-            )}
-          </button>
-        ) : hasFriend ? (
-          <button
-            type="button"
-            onClick={onViewChemi}
-            disabled={isCheckingChemi}
-            className="bg-main flex h-[54px] w-full items-center justify-center rounded-[10px] text-white transition-opacity hover:opacity-90 active:opacity-80 disabled:opacity-60"
-          >
-            {isCheckingChemi ? (
-              <Spinner className="size-6" />
-            ) : (
-              <Typography variant="h2" as="span">
-                {friendNickname}님과 케미 바로 확인
+                {partnerLabel ? `💞 ${partnerLabel}과 케미 확인하기` : "나도 테스트하고 케미 보기"}
               </Typography>
             )}
           </button>

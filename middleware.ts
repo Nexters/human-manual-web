@@ -58,8 +58,6 @@ function isXmasSeason(now: Date): boolean {
   return XMAS_FROM <= kst && kst <= XMAS_TO;
 }
 
-// 카톡 카드 문구는 "호기심 유발" 방향. 명사(noun)에 조사를 직접 붙이면 받침에 따라
-// "로봇래요"처럼 깨지므로, adjective 가 수식하는 "장난감이래요" 형태로 회피한다.
 function str(v: unknown, fallback: string): string {
   return typeof v === "string" && v.trim() ? v : fallback;
 }
@@ -75,13 +73,10 @@ async function resolveOgMeta(url: URL, origin: string): Promise<OgMeta | null> {
     const nickname = str(participant.nickname, "친구");
     const noun = str(overview.noun, "장난감");
     const adjective = str(overview.adjective, "나를 닮은");
-    const rarity = str(overview.rarity, "");
     return {
-      image: `${origin}/api/og/result?code=${code}`,
-      title: rarity
-        ? `${nickname}님은 ${rarity}의 '${noun}'`
-        : `${nickname}님의 장난감은 '${noun}'`,
-      description: `${adjective} 장난감이래요. 나는 어떤 장난감일까?`,
+      image: `${origin}/api/og/result?code=${code}&v=3`,
+      title: `${nickname}님의 장난감은 '${noun}'`,
+      description: `${adjective} ${noun}`,
     };
   }
 
@@ -111,11 +106,12 @@ async function resolveOgMeta(url: URL, origin: string): Promise<OgMeta | null> {
     const friendP = (data.friend ?? {}) as Record<string, unknown>;
     const mineName = str(mineP.nickname, "나");
     const friendName = str(friendP.nickname, "친구");
-    const headline = str(data.headline, "우리의 케미");
     return {
-      image: `${origin}/api/og/compat?mine=${mine}&friend=${friend}`,
-      title: `${mineName}님과 ${friendName}님의 케미 결과가 나왔어요`,
-      description: `${headline} — 우리 케미 자세히 보기`,
+      image: `${origin}/api/og/compat?mine=${mine}&friend=${friend}&v=4`,
+      title: `${mineName} × ${friendName}의 케미 결과`,
+      description: [str(data.headline, ""), str(data.description, "우리 케미 자세히 보기")]
+        .filter(Boolean)
+        .join(" - "),
     };
   }
 

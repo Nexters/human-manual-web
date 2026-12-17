@@ -42,7 +42,7 @@ test("결과지 코드 UI를 제거해도 결과 공유와 케미 초대 링크�
   await expect(page.locator("body")).not.toContainText("코드");
   await expect(page.getByRole("textbox")).toHaveCount(0);
   await expect(page.getByText("나랑 케미 1위인 사람은 누구일까?")).toBeVisible();
-  await expect(page.getByText("친구부터 연인까지, 우리 사이를 점수로 확인해요")).toBeVisible();
+  await expect(page.getByText("친구부터 연인까지, 우리 둘만의 사용설명서")).toBeVisible();
   await page.getByRole("button", { name: "케미 도전장 보내기", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "친구에게 보낼 문구" })).toHaveValue(
     /friend=STORYMIN/,
@@ -147,7 +147,9 @@ for (const viewer of [
       .poll(() => page.evaluate(() => window.copiedText))
       .toBe("http://127.0.0.1:4173/result/STORYFRI");
 
-    await page.getByRole("button", { name: "선우님과 내 케미 보기", exact: true }).click();
+    await expect(page.getByText("두 사람의 케미 분석이 끝났어요!")).toBeVisible();
+    await expect(page.getByText("우리 얼마나 잘 맞을까요?")).toBeVisible();
+    await page.getByRole("button", { name: "💞 선우님과 케미 확인하기", exact: true }).click();
     await expect(page).toHaveURL("/compatibility?mine=STORYMIN&friend=STORYFRI");
   });
 }
@@ -213,7 +215,7 @@ test("내 결과 없이 기본 친구 결과지를 열면 친구 기준의 케�
 test("초대한 친구의 결과지에서는 저장된 내 결과와 친구의 케미를 조회한다", async ({ page }) => {
   await seedMine(page);
   await page.goto("/result/STORYFRI?friend=STORYFRI");
-  await page.getByRole("button", { name: "선우님과 내 케미 보기", exact: true }).click();
+  await page.getByRole("button", { name: "💞 선우님과 케미 확인하기", exact: true }).click();
   await expect(page).toHaveURL("/compatibility?mine=STORYMIN&friend=STORYFRI");
 });
 
@@ -231,9 +233,9 @@ test("내 초대 링크로 내 결과지를 보면 자기 자신과의 케미 �
 test("초대받아 테스트를 마친 내 결과지에서는 기존 케미 확인을 유지한다", async ({ page }) => {
   await seedMine(page);
   await page.goto("/result/STORYMIN?friend=STORYFRI");
-  await expect(page.getByText("선우님과 나의 케미를 확인해볼까요?", { exact: true })).toBeVisible();
-  await expect(page.getByText("두 사람의 결과가 모두 준비됐어요.", { exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "선우님과 케미 바로 확인", exact: true }).click();
+  await expect(page.getByText("두 사람의 케미 분석이 끝났어요!", { exact: true })).toBeVisible();
+  await expect(page.getByText("우리 얼마나 잘 맞을까요?", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "💞 선우님과 케미 확인하기", exact: true }).click();
   await expect(page).toHaveURL("/compatibility?mine=STORYMIN&friend=STORYFRI");
 });
 

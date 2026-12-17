@@ -22,15 +22,14 @@ function takeResultCode(value: string | null | undefined): string | null {
   return code && RESULT_CODE_PATTERN.test(code) ? code : null;
 }
 
+interface KitItem {
+  name: string;
+  image_url: string;
+}
+
 interface ResultData {
-  participant: { nickname: string };
-  overview: {
-    rarity: string;
-    adjective: string;
-    noun: string;
-    image_url: string;
-    tags?: string[];
-  };
+  overview: { noun: string; image_url: string };
+  unboxing_kit: { packaging: KitItem; opening_tool: KitItem };
 }
 
 async function fetchResult(code: string): Promise<ResultData | null> {
@@ -51,7 +50,9 @@ function fallbackResponse(origin: string): Response {
 
 async function fetchFont(origin: string, path: string): Promise<ArrayBuffer | null> {
   try {
-    const res = await fetch(new URL(path, origin), { signal: AbortSignal.timeout(5000) });
+    const res = await fetch(new URL(path, origin), {
+      signal: AbortSignal.timeout(5000),
+    });
     if (!res.ok) return null;
     return await res.arrayBuffer();
   } catch {
@@ -59,59 +60,47 @@ async function fetchFont(origin: string, path: string): Promise<ArrayBuffer | nu
   }
 }
 
-const TEXT_SHADOW = "0px 4px 15px rgba(0,0,0,0.15)";
+// 도구 이름의 마지막 음절에 받침이 없거나 ㄹ 받침이면 '로'를 붙인다.
+function toolPhrase(name: string) {
+  const final = (name.charCodeAt(name.length - 1) - 0xac00) % 28;
+  return name + (final === 0 || final === 8 ? "로" : "으로");
+}
 
-// Figma 시안(node 2952:9716, Frame 2147228628)은 800x400. OG 는 1200x630 이라
-// 시안 좌표를 x1.5 스케일해 옮긴다(폰트·여백 포함). 세로 400x1.5=600 이므로
-// 아래 15px 는 배경 여백.
-const SCALE = 1.5;
+function item(src: string, center: number, size: number, bottom: number) {
+  return h(
+    "div",
+    {
+      style: {
+        position: "absolute",
+        display: "flex",
+        alignItems: "center",
+        flexDirection: "column",
+        width: size,
+        height: size,
+        left: center - size / 2,
+        top: bottom - size,
+      },
+    },
+    h("div", {
+      style: {
+        position: "absolute",
+        bottom: -2,
+        width: size * 0.76,
+        height: 16,
+        borderRadius: "50%",
+        background: "rgba(62,51,95,0.12)",
+        boxShadow: "0 0 22px 10px rgba(62,51,95,0.12)",
+      },
+    }),
+    h("img", {
+      src,
+      width: size,
+      height: size,
+      style: { objectFit: "contain" },
+    }),
+  );
+}
 
-// 캐릭터 — 시안(2952:9741)의 컨테이너는 size 454(프레임 400의 113%)지만, 그 안의
-// 팽이 PNG 는 세로로 길쭉해 실제로는 박스의 ~70%만 채운다(≈ 프레임의 80%).
-// 우리 캐릭터 PNG(1020x1020)는 여백이 적어 거의 꽉 차므로, 같은 시각 크기를 내려면
-// 박스를 그만큼 줄여야 한다: OG 세로 630 의 약 82% = 520.
-// 중심 x 는 시안 비율 유지(프레임 중앙 + 21%): 600 + 260 = 860 이면 우측이 잘려
-// 프레임 안에 맞도록 640 으로. top 은 살짝 위로 넘치게.
-const CHAR = { size: 520, left: 640, top: -10 };
-
-// 태그 3개 — 앱 결과지(hero)는 정사각 캐릭터 박스 모서리에 태그를 붙인다. 하지만
-// 우리 캐릭터는 object-contain 이라 가로로 긴 캐릭터(헬리콥터 등)는 520 박스 안에서
-// 세로가 훨씬 작게, 세로 중앙 정렬로 렌더된다. 그래서 태그를 박스가 아니라 캐릭터의
-// 실제 시각 영역에 맞춰야 붙어 보인다. 대부분 캐릭터가 박스의 세로 ~60% 를 차지한다고
-// 보고, 그 영역(vTop ~ vBot)의 모서리에 태그를 건다.
-const CHAR_V_FILL = 0.62; // 캐릭터가 박스 세로에서 차지하는 비율(근사)
-const vPad = (CHAR.size * (1 - CHAR_V_FILL)) / 2;
-const vTop = CHAR.top + vPad;
-const vBot = CHAR.top + CHAR.size - vPad;
-
-const TAG_ANCHORS: { left: number; top: number; anchor: "tr" | "bl" | "br" }[] = [
-  // 우상단 모서리
-  { left: CHAR.left + CHAR.size * 0.95, top: vTop, anchor: "tr" },
-  // 좌하단 (캐릭터 왼쪽 가장자리보다 살짝 밖)
-  { left: CHAR.left + CHAR.size * 0.05, top: vBot - CHAR.size * 0.12, anchor: "bl" },
-  // 하단 (캐릭터 발밑)
-  { left: CHAR.left + CHAR.size * 0.9, top: vBot + CHAR.size * 0.06, anchor: "br" },
-];
-
-// 시안(2952:9748 등): rgba(255,255,255,0.8), radius 24.33, Pretendard SemiBold
-// 15.925, 자간 -0.637. 폰트는 Bold woff 하나만 로드하므로 weight 700 로 렌더.
-const TAG_STYLE = {
-  display: "flex" as const,
-  alignItems: "center" as const,
-  justifyContent: "center" as const,
-  position: "absolute" as const,
-  padding: `${8 * SCALE}px ${15 * SCALE}px`,
-  background: "rgba(255,255,255,0.8)",
-  borderRadius: 24.33 * SCALE,
-  fontSize: 15.925 * SCALE,
-  fontWeight: 700,
-  letterSpacing: -0.637 * SCALE,
-  color: "#4E5968",
-  whiteSpace: "nowrap" as const,
-};
-
-// Vercel Node 함수에서 Web Response 를 반환하려면 default export 가 아니라
-// named HTTP 메서드(GET)로 내보내야 한다. 이 시그니처의 request 는 웹 표준 Request.
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const origin = url.origin;
@@ -122,15 +111,11 @@ export async function GET(request: Request) {
   const data = await fetchResult(code);
   if (!data) return fallbackResponse(origin);
 
-  const { overview, participant } = data;
-  // 제목은 시안대로 WAGURI, 나머지 텍스트는 Pretendard.
-  const [pretendard, waguri] = await Promise.all([
-    fetchFont(origin, "/og/fonts/pretendard-bold.woff"),
-    fetchFont(origin, "/og/fonts/waguri.ttf"),
-  ]);
-  // satori 는 한글을 그리려면 폰트가 반드시 있어야 한다. 로드 실패 시 정적 이미지로.
+  const { overview, unboxing_kit: kit } = data;
+  if (!kit?.packaging?.image_url || !kit.opening_tool?.image_url) return fallbackResponse(origin);
+  const { packaging, opening_tool: tool } = kit;
+  const pretendard = await fetchFont(origin, "/og/fonts/pretendard-bold.woff");
   if (!pretendard) return fallbackResponse(origin);
-  const tags = overview.tags ?? [];
 
   return new ImageResponse(
     h(
@@ -138,117 +123,67 @@ export async function GET(request: Request) {
       {
         style: {
           display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
           width: "100%",
           height: "100%",
-          position: "relative",
           fontFamily: "Pretendard",
+          fontWeight: 700,
+          color: "#142847",
+          backgroundColor: "#FFF9EF",
+          backgroundImage: "linear-gradient(165deg, #F6EFE4 0%, #FFFCF5 47%, #F3E8D8 100%)",
+          whiteSpace: "nowrap",
         },
       },
-      h("img", {
-        src: `${origin}/og/result-bg.jpg`,
-        width: 1200,
-        height: 630,
-        style: { position: "absolute", top: 0, left: 0 },
-      }),
-      // 캐릭터 — 앱 결과지처럼 정면, 회전 없음. 시안대로 중앙~우측에 크게.
-      // 캐릭터 PNG 는 1020x1020 정사각(캐릭터마다 여백 다름).
-      h("img", {
-        src: overview.image_url,
-        width: CHAR.size,
-        height: CHAR.size,
-        style: {
-          position: "absolute",
-          top: CHAR.top,
-          left: CHAR.left,
-          objectFit: "contain",
-        },
-      }),
-      // 좌측 텍스트 블록 — 시안: left 57*1.5, top 45*1.5 부터 세로로 쌓임
       h(
         "div",
         {
           style: {
-            position: "absolute",
-            top: 45 * SCALE,
-            left: 57 * SCALE,
             display: "flex",
-            flexDirection: "column",
-            alignItems: "flex-start",
+            marginTop: 40,
+            fontSize: 62,
+            letterSpacing: -2.8,
+            color: "#3C5371",
           },
         },
+        packaging.name + "에 포장돼",
+      ),
+      h(
+        "div",
+        {
+          style: {
+            display: "flex",
+            alignItems: "center",
+            fontSize: 76,
+            letterSpacing: -3.5,
+          },
+        },
+        toolPhrase(tool.name) + " 언박싱된",
         h(
           "div",
-          {
+          { style: { display: "flex", marginLeft: 20, fontSize: 88 } },
+          h("div", {
             style: {
-              display: "flex",
-              background: "#B4F861",
-              borderRadius: 15 * SCALE,
-              padding: `${6 * SCALE}px ${14 * SCALE}px`,
-              fontSize: 18 * SCALE,
-              fontWeight: 700,
-              letterSpacing: -0.72 * SCALE,
-              color: "#333D4B",
+              position: "absolute",
+              left: -4,
+              right: -4,
+              bottom: 8,
+              height: 30,
+              borderRadius: 8,
+              background: "#FF96D1",
             },
-          },
-          overview.rarity,
-        ),
-        h(
-          "div",
-          {
-            style: {
-              display: "flex",
-              marginTop: 18 * SCALE,
-              fontSize: 20 * SCALE,
-              fontWeight: 700,
-              letterSpacing: -0.8 * SCALE,
-              color: "#FFFFFF",
-              textShadow: TEXT_SHADOW,
-            },
-          },
-          overview.adjective,
-        ),
-        h(
-          "div",
-          {
-            style: {
-              display: "flex",
-              marginTop: 6 * SCALE,
-              fontSize: 40 * SCALE,
-              lineHeight: 1,
-              letterSpacing: -1.6 * SCALE,
-              color: "#FFFFFF",
-              fontFamily: waguri ? "WAGURI" : "Pretendard",
-              textShadow: TEXT_SHADOW,
-            },
-          },
-          overview.noun,
-          " ",
-          participant.nickname,
+          }),
+          h("span", null, overview.noun),
         ),
       ),
-      // 태그 3개 — 앱 결과지처럼 캐릭터 모서리에 붙인다. anchor 로 pill 의 어느
-      // 모서리를 (left,top)에 맞출지 정한다(right/bottom 기준이면 pill 크기와
-      // 무관하게 캐릭터에 붙는다).
-      tags.slice(0, 3).map((tag, i) => {
-        const a = TAG_ANCHORS[i];
-        const pos =
-          a.anchor === "tr"
-            ? { top: a.top, right: 1200 - a.left }
-            : a.anchor === "bl"
-              ? { bottom: 630 - a.top, left: a.left }
-              : { bottom: 630 - a.top, right: 1200 - a.left };
-        return h("div", { key: tag, style: { ...TAG_STYLE, ...pos } }, tag);
-      }),
+      item(packaging.image_url, 236, 300, 544),
+      item(tool.image_url, 964, 316, 544),
+      item(overview.image_url, 600, 370, 590),
     ),
     {
       width: 1200,
       height: 630,
-      fonts: [
-        { name: "Pretendard", data: pretendard, weight: 700, style: "normal" },
-        ...(waguri
-          ? [{ name: "WAGURI", data: waguri, weight: 400 as const, style: "normal" as const }]
-          : []),
-      ],
+      fonts: [{ name: "Pretendard", data: pretendard, weight: 700, style: "normal" }],
       headers: { "Cache-Control": CACHE_CONTROL },
     },
   );

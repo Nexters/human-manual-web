@@ -21,7 +21,6 @@ function takeResultCode(value: string | null | undefined): string | null {
 
 interface CompatibilityPerson {
   nickname: string;
-  noun: string;
   image_url: string;
 }
 
@@ -29,7 +28,7 @@ interface CompatibilityData {
   mine: CompatibilityPerson;
   friend: CompatibilityPerson;
   headline: string;
-  description: string;
+  synergy: { score: number };
 }
 
 async function fetchCompatibility(mine: string, friend: string): Promise<CompatibilityData | null> {
@@ -53,7 +52,9 @@ function fallbackResponse(origin: string): Response {
 
 async function fetchFont(origin: string, path: string): Promise<ArrayBuffer | null> {
   try {
-    const res = await fetch(new URL(path, origin), { signal: AbortSignal.timeout(5000) });
+    const res = await fetch(new URL(path, origin), {
+      signal: AbortSignal.timeout(5000),
+    });
     if (!res.ok) return null;
     return await res.arrayBuffer();
   } catch {
@@ -61,94 +62,56 @@ async function fetchFont(origin: string, path: string): Promise<ArrayBuffer | nu
   }
 }
 
-// ---- 시안(2952:9640, 800x450) 좌표를 OG(1200x630)로 옮긴다 ----
-// 가로 x1.5, 세로 x1.4 (450 -> 630). invite.tsx 와 동일한 레이아웃.
-const H = 1.5; // 가로
-const V = (y: number) => y * 1.4; // 세로
-
-const TITLE_SHADOW = "0px 2px 4px rgba(0,0,0,0.1)";
-const NAME_SHADOW = "0px 2.156px 8.623px rgba(0,0,0,0.1)";
-
-const COL_DX = 117 * H;
-const CIRCLE = 175.662 * H;
-// 시안: 캐릭터 이미지 박스(174.25) 안에서 실제 캐릭터는 123.519. 원의 ~70%.
-const CHAR_BOX = 123.519 * H;
-
-function CharacterColumn({
-  centerX,
-  imageSrc,
-  noun,
-  name,
-}: {
-  centerX: number;
-  imageSrc: string;
-  noun: string;
-  name: string;
-}) {
+// 일반 입력은 6자까지. 긴 기존 이름도 상대 이름을 가리지 않도록 제한한다.
+function CharacterColumn(person: CompatibilityPerson) {
+  const chars = Array.from(person.nickname.trim());
+  const name = chars.length > 6 ? chars.slice(0, 5).join("") + "…" : chars.join("");
   return h(
     "div",
-    { style: { display: "flex", position: "absolute", left: 0, top: 0 } },
-    h("div", {
+    {
       style: {
-        position: "absolute",
-        left: centerX - CIRCLE / 2,
-        top: V(130.77),
-        width: CIRCLE,
-        height: CIRCLE,
-        borderRadius: CIRCLE,
-        background: "rgba(255,255,255,0.3)",
         display: "flex",
+        flexDirection: "column",
+        alignItems: "center",
+        width: 440,
       },
-    }),
-    // 캐릭터 (회전 없음). 원 중앙에 놓는다.
-    h("img", {
-      src: imageSrc,
-      width: CHAR_BOX,
-      height: CHAR_BOX,
-      style: {
-        position: "absolute",
-        left: centerX - CHAR_BOX / 2,
-        top: V(130.77) + CIRCLE / 2 - CHAR_BOX / 2,
-        objectFit: "contain",
-      },
-    }),
+    },
     h(
       "div",
       {
         style: {
-          position: "absolute",
-          left: centerX - (91.711 * H) / 2,
-          top: V(290.52),
-          width: 91.711 * H,
-          height: 32.099 * H,
-          borderRadius: 22.928 * H,
-          background: "#FFE7F6",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
-          fontSize: 20 * H,
-          fontWeight: 700,
-          letterSpacing: -0.8 * H,
-          color: "#6B7684",
-          whiteSpace: "nowrap",
+          width: 330,
+          height: 330,
+          borderRadius: "50%",
+          background: "#FFFCF9",
+          boxShadow: "0 12px 32px rgba(130,74,60,0.08)",
         },
       },
-      noun,
+      h("img", {
+        src: person.image_url,
+        width: 256,
+        height: 256,
+        style: { objectFit: "contain", marginBottom: 22 },
+      }),
     ),
     h(
       "div",
       {
         style: {
-          position: "absolute",
-          left: centerX,
-          top: V(332.19),
-          transform: "translateX(-50%)",
           display: "flex",
-          fontSize: 26 * H,
-          fontWeight: 700,
-          letterSpacing: -1.04 * H,
-          color: "#FFFFFF",
-          textShadow: NAME_SHADOW,
+          alignItems: "center",
+          justifyContent: "center",
+          marginTop: -54,
+          borderRadius: 48,
+          background: "#FAD7D1",
+          color: "#633636",
+          fontSize: chars.length > 5 ? 48 : 54,
+          letterSpacing: -1.5,
+          minWidth: 200,
+          padding: "5px 28px 8px",
           whiteSpace: "nowrap",
         },
       },
@@ -170,11 +133,11 @@ export async function GET(request: Request) {
   const data = await fetchCompatibility(mine, friend);
   if (!data) return fallbackResponse(origin);
 
-  // 이 시안(2952:9640)은 제목·이름·noun 전부 Pretendard Bold. WAGURI 불필요.
+  const score = data.synergy?.score;
+  if (!Number.isInteger(score) || score < 0 || score > 100) return fallbackResponse(origin);
+
   const pretendard = await fetchFont(origin, "/og/fonts/pretendard-bold.woff");
   if (!pretendard) return fallbackResponse(origin);
-
-  const centerX = 600;
 
   return new ImageResponse(
     h(
@@ -182,95 +145,81 @@ export async function GET(request: Request) {
       {
         style: {
           display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
           width: "100%",
           height: "100%",
-          position: "relative",
           fontFamily: "Pretendard",
+          fontWeight: 700,
+          color: "#10294A",
+          backgroundColor: "#FFF9EF",
+          backgroundImage: "linear-gradient(155deg, #FAF3E9 0%, #FFF9F5 48%, #FCE3DF 100%)",
         },
       },
-      h("img", {
-        src: `${origin}/og/kemi-bg.jpg`,
-        width: 1200,
-        height: 630,
-        style: { position: "absolute", top: 0, left: 0 },
-      }),
-      // 상단 중앙: headline + description
+
       h(
         "div",
         {
           style: {
-            position: "absolute",
-            top: V(34),
-            left: 0,
-            width: "100%",
             display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
+            fontSize: 82,
+            letterSpacing: -4,
+            marginBottom: 16,
+            whiteSpace: "nowrap",
           },
         },
+        data.headline,
+      ),
+      h(
+        "div",
+        { style: { display: "flex", alignItems: "center" } },
+        CharacterColumn(data.mine),
         h(
           "div",
           {
             style: {
               display: "flex",
-              fontSize: 28 * H,
-              fontWeight: 700,
-              letterSpacing: -1.12 * H,
-              color: "#FFFFFF",
-              textShadow: TITLE_SHADOW,
-              whiteSpace: "nowrap",
+              flexDirection: "column",
+              alignItems: "center",
+              width: 164,
+              marginBottom: 56,
             },
           },
-          data.headline,
-        ),
-        h(
-          "div",
-          {
-            style: {
-              display: "flex",
-              marginTop: 4 * H,
-              fontSize: 18 * H,
-              letterSpacing: -0.72 * H,
-              color: "#F9FAFB",
-              textShadow: TITLE_SHADOW,
-              whiteSpace: "nowrap",
+          h(
+            "span",
+            { style: { fontSize: 76, lineHeight: 1, color: "#304965", marginBottom: 6 } },
+            "×",
+          ),
+          h(
+            "div",
+            {
+              style: {
+                display: "flex",
+                alignItems: "baseline",
+                fontSize: 96,
+                letterSpacing: -4,
+                lineHeight: 1,
+                whiteSpace: "nowrap",
+              },
             },
-          },
-          data.description,
+            String(score),
+            h(
+              "span",
+              {
+                style: {
+                  fontSize: 58,
+                  marginLeft: 5,
+                  letterSpacing: -2,
+                  transform: "translateY(-8px)",
+                },
+              },
+              "점",
+            ),
+          ),
         ),
+        CharacterColumn(data.friend),
       ),
-      // 왼쪽: 내 캐릭터
-      CharacterColumn({
-        centerX: centerX - COL_DX,
-        imageSrc: data.mine.image_url,
-        noun: data.mine.noun,
-        name: data.mine.nickname,
-      }),
-      // ×
-      h(
-        "div",
-        {
-          style: {
-            position: "absolute",
-            left: centerX,
-            top: V(205.62),
-            transform: "translateX(-50%)",
-            display: "flex",
-            fontSize: 30 * H,
-            fontWeight: 700,
-            color: "#FFFFFF",
-            textShadow: NAME_SHADOW,
-          },
-        },
-        "×",
-      ),
-      // 오른쪽: 친구 캐릭터
-      CharacterColumn({
-        centerX: centerX + COL_DX,
-        imageSrc: data.friend.image_url,
-        noun: data.friend.noun,
-        name: data.friend.nickname,
-      }),
     ),
     {
       width: 1200,
