@@ -336,6 +336,9 @@ test("케미 이력이 없는 내 결과에도 빈 케미 뽑기통과 초대 �
     page.getByText("친구와 케미를 보면 이곳에 하나씩 모여요", { exact: true }),
   ).toBeVisible();
   const machine = page.getByRole("region", { name: "케미 뽑기" });
+  const invite = page.getByRole("button", { name: "케미 도전장 보내기", exact: true });
+  await expect(invite).toBeVisible();
+  expect((await invite.boundingBox()).y).toBeLessThan((await machine.boundingBox()).y);
   await expect(machine.getByRole("button", { name: "랜덤 케미 뽑기" })).toBeDisabled();
   await machine.getByRole("button", { name: "케미 캡슐 더 모으기" }).click();
   await expect(page.getByRole("textbox", { name: "친구에게 보낼 문구" })).toHaveValue(
@@ -711,6 +714,10 @@ test("케미 뽑기 점수 경계와 동점 순위를 유지하고 선택한 친
 
 test("케미 뽑기 손잡이를 돌린 뒤에만 점수와 순위를 보여준다", async ({ page }) => {
   const machine = await openGacha(page, [82]);
+  const heading = page.getByText("나랑 케미 1위인 사람은 누구일까?", { exact: true });
+  await expect(heading).toBeVisible();
+  const box = await machine.boundingBox();
+  expect(box.y + box.height).toBeLessThanOrEqual((await heading.boundingBox()).y);
   await machine.getByRole("button", { name: "랜덤 케미 뽑기" }).click();
   const result = page.getByRole("dialog", { name: "케미 뽑기 결과" });
   await expect(result.getByRole("meter", { name: "케미 점수" })).not.toBeVisible();
@@ -856,8 +863,11 @@ test("케미 뽑기 미션 링크는 선택한 질문을 캡슐 안에서만 공
   );
   await page.goto(text.split("\n").at(-1));
   const received = page.getByRole("dialog", { name: "받은 케미 미션" });
+  const pickedToy = received.getByRole("img", { name: "곰인형" });
+  await expect(pickedToy).toHaveAttribute("src", /compatibility-bear-large/);
   await expect(received.getByText(chosen)).toHaveCount(0);
   await received.getByRole("button", { name: /지은님이 나를 뽑았어요/ }).click();
+  await expect(pickedToy).toHaveAttribute("src", /compatibility-bear-large/);
   await expect(received.getByText(chosen)).toBeVisible();
   await expect(received.getByText(/지은님의 친구 1명 중/)).toBeVisible();
   await expect(

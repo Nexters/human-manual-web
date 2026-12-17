@@ -155,6 +155,18 @@ export default function ResultPage() {
     );
   };
 
+  const gachaFirst = (rankingData?.rankings.length ?? 0) > 0;
+  const gacha = rankingData && (
+    <ChemiGacha
+      resultCode={rankingData.result_code}
+      nickname={resultNickname}
+      friends={rankingData.rankings}
+      key={id}
+      onInvite={viewingSomeoneElse ? undefined : openChemiTestModal}
+      onSelectFriend={(friendResultCode) => navigateToCompatibility(id ?? "", friendResultCode)}
+    />
+  );
+
   return (
     <div className="bg-gray-00 pb-8">
       {/* ------- 상단 히어로(장난감 소개) UI ------ */}
@@ -208,6 +220,7 @@ export default function ResultPage() {
 
       {/* ------- 결과지 공유 UI ------ */}
       <div ref={chemiSectionRef} />
+      {gachaFirst && gacha}
       <ShareResult
         nickname={resultNickname}
         isMyResult={isMyResult}
@@ -227,17 +240,7 @@ export default function ResultPage() {
         onViewChemi={() => void handleViewChemi()}
       />
 
-      {/* 빈 뽑기통은 조회 성공 시에만 보여준다. */}
-      {rankingData && (
-        <ChemiGacha
-          resultCode={rankingData.result_code}
-          nickname={resultNickname}
-          friends={rankingData.rankings}
-          key={id}
-          onInvite={viewingSomeoneElse ? undefined : openChemiTestModal}
-          onSelectFriend={(friendResultCode) => navigateToCompatibility(id ?? "", friendResultCode)}
-        />
-      )}
+      {!gachaFirst && gacha}
 
       {/* ------- 떠 있는 케미 버튼: 아래 케미 섹션의 첫 버튼과 같은 일을 한다 ------ */}
       <FloatingChemiButton

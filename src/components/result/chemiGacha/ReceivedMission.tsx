@@ -38,7 +38,7 @@ export default function ReceivedMission({ mine, friend, data, question, myCode, 
       <CapsuleReveal
         received
         name={name}
-        prize={{ ...data.mine, score: data.synergy.score }}
+        prize={{ ...data.friend, score: data.synergy.score }}
         rankings={ranking?.rankings}
         friendCode={friend}
         opened={opened}
