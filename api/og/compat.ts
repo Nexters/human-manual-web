@@ -133,6 +133,24 @@ export async function GET(request: Request) {
   const data = await fetchCompatibility(mine, friend);
   if (!data) return fallbackResponse(origin);
 
+  if (url.searchParams.get("card") === "mission") {
+    // 미션을 보낼 때 뽑힌 상대는 friend다. 질문과 점수는 카드에 노출하지 않는다.
+    return new ImageResponse(
+      h(
+        "div",
+        { style: { display: "flex", width: 1200, height: 630 } },
+        h("img", { src: origin + "/og/mission-capsule.jpg", width: 1200, height: 630 }),
+        h("img", {
+          src: data.friend.image_url,
+          width: 332,
+          height: 332,
+          style: { position: "absolute", left: 684, top: 88, objectFit: "contain" },
+        }),
+      ),
+      { width: 1200, height: 630, headers: { "Cache-Control": CACHE_CONTROL } },
+    );
+  }
+
   const score = data.synergy?.score;
   if (!Number.isInteger(score) || score < 0 || score > 100) return fallbackResponse(origin);
 

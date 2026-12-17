@@ -706,9 +706,6 @@ test("케미 뽑기 점수 경계와 동점 순위를 유지하고 선택한 친
   await expect(dialog.getByText("3위", { exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: "닫기" }).click();
   await machine.getByRole("button", { name: "선우 88점" }).click();
-  await expect(dialog.getByRole("heading")).toHaveText("선우님과의 케미");
-  await expect(dialog.getByText("한정판")).toBeVisible();
-  await dialog.getByText("케미 자세히 보기").click();
   await expect(page).toHaveURL("/compatibility?mine=STORYMIN&friend=STORYFRI");
 });
 
@@ -748,7 +745,7 @@ test("케미 뽑기 한 칸에 몰린 친구 전체를 조회하고 뽑기통 �
   await expect(title).toBeInViewport();
   await expect.poll(async () => (await title.boundingBox()).y).toBeGreaterThanOrEqual(124);
   await expect.poll(async () => (await title.boundingBox()).y).toBeLessThan(200);
-  await expect(receiver.getByText("캡슐을 열면 오늘의 케미 미션이 나와요")).toBeInViewport();
+  await expect(receiver.getByText("손잡이를 돌려 오늘의 케미 미션을 뽑아보세요")).toBeInViewport();
   await receiver.close();
 
   await page.evaluate(() =>
@@ -898,8 +895,9 @@ test("일반 링크와 잘못된 케미 미션 번호는 상세 페이지만 표
 test("케미 뽑기 질문 100개를 중복 없이 뽑고 다음 회차로 넘어간다", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const machine = await openGacha(page, [73]);
-  await machine.getByRole("button", { name: "선우 73점" }).click();
+  await machine.getByRole("button", { name: "랜덤 케미 뽑기" }).click();
   const result = page.getByRole("dialog", { name: "케미 뽑기 결과" });
+  await result.getByRole("button", { name: /캡슐을 톡/ }).click();
   const question = result.getByText(/\?/);
   const next = result.getByRole("button", { name: "다른 미션" });
   const seen = new Set();

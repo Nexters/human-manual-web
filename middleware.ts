@@ -1,3 +1,5 @@
+import { findMission } from "./src/components/result/chemiGacha/missions";
+
 // 카카오톡·페이스북 등 링크 미리보기 봇은 JS를 실행하지 않고 index.html 의 정적
 // <meta og:*> 만 읽는다. 이 미들웨어는 그 봇 요청에 한해, 공유된 결과·케미 데이터로
 // og:title/description/image 를 채운 HTML을 대신 응답한다. 일반 사용자는 그대로
@@ -101,6 +103,13 @@ async function resolveOgMeta(url: URL, origin: string): Promise<OgMeta | null> {
     if (!mine || !friend) return null;
     const data = await fetchJson(`/api/compatibility?mine=${mine}&friend=${friend}`);
     if (!data) return null;
+    if (findMission(url.searchParams.get("mission"))) {
+      return {
+        image: `${origin}/api/og/compat?mine=${mine}&friend=${friend}&card=mission&v=1`,
+        title: "오늘의 미션이 도착했어요!",
+        description: "캡슐을 열어 미션을 확인해 보세요",
+      };
+    }
     const mineP = (data.mine ?? {}) as Record<string, unknown>;
     const friendP = (data.friend ?? {}) as Record<string, unknown>;
     const mineName = str(mineP.nickname, "나");

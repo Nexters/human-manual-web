@@ -197,9 +197,8 @@ export default function ChemiGacha({
     setMissionByCode({ ...missionByCode, [code]: next });
   }
 
-  function openCard(friend: Friend) {
+  function reopenPrize(friend: Friend) {
     if (busy) return;
-    if (missionByCode[friend.result_code] === undefined) drawMission(friend.result_code);
     setPrize(friend);
     setOpened(true);
     result.current?.showModal();
@@ -301,7 +300,7 @@ export default function ChemiGacha({
             subtitle={
               empty
                 ? "친구와 케미를 보면 이곳에 하나씩 모여요"
-                : "캡슐을 열면 오늘의 케미 미션이 나와요"
+                : "손잡이를 돌려 오늘의 케미 미션을 뽑아보세요"
             }
           />
         </div>
@@ -326,7 +325,7 @@ export default function ChemiGacha({
                       key={friend.result_code}
                       friend={friend}
                       style={position(visible.length, k, i)}
-                      onOpen={openCard}
+                      onOpen={(selected) => onSelectFriend(selected.result_code)}
                     />
                   ))}
                   {!list.length && onInvite && (
@@ -356,7 +355,7 @@ export default function ChemiGacha({
                 friend={dispensed}
                 drop
                 style={{ "--tilt": "-8deg" } as CSSProperties}
-                onOpen={openCard}
+                onOpen={reopenPrize}
               />
             </div>
           )}
@@ -371,7 +370,7 @@ export default function ChemiGacha({
                 : "캡슐을 뽑고 있어요…"
               : bins.some((list) => list.length > BIN_LIMIT)
                 ? "칸마다 상위 " + BIN_LIMIT + "명까지 보여요. 조합 이름을 눌러 모두 확인해요"
-                : "캡슐로 직접 선택 · 손잡이로 랜덤 뽑기"}
+                : "캡슐로 케미 확인 · 손잡이로 미션 뽑기"}
           </p>
           <button
             type="button"
