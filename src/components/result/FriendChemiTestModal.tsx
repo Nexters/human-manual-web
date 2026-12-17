@@ -12,12 +12,14 @@ const messages = [
 
 type FriendChemiTestModalProps = {
   url: string;
+  onVariantChange: (variant: string) => void;
   onShare: (message: string, variant: string) => void;
   onCopyLink: () => void;
 };
 
 export default function FriendChemiTestModal({
   url,
+  onVariantChange,
   onShare,
   onCopyLink,
 }: FriendChemiTestModalProps) {
@@ -51,7 +53,11 @@ export default function FriendChemiTestModal({
           </span>
           <button
             type="button"
-            onClick={() => setIndex((current) => (current + 1) % messages.length)}
+            onClick={() => {
+              const next = (index + 1) % messages.length;
+              setIndex(next);
+              onVariantChange(messages[next].id);
+            }}
             className="text-main -mr-2 flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-[14px] font-semibold active:opacity-60"
           >
             <svg

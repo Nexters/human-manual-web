@@ -20,7 +20,7 @@
         dataLayer.push(arguments);
       }
       gtag("js", new Date());
-      gtag("config", "%VITE_GOOGLE_ANALYTICS%");
+      gtag("config", "%VITE_GOOGLE_ANALYTICS%", { send_page_view: false });
     </script>
 
     <!-- Meta Pixel. ID 는 브라우저 JS 에 그대로 노출되는 공개값이라 하드코딩한다.

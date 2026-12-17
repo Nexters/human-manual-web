@@ -274,7 +274,7 @@ const QuestionPage = () => {
       <QuestionLayout
         order={order}
         title={title}
-        hint={question.kind === "scale" ? question.hint : undefined}
+        hint={question.kind === "scale" ? "원하는 위치를 누르거나 원을 움직여 보세요" : undefined}
         background={
           question.kind === "carousel"
             ? (question.background ?? "white")

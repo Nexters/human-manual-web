@@ -200,13 +200,18 @@ export default function CompatibilityPage() {
 
     try {
       await navigator.clipboard.writeText(message);
+      openToast("새 테스트 요청 링크를 복사했어요");
     } catch {
-      // 클립보드 권한이 없는 환경에서도 공유 시트는 그대로 띄운다
+      if (!canUseSystemShare()) {
+        openToast("링크를 복사하지 못했어요. 다시 시도해주세요.");
+        return;
+      }
     }
-    trackEvent({ ...GA_EVENTS.CHEMI_SHARE.SHARE, label: "케미페이지_새테스트요청" });
-    // 시트를 열었다 닫으면 share() 는 복사도 하지 않아 누른 흔적이 남지 않았다.
-    // 복사를 먼저 끝내고, 됐다는 것은 어느 환경에서든 알려준다.
-    openToast("새 테스트 요청 링크를 복사했어요");
+    trackEvent({
+      ...GA_EVENTS.CHEMI_SHARE.SHARE,
+      label: "케미페이지_새테스트요청",
+      shareMethod: canUseSystemShare() ? "system" : "copy_text",
+    });
 
     // share() 의 폴백은 클립보드를 덮어쓰므로, 시트를 쓸 수 있을 때만 호출한다.
     if (canUseSystemShare()) {

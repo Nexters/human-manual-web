@@ -16,6 +16,23 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+async function recordAnalytics(page) {
+  // GA SDK 없이 운영 전송 분기만 실행하고 브라우저 안에서 이벤트를 수집한다.
+  await page.route("**/src/lib/google-analytics/index.ts*", async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace('import.meta.env.MODE === "production"', "true");
+    await route.fulfill({ response, body });
+  });
+  await page.addInitScript(() => {
+    window.gaEvents = [];
+    window.gtag = (type, name, params) => {
+      if (type === "event") {
+        window.gaEvents.push([name, params]);
+      }
+    };
+  });
+}
+
 async function seedMine(page) {
   await page.addInitScript(() => {
     localStorage.setItem(
@@ -55,6 +72,7 @@ test("결과지 코드 UI를 제거해도 결과 공유와 케미 초대 링크�
 });
 
 test("친구 초대 링크는 미리보기와 테스트 시작으로 이어진다", async ({ page }) => {
+  await recordAnalytics(page);
   await page.goto("/?friend=STORYFRI");
   await expect(page.getByText("선우님이 함께 케미를 보고 싶어 해요")).toBeVisible();
   await expect(page.getByText("약 3분 · 회원가입 없이 무료")).toBeInViewport();
@@ -68,6 +86,17 @@ test("친구 초대 링크는 미리보기와 테스트 시작으로 이어진�
   await page.getByRole("button", { name: "내 장난감 만들기", exact: true }).click();
   await enterProfile(page);
   await expect(page).toHaveURL("/test/1?friend=STORYFRI");
+  const events = await page.evaluate(() => window.gaEvents);
+  expect(events.filter(([name]) => name !== "page_view").map(([name]) => name)).toEqual([
+    "invite_landing",
+    "invite_preview_view",
+    "test_start",
+    "intro_view",
+    "name_input_view",
+    "name_input_complete",
+    "question_view",
+  ]);
+  expect(events.every(([, params]) => params.funnel_source === "invite")).toBe(true);
 });
 
 async function expectIntroPreview(page) {
@@ -400,21 +429,8 @@ test("단일 선택은 자동 진행하고 돌아가서 같은 답을 다시 누
 });
 
 test("바뀐 순서의 21개 화면을 거쳐도 원래 질문 ID와 값으로 제출한다", async ({ page }) => {
-  // GA SDK 없이 운영 전송 분기만 실행하고 브라우저 안에서 이벤트를 수집한다.
-  await page.route("**/src/lib/google-analytics/index.ts*", async (route) => {
-    const response = await route.fetch();
-    const body = (await response.text()).replace('import.meta.env.MODE === "production"', "true");
-    await route.fulfill({ response, body });
-  });
-  await page.addInitScript(() => {
-    window.questionEvents = [];
-    window.gtag = (type, name, params) => {
-      if (type === "event" && name.startsWith("question_")) {
-        window.questionEvents.push([name, params]);
-      }
-    };
-  });
-  await page.goto("/?start=1");
+  await recordAnalytics(page);
+  await page.goto("/?start=1&utm_medium=paid_social");
   await page.getByRole("button", { name: "내 장난감 만들기" }).click();
   await enterProfile(page);
   const click = (name) => page.getByRole("button", { name }).click();
@@ -431,7 +447,21 @@ test("바뀐 순서의 21개 화면을 거쳐도 원래 질문 ID와 값으로 �
   await click(/원래 계속 먹던/);
   const distance = page.getByRole("slider", { name: "각자 시간 ~ 늘 함께" });
   await expect(page).toHaveURL("/test/11");
+  const next = page.getByRole("button", { name: "다음", exact: true });
+  await expect(distance).toHaveValue("50");
+  await expect(next).toBeDisabled();
+  const savedDistance = () =>
+    page.evaluate(async () => {
+      const { useTestStore } = await import("/src/stores/testStore.ts");
+      return useTestStore.getState().answers["step2.q04"];
+    });
+  expect(await savedDistance()).toBeUndefined();
+  await distance.click();
+  await expect(next).toBeEnabled();
+  expect(await savedDistance()).toBe(50);
   await distance.press("Home");
+  await expect(next).toBeEnabled();
+  expect(await savedDistance()).toBe(0);
   await expect(distance).toHaveValue("0");
   await distance.press("End");
   await expect(distance).toHaveValue("100");
@@ -458,7 +488,10 @@ test("바뀐 순서의 21개 화면을 거쳐도 원래 질문 ID와 값으로 �
   });
   await click(/장난감 배송하기/);
   await expect(page).toHaveURL("/unboxing");
-  const events = await page.evaluate(() => window.questionEvents);
+  const recorded = await page.evaluate(() => window.gaEvents);
+  expect(recorded.every(([, params]) => params.funnel_source === "paid")).toBe(true);
+  expect(recorded.map(([name]) => name)).toContain("test_submit_complete");
+  const events = recorded.filter(([name]) => name.startsWith("question_"));
   const ids = await page.evaluate(async () => {
     const { QUESTIONS } = await import("/src/constants/questions.ts");
     return QUESTIONS.map((q) => q.questionId ?? "mbti");
@@ -558,6 +591,7 @@ test("멘트 바꾸기는 여섯 문구를 순환하고 선택한 문구와 초�
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 667 });
+  await recordAnalytics(page);
   await seedMine(page);
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "share", {
@@ -590,4 +624,40 @@ test("멘트 바꾸기는 여섯 문구를 순환하고 선택한 문구와 초�
   await page.getByRole("button", { name: "복사 후 친구에게 공유" }).click();
   await expect.poll(() => page.evaluate(() => window.sharedData)).toEqual({ text: selected });
   expect(await page.evaluate(() => window.copiedText)).toBe(selected);
+  const events = await page.evaluate(() => window.gaEvents);
+  expect(events.filter(([name]) => name === "chemi_message_change")).toHaveLength(7);
+  expect(events.filter(([name]) => name === "chemi_share")).toEqual([
+    [
+      "chemi_share",
+      expect.objectContaining({
+        message_variant: "curious",
+        share_method: "system",
+        funnel_source: "standard",
+      }),
+    ],
+  ]);
+});
+
+test("일반 유입 GA는 fbclid만으로 광고로 분류하지 않고 케미 조회도 초대로 세지 않는다", async ({
+  page,
+}) => {
+  await recordAnalytics(page);
+  await page.goto("/?fbclid=test");
+  await page.getByRole("button", { name: "테스트 시작하기", exact: true }).click();
+  await expectIntroPreview(page);
+  const events = await page.evaluate(() => window.gaEvents);
+  expect(events.filter(([name]) => name !== "page_view").map(([name]) => name)).toEqual([
+    "home_view",
+    "test_start",
+    "intro_view",
+  ]);
+  expect(events.every(([, params]) => params.funnel_source === "standard")).toBe(true);
+  await page.goto("/compatibility?mine=STORYMIN&friend=STORYFRI");
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () => window.gaEvents.find(([name]) => name === "compatibility_view")?.[1].funnel_source,
+      ),
+    )
+    .toBe("standard");
 });

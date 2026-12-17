@@ -1,15 +1,49 @@
+import { takeResultCode } from "@/lib/resultCode";
+
 declare global {
   interface Window {
     gtag: (...args: unknown[]) => void;
   }
 }
 
-const GA_ID = import.meta.env.VITE_GOOGLE_ANALYTICS;
 const isProduction = import.meta.env.MODE === "production";
 
+// 문서 진입 시 한 번 판정한다. SPA 이동 중 /compatibility의 friend는 유입 정보가 아니다.
+function resolveSource() {
+  const { pathname, search } = window.location;
+  const params = new URLSearchParams(search);
+  const medium = params.get("utm_medium")?.trim().toLowerCase() ?? "";
+  const invited = pathname === "/" && takeResultCode(params.get("friend"));
+  const paid = params.get("gclid") || /^(paid([_-].+)?|cpc|ppc|cpm|display|ads?)$/.test(medium);
+  const key = "pakit:funnel-source";
+  const source = invited ? "invite" : paid ? "paid" : "standard";
+  try {
+    const previous = sessionStorage.getItem(key);
+    const reload =
+      (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)
+        ?.type === "reload";
+    if (
+      !invited &&
+      !paid &&
+      (reload || pathname.startsWith("/test/") || params.get("restore") === "1") &&
+      (previous === "paid" || previous === "invite")
+    )
+      return previous;
+    sessionStorage.setItem(key, source);
+  } catch {
+    // 저장소가 차단돼도 현재 문서에서는 분류를 유지한다.
+  }
+  return source;
+}
+
+const funnelSource = isProduction ? resolveSource() : "standard";
+
+function send(action: string, params: Record<string, unknown>) {
+  if (isProduction) window.gtag?.("event", action, { funnel_source: funnelSource, ...params });
+}
+
 export const trackPageView = (path: string) => {
-  if (!isProduction) return;
-  window.gtag("config", GA_ID, { page_path: path });
+  send("page_view", { page_path: path });
 };
 
 // 화면 순서가 바뀌면 버전을 올린다. 채점 계약의 assessment_version과 별개다.
@@ -23,7 +57,7 @@ export function trackQuestion(
 ) {
   if (!isProduction) return;
   const step = String(order).padStart(2, "0");
-  window.gtag("event", event, {
+  send(event, {
     question_id: questionId,
     question_order: order,
     question_order_version: QUESTION_ORDER_VERSION,
@@ -34,13 +68,20 @@ export function trackQuestion(
   });
 }
 
-export type GaEvent = { action: string; category: string; label?: string; messageVariant?: string };
+export type GaEvent = {
+  action: string;
+  category: string;
+  label?: string;
+  messageVariant?: string;
+  shareMethod?: "copy_text" | "copy_link" | "system";
+};
 
 export const trackEvent = (params: GaEvent) => {
   if (!isProduction) return;
-  window.gtag("event", params.action, {
+  send(params.action, {
     event_category: params.category,
     event_label: params.label,
+    ...(params.shareMethod && { share_method: params.shareMethod }),
     ...(params.messageVariant && { message_variant: params.messageVariant }),
   });
 };
@@ -53,7 +94,7 @@ export const trackPurchase = (order: {
   currency: string;
 }) => {
   if (!isProduction) return;
-  window.gtag("event", "purchase", {
+  send("purchase", {
     transaction_id: order.order_id,
     value: order.amount,
     currency: order.currency,

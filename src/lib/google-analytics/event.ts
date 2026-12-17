@@ -4,10 +4,16 @@
 // - GA 기본 화면에는 action 만 보이므로, 따로 보고 싶은 행동은 action 이름을 나눈다.
 // - 같은 행동의 위치나 종류는 label 로 나눈다. GA4 에서는 event_label 을
 //   맞춤 측정기준으로 등록해야 보인다.
-// - 문항별 이탈과 화면 조회는 페이지뷰(/test/3 등)로 보고 이벤트를 따로 만들지 않는다.
+// - 문항은 question_view / question_complete와 고정 question_id로 비교한다.
 // - 결제 완료는 GA4 기본 이벤트라 trackPurchase 로 보낸다.
 export const GA_EVENTS = {
   ONBOARDING: {
+    HOME_VIEW: { action: "home_view", category: "onboarding" },
+    INVITE_PREVIEW_VIEW: { action: "invite_preview_view", category: "onboarding" },
+    INTRO_VIEW: { action: "intro_view", category: "onboarding" },
+    NAME_INPUT_VIEW: { action: "name_input_view", category: "onboarding" },
+    NAME_INPUT_COMPLETE: { action: "name_input_complete", category: "onboarding" },
+
     // 친구가 보낸 링크(?friend=)를 열고 밖에서 들어왔을 때. 탭마다 친구별로 한 번만 센다.
     INVITE_LANDING: {
       action: "invite_landing",
@@ -64,6 +70,7 @@ export const GA_EVENTS = {
 
   // 친구에게 케미 테스트 보내기. label 은 호출부에서 위치와 방법으로 덮어쓴다.
   CHEMI_SHARE: {
+    CHANGE: { action: "chemi_message_change", category: "share" },
     OPEN: {
       action: "chemi_test_open",
       category: "share",

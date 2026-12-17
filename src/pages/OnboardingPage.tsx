@@ -209,6 +209,39 @@ export default function OnboardingPage() {
     );
   }, [startTestRequested, handleStartTest, location.state, friendCode]);
 
+  const waitingForCompatibility =
+    !startTestRequested &&
+    ((canAutoChemi && !autoChemiFailed) ||
+      (!savedResultCode && (auth.isPending || accountResults.isLoading)));
+  const lastView = useRef<string | null>(null);
+  useEffect(() => {
+    if (!splashReady) return;
+    const events = GA_EVENTS.ONBOARDING;
+    let view;
+    if (step === "greeting") view = events.INTRO_VIEW;
+    else if (step === "name-input") view = events.NAME_INPUT_VIEW;
+    else {
+      if (startTestRequested || (friendCode && (waitingForCompatibility || friendPreviewPending)))
+        return;
+      view =
+        friendCode && !friendPreviewError && friendPreview
+          ? events.INVITE_PREVIEW_VIEW
+          : events.HOME_VIEW;
+    }
+    if (lastView.current === view.action) return;
+    lastView.current = view.action;
+    trackEvent(view);
+  }, [
+    step,
+    splashReady,
+    startTestRequested,
+    friendCode,
+    waitingForCompatibility,
+    friendPreviewPending,
+    friendPreviewError,
+    friendPreview,
+  ]);
+
   useImagePreload(firstScreenPreloadImages);
   // 뒤에서 쓰는 커스텀 폰트(Waguri, ThePosterFont 등)도 첫 화면에서 미리 받아둬서,
   // 나중에 해당 화면에 처음 들어갔을 때 기본 폰트가 잠깐 보였다 바뀌는 걸 막는다.
@@ -223,11 +256,7 @@ export default function OnboardingPage() {
   if (step === "splash-cta" && friendCode) {
     // 자동 케미로 넘어가는 중이면 초대 화면이 잠깐 보였다 사라지는 걸 막는다.
     // 도착지가 케미 페이지이므로 그 스켈레톤을 그대로 보여준다.
-    if (
-      !startTestRequested &&
-      ((canAutoChemi && !autoChemiFailed) ||
-        (!savedResultCode && (auth.isPending || accountResults.isLoading)))
-    ) {
+    if (waitingForCompatibility) {
       return <CompatibilityPageSkeleton />;
     }
     if (friendPreviewPending) {
@@ -284,6 +313,7 @@ export default function OnboardingPage() {
         onNameChange={setName}
         onGenderChange={setGender}
         onNext={() => {
+          trackEvent(GA_EVENTS.ONBOARDING.NAME_INPUT_COMPLETE);
           setNickname(name.trim());
           navigate("/test/1");
         }}

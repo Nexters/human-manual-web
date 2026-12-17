@@ -23,6 +23,9 @@ export function useChemiShareModal(
       contents: (
         <FriendChemiTestModal
           url={url.toString()}
+          onVariantChange={(variant) =>
+            trackEvent({ ...GA_EVENTS.CHEMI_SHARE.CHANGE, label: place, messageVariant: variant })
+          }
           onShare={async (message, variant) => {
             try {
               await navigator.clipboard.writeText(message);
@@ -37,6 +40,7 @@ export function useChemiShareModal(
               ...GA_EVENTS.CHEMI_SHARE.SHARE,
               label: `${place}_문구공유`,
               messageVariant: variant,
+              shareMethod: canUseSystemShare() ? "system" : "copy_text",
             });
             if (canUseSystemShare()) {
               // 문구 안에 링크가 이미 있어 text 만 넘긴다(ShareData 주석 참고).
@@ -47,7 +51,11 @@ export function useChemiShareModal(
           onCopyLink={async () => {
             try {
               await navigator.clipboard.writeText(url.toString());
-              trackEvent({ ...GA_EVENTS.CHEMI_SHARE.SHARE, label: `${place}_링크복사` });
+              trackEvent({
+                ...GA_EVENTS.CHEMI_SHARE.SHARE,
+                label: `${place}_링크복사`,
+                shareMethod: "copy_link",
+              });
               toast.open("링크를 복사했어요");
               close();
             } catch {
