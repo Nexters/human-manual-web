@@ -5,7 +5,8 @@ import { titles, zone } from "./tiers";
 import { missions } from "./missions";
 import { useModal } from "@/hooks/useModal";
 import { useToast } from "@/hooks/useToast";
-import { saveElementAsImage } from "@/utils/captureImage";
+import { canUseSystemShare, share } from "@/utils/share";
+import { useLocation } from "react-router-dom";
 import type { CompatibilityRankingItemOutput as Friend } from "@/types/compatibility";
 import styles from "./Gacha.module.css";
 
@@ -164,18 +165,18 @@ export default function ChemiGacha({
 }: Props) {
   const { open, close } = useModal();
   const toast = useToast();
-  const card = useRef<HTMLDivElement>(null);
+  const section = useRef<HTMLElement>(null);
+  const { hash } = useLocation();
   useEffect(() => {
-    if (window.location.hash !== "#chemi-gacha") return;
-    const frame = requestAnimationFrame(() => card.current?.scrollIntoView({ block: "center" }));
+    if (hash !== "#chemi-gacha") return;
+    const frame = requestAnimationFrame(() => section.current?.scrollIntoView({ block: "start" }));
     return () => cancelAnimationFrame(frame);
-  }, []);
-  const [sharing, setSharing] = useState(false);
+  }, [hash, resultCode]);
   const [drawing, setDrawing] = useState<Friend | null>(null);
   const [prize, setPrize] = useState<Friend | null>(null);
   const [dispensed, setDispensed] = useState<Friend | null>(null);
   const [missionByCode, setMissionByCode] = useState<Record<string, number>>({});
-  const busy = !!drawing || sharing;
+  const busy = !!drawing;
   const empty = !friends.length;
   const bins = titles.map((_, i) => friends.filter((f) => zone(f.score) === i));
 
@@ -273,34 +274,34 @@ export default function ChemiGacha({
     });
   }
 
-  async function share() {
-    if (!card.current || busy) return;
-    setSharing(true);
+  async function shareGacha() {
+    const url = new URL(
+      "/result/" + encodeURIComponent(resultCode) + "#chemi-gacha",
+      window.location.origin,
+    );
     try {
-      // 내려오는 중에 공유해도 모든 캡슐이 제자리에 담기도록 한다.
-      for (const animation of card.current.getAnimations({ subtree: true })) animation.finish();
-      await saveElementAsImage(card.current, "pakit-capsules.png");
+      await share({ text: "", url: url.href });
+      if (!canUseSystemShare()) toast.open("뽑기통 링크를 복사했어요");
     } catch {
-      toast.open("뽑기통 이미지를 만들지 못했어요. 다시 시도해주세요.");
-    } finally {
-      setSharing(false);
+      toast.open("뽑기통 링크를 복사하지 못했어요. 다시 시도해주세요.");
     }
   }
 
   return (
     <section
+      ref={section}
       id="chemi-gacha"
       aria-label="케미 뽑기"
-      className="mx-auto w-full max-w-[440px] px-3 py-8 font-bold tracking-tight"
+      className="mx-auto w-full max-w-[440px] scroll-mt-[124px] px-3 py-8 font-bold tracking-tight"
     >
-      <div ref={card} className="px-2 pb-2">
+      <div className="px-2 pb-2">
         <div className="pb-6 [overflow-wrap:anywhere]">
           <SectionTitle
             title={(nickname ? nickname + "님의 " : "") + "케미 뽑기"}
             subtitle={
               empty
                 ? "친구와 케미를 보면 이곳에 하나씩 모여요"
-                : "친구 " + friends.length + "명과 모은 케미 캡슐"
+                : "캡슐을 열면 오늘의 케미 미션이 나와요"
             }
           />
         </div>
@@ -410,17 +411,16 @@ export default function ChemiGacha({
               strokeLinecap="round"
               strokeLinejoin="round"
             >
-              <rect x="2" y="4.5" width="20" height="15" rx="3" />
-              <path d="m3 6 9 7 9-7" />
+              <path d="M12 4v16M4 12h16" />
             </svg>{" "}
-            케미 도전장 보내기
+            케미 캡슐 더 모으기
           </button>
           {!empty && (
             <button
               type="button"
               className="flex items-center justify-center gap-1 rounded-[15px] border border-gray-02 bg-white px-3 text-[14px] text-gray-08"
               disabled={busy}
-              onClick={share}
+              onClick={shareGacha}
             >
               <svg
                 aria-hidden="true"
@@ -435,7 +435,7 @@ export default function ChemiGacha({
               >
                 <path d="M12 15V2m-5 5 5-5 5 5M5 10H3v11h18V10h-2" />
               </svg>{" "}
-              {sharing ? "준비 중…" : "뽑기통 공유"}
+              뽑기통 공유
             </button>
           )}
         </div>

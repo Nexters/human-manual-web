@@ -337,7 +337,7 @@ test("케미 이력이 없는 내 결과에도 빈 케미 뽑기통과 초대 �
   ).toBeVisible();
   const machine = page.getByRole("region", { name: "케미 뽑기" });
   await expect(machine.getByRole("button", { name: "랜덤 케미 뽑기" })).toBeDisabled();
-  await machine.getByRole("button", { name: "케미 도전장 보내기" }).click();
+  await machine.getByRole("button", { name: "케미 캡슐 더 모으기" }).click();
   await expect(page.getByRole("textbox", { name: "친구에게 보낼 문구" })).toHaveValue(
     /friend=STORYMIN/,
   );
@@ -347,7 +347,7 @@ test("초대한 친구의 빈 뽑기통에서는 그 친구와 케미를 보는 
   await page.goto("/result/STORYFRI?friend=STORYFRI");
   const machine = page.getByRole("region", { name: "케미 뽑기" });
   await expect(machine.getByRole("button", { name: "랜덤 케미 뽑기" })).toBeDisabled();
-  await expect(machine.getByText("케미 도전장 보내기")).toHaveCount(0);
+  await expect(machine.getByText("케미 캡슐 더 모으기")).toHaveCount(0);
   await page.getByRole("button", { name: "나도 테스트하고 케미 보기", exact: true }).click();
   await expect(page).toHaveURL("/?friend=STORYFRI&start=1");
 });
@@ -728,19 +728,39 @@ test("케미 뽑기 손잡이를 돌린 뒤에만 점수와 순위를 보여준�
   await expect(page).toHaveURL("/compatibility?mine=STORYMIN&friend=STORYFRI");
 });
 
-test("케미 뽑기 한 칸에 몰린 친구 전체를 조회하고 이미지로 저장한다", async ({ page }) => {
+test("케미 뽑기 한 칸에 몰린 친구 전체를 조회하고 뽑기통 위치를 공유한다", async ({ page }) => {
   const machine = await openGacha(page, Array(25).fill(90));
   await machine.getByRole("button", { name: "환상의 조합 · 25명" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByText("1위", { exact: true })).toHaveCount(25);
   await dialog.getByRole("button", { name: "닫기" }).click();
   await page.evaluate(() =>
-    Object.defineProperty(navigator, "canShare", { value: () => false, configurable: true }),
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true }),
   );
-  const download = page.waitForEvent("download", { timeout: 18000 });
   await machine.getByRole("button", { name: "뽑기통 공유" }).click();
-  expect((await download).suggestedFilename()).toBe("pakit-capsules.png");
-  expect(await (await download).failure()).toBeNull();
+  const url = await page.evaluate(() => window.copiedText);
+  expect(url).toBe(new URL("/result/STORYMIN#chemi-gacha", page.url()).href);
+
+  const receiver = await page.context().newPage();
+  await receiver.setViewportSize({ width: 375, height: 667 });
+  await receiver.goto(url);
+  const title = receiver.getByText("지은님의 케미 뽑기", { exact: true });
+  await expect(title).toBeInViewport();
+  await expect.poll(async () => (await title.boundingBox()).y).toBeGreaterThanOrEqual(124);
+  await expect.poll(async () => (await title.boundingBox()).y).toBeLessThan(200);
+  await expect(receiver.getByText("캡슐을 열면 오늘의 케미 미션이 나와요")).toBeInViewport();
+  await receiver.close();
+
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: async (data) => {
+        window.sharedUrl = data.url;
+      },
+    }),
+  );
+  await machine.getByRole("button", { name: "뽑기통 공유" }).click();
+  expect(await page.evaluate(() => window.sharedUrl)).toBe(url);
 });
 
 test("케미 뽑기 동점은 공동 순위로 표시하고 다시 뽑으면 다른 친구를 보여준다", async ({ page }) => {
