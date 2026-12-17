@@ -25,8 +25,8 @@ export const mockCompatibility: CompatibilityOutput = {
     is_legacy: false,
     gender: "남자",
   },
-  headline: "티키타카가 즐거운 케미",
-  description: "서로 다른 속도지만, 맞춰갈수록 더 즐거워지는 조합이에요.",
+  headline: "호환성 좋은 장난감",
+  description: "달라도 잘 맞물려요. 서로 애쓸 일이 적은 사이.",
   synergy: {
     score: 82,
     title: "케미 지수 82점",

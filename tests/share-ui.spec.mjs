@@ -65,6 +65,7 @@ test("저장된 내 결과로 초대 링크의 케미를 자동 조회하고 다
   await page.goto("/?friend=STORYFRI");
   await expect(page).toHaveURL("/compatibility?mine=STORYMIN&friend=STORYFRI");
   await page.getByRole("button", { name: "새 친구와 케미 보기", exact: true }).click();
+  await page.getByRole("button", { name: "링크만 복사하기", exact: true }).click();
   await expect
     .poll(() => page.evaluate(() => window.copiedText))
     .toBe("http://127.0.0.1:4173/?friend=STORYMIN");
@@ -270,4 +271,20 @@ test("초대한 친구의 빈 진열장에서는 그 친구와 케미를 보는 
   await page.getByRole("button", { name: "선우님과 케미 보기", exact: true }).click();
   await expect(page.getByRole("button", { name: "새로 테스트하기", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "카카오 로그인", exact: true })).toBeVisible();
+});
+
+test("점수 아래에서 현재 보는 사람의 대표 결과로 새 친구를 초대한다", async ({ page }) => {
+  await seedMine(page);
+  await page.goto("/compatibility?mine=STORYFRI&friend=STORYMIN");
+  await expect(page.getByText("82점 넘을 것 같은 친구 있어?")).toBeVisible();
+  await page.getByRole("button", { name: /케미 도전장 보내기/ }).click();
+  await expect(page.getByRole("textbox", { name: "친구에게 보낼 문구" })).toHaveValue(
+    /누가 1등인지 궁금함 👀\nhttp:\/\/127\.0\.0\.1:4173\/\?friend=STORYMIN$/,
+  );
+});
+
+test("내 결과가 없으면 점수 아래에 재초대 버튼이 없다", async ({ page }) => {
+  await page.goto("/compatibility?mine=STORYMIN&friend=STORYFRI");
+  await expect(page.getByText("나도 테스트하고 케미 보기", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /케미 도전장 보내기/ })).toHaveCount(0);
 });

@@ -90,6 +90,7 @@ test("대표 결과는 오래된 브라우저 값보다 우선하며 친구 결�
   await page.goto("/?friend=STORYMIN");
   await expect(page).toHaveURL("/compatibility?mine=STORYFRI&friend=STORYMIN");
   await page.getByRole("button", { name: "새 친구와 케미 보기", exact: true }).click();
+  await page.getByRole("button", { name: "링크만 복사하기", exact: true }).click();
   await expect.poll(() => page.evaluate(() => window.copiedText)).toContain("friend=STORYFRI");
   await page.goto("/result/STORYMIN");
   await expect(

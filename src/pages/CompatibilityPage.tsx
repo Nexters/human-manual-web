@@ -1,3 +1,5 @@
+import friendBear from "@/assets/img/result/share/bear.png";
+import questionMark from "@/assets/img/result/share/question.png";
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import TopBar from "@/components/shared/TopBar";
@@ -21,9 +23,8 @@ import { useCompatibility } from "@/hooks/useCompatibility";
 import { useAssessmentResult } from "@/hooks/useAssessment";
 import { useToast } from "@/hooks/useToast";
 import { useFontsReady } from "@/hooks/useFontsReady";
-import { buildChemiTestMessage, canUseSystemShare, share } from "@/utils/share";
-import FriendChemiTestModal from "@/components/result/FriendChemiTestModal";
-import { useModal } from "@/hooks/useModal";
+import { canUseSystemShare, share } from "@/utils/share";
+import { useChemiShareModal } from "@/hooks/useChemiShareModal";
 import { takeResultCode } from "@/lib/resultCode";
 import { usePrimaryResult } from "@/hooks/usePrimaryResult";
 import { trackEvent } from "@/lib/google-analytics";
@@ -53,6 +54,17 @@ const LOCKED_TIP_FILLER =
 const LOCKED_CONFLICT_FILLER =
   "같은 장면에서 한 사람은 바로 풀고 싶고 다른 사람은 정리할 시간이 필요해서, 기다림이 서운함으로 바뀌는 순간이 있어요.";
 
+const INVITE_TEXT = "나랑 케미 몇 점 나오는지 해봐ㅋㅋ\n내 친구 중에 누가 1등인지 궁금함 👀";
+
+// 서버 compatibility_headline과 같은 구간. 만점은 별도 문구로 강조한다.
+function invitePrompt(score: number) {
+  if (score === 100) return { icon: "💎", text: "전설의 100점 조합 발견! 또 있을까?" };
+  if (score >= 88) return { icon: "🏆", text: "내 친구 중 한정판이 또 있을까?" };
+  if (score >= 76) return { icon: "🔥", text: `${score}점 넘을 것 같은 친구 있어?` };
+  if (score >= 64) return { icon: "👀", text: "내 설명서 없이도 통할 친구는?" };
+  return { icon: "🧩", text: "우린 환장! 그럼 내 환상의 짝꿍은?" };
+}
+
 export default function CompatibilityPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -62,13 +74,16 @@ export default function CompatibilityPage() {
 
   const { data, isLoading, isError } = useCompatibility(mine, friend);
   const { open: openToast } = useToast();
-  const { open: openModal, close: closeModal } = useModal();
   // 기존 케미 URL은 그대로 열람하고, 다음 친구 초대는 대표 결과로 시작한다.
   const { code: savedResultCode } = usePrimaryResult();
   // 저장된 코드가 삭제·만료됐으면 조회가 실패한다. 그때만 코드 없음으로 되돌린다 —
   // 하단 "새 친구와 케미 보기" 가 죽은 코드로 링크를 만들면 안 된다.
   const { data: myResult, isError: myResultError } = useAssessmentResult(savedResultCode ?? "");
   const hasMyCode = Boolean(savedResultCode) && !myResultError;
+  const inviter =
+    savedResultCode && myResult && !myResultError ? { code: savedResultCode } : undefined;
+  const inviteFromScore = useChemiShareModal(inviter, "케미페이지_상단", INVITE_TEXT);
+  const inviteFromBottom = useChemiShareModal(inviter, "케미페이지_하단", INVITE_TEXT);
   const fontsReady = useFontsReady(COMPATIBILITY_PAGE_FONT_SPECS);
   const relationshipGuideRef = useRef<HTMLDivElement>(null);
 
@@ -146,64 +161,10 @@ export default function CompatibilityPage() {
 
   // headline 은 "한정판 환상의 장난감" 처럼 항상 "~~ 장난감" 꼴로 온다.
   // 마지막 낱말만 남기고 앞부분을 포인트 컬러로 가른다.
+  const prompt = invitePrompt(data.synergy.score);
   const headlineWords = data.headline.trim().split(/\s+/);
   const headlineNoun = headlineWords.at(-1) ?? "";
   const headlineModifier = headlineWords.slice(0, -1).join(" ");
-
-  // 저장된 내 코드로 초대 링크를 만든다. 이 링크를 받은 친구 화면에서 나와의 케미가 열린다.
-  // 결과지와 같은 모달을 쓴다. 맨링크만 복사해 보내면 받는 친구는 이게 뭔지 모르니,
-  // 보낼 문구를 보여주고 거기서 공유할지 링크만 가져갈지 고르게 한다.
-  const myChemiTestUrl = (resultCode: string) => {
-    const url = new URL("/", window.location.origin);
-    url.searchParams.set("friend", resultCode);
-    return url.toString();
-  };
-
-  const handleShareMyChemiText = async (message: string) => {
-    try {
-      await navigator.clipboard.writeText(message);
-    } catch {
-      // 클립보드 권한이 없는 환경에서도 공유 시트는 그대로 띄운다
-    }
-    trackEvent({ ...GA_EVENTS.CHEMI_SHARE.SHARE, label: "케미페이지_문구공유" });
-    openToast("문구를 복사했어요");
-
-    // share() 의 폴백은 클립보드를 덮어쓰므로, 시트를 쓸 수 있을 때만 호출한다.
-    if (canUseSystemShare()) {
-      // 문구 안에 링크가 이미 있어 text 만 넘긴다(ShareData 주석 참고).
-      await share({ text: message });
-    }
-    closeModal();
-  };
-
-  // 문구와 링크가 한 문자열이면 주소창에 붙여넣어도 이동할 수 없다. 링크만 복사할 길을 남긴다.
-  const handleCopyMyChemiLink = async (url: string) => {
-    try {
-      await navigator.clipboard.writeText(url);
-    } catch {
-      // 클립보드 권한이 없는 환경에서도 안내는 그대로 노출한다
-    }
-    trackEvent({ ...GA_EVENTS.CHEMI_SHARE.SHARE, label: "케미페이지_링크복사" });
-    openToast("링크를 복사했어요");
-    closeModal();
-  };
-
-  const openMyChemiTestModal = (resultCode: string) => {
-    if (!resultCode) return;
-    const url = myChemiTestUrl(resultCode);
-    const message = buildChemiTestMessage({ url });
-    trackEvent({ ...GA_EVENTS.CHEMI_SHARE.OPEN, label: "케미페이지" });
-    openModal({
-      title: "친구 케미 테스트",
-      contents: (
-        <FriendChemiTestModal
-          message={message}
-          onShare={() => void handleShareMyChemiText(message)}
-          onCopyLink={() => void handleCopyMyChemiLink(url)}
-        />
-      ),
-    });
-  };
 
   // 결과지의 문구 공유와 같은 순서로 둔다(ResultPage.handleShareChemiTest 참고).
   // 주소창에 붙여넣어도 열리도록 클립보드에는 링크만 넣고, 시트를 닫아버린 사람도
@@ -387,6 +348,33 @@ export default function CompatibilityPage() {
           />
         </div>
 
+        {inviter && (
+          <button
+            type="button"
+            onClick={inviteFromScore}
+            aria-haspopup="dialog"
+            className="bg-main/5 text-main hover:bg-main/10 active:bg-main/15 -mt-3 flex w-full items-center gap-2 rounded-2xl px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2"
+          >
+            <span aria-hidden="true" className="text-2xl leading-none max-[359px]:hidden">
+              {prompt.icon}
+            </span>
+            <span className="flex flex-1 flex-col gap-1 text-[15px] leading-5 tracking-[-0.04em] break-keep">
+              <span className="text-gray-09 font-semibold">{prompt.text}</span>
+              <span className="inline-flex items-center gap-1 font-bold">
+                케미 도전장 보내기
+                <span aria-hidden="true">→</span>
+              </span>
+            </span>
+            <span
+              aria-hidden="true"
+              className="relative flex size-14 shrink-0 items-center justify-center rounded-full bg-white/90 max-[359px]:size-12"
+            >
+              <img src={friendBear} alt="" className="size-full -rotate-12" />
+              <img src={questionMark} alt="" className="absolute h-4 w-auto" />
+            </span>
+          </button>
+        )}
+
         {/* ------- 함께 있을 때 기억해주세요 (뒷문장은 유료 설명서 미리보기) ------ */}
         <div className="flex flex-col gap-4">
           <Typography variant="h2" className="text-gray-08 text-center">
@@ -489,8 +477,8 @@ export default function CompatibilityPage() {
         // (data.mine)에서 가져오면, 남의 케미 페이지에서 내 장난감에 남의 이름이 붙는다.
         myNickname={hasMyCode ? myResult?.participant.nickname : undefined}
         myImageUrl={hasMyCode ? myResult?.overview.image_url : undefined}
-        hasMyCode={hasMyCode}
-        onShareMyChemiLink={() => openMyChemiTestModal(savedResultCode ?? "")}
+        hasMyCode={Boolean(inviter)}
+        onShareMyChemiLink={inviteFromBottom}
         onStartTest={() =>
           navigate("/", { state: { startTest: true, ...entryState("케미페이지") } })
         }

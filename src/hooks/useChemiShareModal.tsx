@@ -5,11 +5,12 @@ import { trackEvent } from "@/lib/google-analytics";
 import { GA_EVENTS } from "@/lib/google-analytics/event";
 import { buildChemiTestMessage, canUseSystemShare, share } from "@/utils/share";
 
-/** 홈과 보관함에서 같은 케미 초대 팝업을 연다. */
+/** 홈과 케미 페이지에서 같은 케미 초대 팝업을 연다. */
 export function useChemiShareModal(
-  mine: { code: string; name: string } | undefined,
+  mine: { code: string } | undefined,
   /** GA 에서 구분할 위치 이름. */
   place: string,
+  inviteText?: string,
 ) {
   const toast = useToast();
   const { open, close } = useModal();
@@ -17,7 +18,9 @@ export function useChemiShareModal(
     if (!mine) return;
     const url = new URL("/", window.location.origin);
     url.searchParams.set("friend", mine.code);
-    const message = buildChemiTestMessage({ url: url.toString() });
+    const message = inviteText
+      ? [inviteText, url.toString()].join("\n")
+      : buildChemiTestMessage({ url: url.toString() });
     trackEvent({ ...GA_EVENTS.CHEMI_SHARE.OPEN, label: place });
     open({
       title: "친구 케미 테스트",
