@@ -115,14 +115,14 @@ export default function ShareResult({
             ? "두 사람의 케미 분석이 끝났어요!"
             : invitation
               ? `${ownerLabel}과 나의 케미를 알아볼까요?`
-              : "나랑 케미 1위인 사람은 누구일까?"
+              : "친구와의 진짜 케미를 알아볼까요?"
         }
         subtitle={
           partnerLabel
             ? "우리 얼마나 잘 맞을까요?"
             : invitation
               ? "테스트를 마치면 둘의 케미가 바로 열려요."
-              : "친구부터 연인까지, 우리 둘만의 사용설명서"
+              : "여기까지 했는데, 나만 보기 아깝잖아요"
         }
       />
 

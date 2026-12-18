@@ -80,15 +80,15 @@ export default function ResultPage() {
   // 이 브라우저의 결과와 계정에 보관된 결과를 모두 내 것으로 본다.
   const isMyResult =
     id === localResultCode || Boolean(account.data?.items.some((item) => item.result_code === id));
-  const gachaFirst = (rankingData?.rankings.length ?? 0) > 0;
+  const hasRankings = (rankingData?.rankings.length ?? 0) > 0;
   const gachaOwner = isMyResult ? "own" : "other";
   const gachaViewEvent = useMemo(
     () =>
       ({
-        ...(gachaFirst ? GA_EVENTS.GACHA.VIEW : GA_EVENTS.GACHA.EMPTY_VIEW),
+        ...(hasRankings ? GA_EVENTS.GACHA.VIEW : GA_EVENTS.GACHA.EMPTY_VIEW),
         gachaOwner,
       }) as const,
-    [gachaFirst, gachaOwner],
+    [hasRankings, gachaOwner],
   );
   // 계정 결과 조회가 끝나야 내 것인지 정해지므로 그 뒤에 센다.
   useEffect(() => {
@@ -170,7 +170,7 @@ export default function ResultPage() {
   };
 
   const gacha = rankingData && (
-    <TrackOnView event={gachaViewEvent} onceKey={`gacha:${id}:${gachaFirst}`} key={id}>
+    <TrackOnView event={gachaViewEvent} onceKey={`gacha:${id}:${hasRankings}`} key={id}>
       <ChemiGacha
         gachaOwner={gachaOwner}
         resultCode={rankingData.result_code}
@@ -235,7 +235,6 @@ export default function ResultPage() {
 
       {/* ------- 결과지 공유 UI ------ */}
       <div ref={chemiSectionRef} />
-      {gachaFirst && gacha}
       <ShareResult
         nickname={resultNickname}
         isMyResult={isMyResult}
@@ -255,7 +254,7 @@ export default function ResultPage() {
         onViewChemi={() => void handleViewChemi()}
       />
 
-      {!gachaFirst && gacha}
+      {gacha}
 
       {/* ------- 떠 있는 케미 버튼: 아래 케미 섹션의 첫 버튼과 같은 일을 한다 ------ */}
       <FloatingChemiButton

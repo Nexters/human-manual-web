@@ -2,6 +2,7 @@ import { useState } from "react";
 import Typography from "@/components/shared/Typography";
 
 const messages = [
+  { id: "chicken", text: "진짜 신박한 테스트 찾았다. 케미 80점 넘으면 치킨 콜? 🍗" },
   { id: "casual", text: "야 이거 해봐ㅋㅋ 우리 몇 점 나오는지 궁금함 👀" },
   { id: "curious", text: "나 이거 했는데 생각보다 너무 나야ㅋㅋ 너도 해봐 🤭" },
   { id: "relationship", text: "우리 잘 맞는 이유 여기서 알려준대ㅋㅋ 🫶" },

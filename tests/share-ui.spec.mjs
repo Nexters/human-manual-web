@@ -58,8 +58,8 @@ test("결과지 코드 UI를 제거해도 결과 공유와 케미 초대 링크�
     .toBe("http://127.0.0.1:4173/result/STORYMIN?via=result");
   await expect(page.locator("body")).not.toContainText("코드");
   await expect(page.getByRole("textbox")).toHaveCount(0);
-  await expect(page.getByText("나랑 케미 1위인 사람은 누구일까?")).toBeVisible();
-  await expect(page.getByText("친구부터 연인까지, 우리 둘만의 사용설명서")).toBeVisible();
+  await expect(page.getByText("친구와의 진짜 케미를 알아볼까요?")).toBeVisible();
+  await expect(page.getByText("여기까지 했는데, 나만 보기 아깝잖아요")).toBeVisible();
   await page.getByRole("button", { name: "친구에게 케미 테스트 공유하기", exact: true }).first().click();
   await expect(page.getByRole("textbox", { name: "친구에게 보낼 문구" })).toHaveValue(
     /friend=STORYMIN/,
@@ -372,16 +372,16 @@ test("점수 아래에서 현재 보는 사람의 대표 결과로 새 친구를
   await seedMine(page);
   await page.goto("/compatibility?mine=STORYFRI&friend=STORYMIN");
   await expect(page.getByText("82점 넘을 것 같은 친구 있어?")).toBeVisible();
-  await page.getByRole("button", { name: /케미 도전장 보내기/ }).click();
+  await page.getByRole("button", { name: /다른 친구와도 케미 보기/ }).click();
   await expect(page.getByRole("textbox", { name: "친구에게 보낼 문구" })).toHaveValue(
-    /야 이거 해봐ㅋㅋ 우리 몇 점 나오는지 궁금함 👀\nhttp:\/\/127\.0\.0\.1:4173\/\?friend=STORYMIN$/,
+    /진짜 신박한 테스트 찾았다\. 케미 80점 넘으면 치킨 콜\? 🍗\nhttp:\/\/127\.0\.0\.1:4173\/\?friend=STORYMIN$/,
   );
 });
 
 test("내 결과가 없으면 점수 아래에 재초대 버튼이 없다", async ({ page }) => {
   await page.goto("/compatibility?mine=STORYMIN&friend=STORYFRI");
   await expect(page.getByText("나도 테스트하고 케미 보기", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: /케미 도전장 보내기/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /다른 친구와도 케미 보기/ })).toHaveCount(0);
 });
 
 test("친구 초대 문항은 진행률과 이전 문항 이동에 맞춰 안내한다", async ({ page }) => {
@@ -609,7 +609,7 @@ test("성향 분석은 친밀 점수 50부터 오른쪽을 강조한다", async 
   }
 });
 
-test("멘트 바꾸기는 여섯 문구를 순환하고 선택한 문구와 초대 링크를 그대로 공유한다", async ({
+test("멘트 바꾸기는 일곱 문구를 순환하고 선택한 문구와 초대 링크를 그대로 공유한다", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 667 });
@@ -631,14 +631,14 @@ test("멘트 바꾸기는 여섯 문구를 순환하고 선택한 문구와 초�
   await expect(change).toBeInViewport();
   const first = await preview.inputValue();
   const seen = new Set();
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 7; i++) {
     const text = await preview.inputValue();
     expect(text.split("\n").slice(1)).toEqual(["http://127.0.0.1:4173/?friend=STORYMIN"]);
     expect(text.split("\n")[0]).toMatch(/\p{Extended_Pictographic}/u);
     seen.add(text);
     await change.click();
   }
-  expect(seen.size).toBe(6);
+  expect(seen.size).toBe(7);
   await expect(preview).toHaveValue(first);
   await change.click();
   const selected = await preview.inputValue();
@@ -647,12 +647,12 @@ test("멘트 바꾸기는 여섯 문구를 순환하고 선택한 문구와 초�
   await expect.poll(() => page.evaluate(() => window.sharedData)).toEqual({ text: selected });
   expect(await page.evaluate(() => window.copiedText)).toBe(selected);
   const events = await page.evaluate(() => window.gaEvents);
-  expect(events.filter(([name]) => name === "chemi_message_change")).toHaveLength(7);
+  expect(events.filter(([name]) => name === "chemi_message_change")).toHaveLength(8);
   expect(events.filter(([name]) => name === "chemi_share")).toEqual([
     [
       "chemi_share",
       expect.objectContaining({
-        message_variant: "curious",
+        message_variant: "casual",
         share_method: "system",
         funnel_source: "standard",
       }),
@@ -732,10 +732,12 @@ test("케미 뽑기 점수 경계와 동점 순위를 유지하고 선택한 친
 
 test("케미 뽑기 손잡이를 돌린 뒤에만 점수와 순위를 보여준다", async ({ page }) => {
   const machine = await openGacha(page, [82]);
-  const heading = page.getByText("나랑 케미 1위인 사람은 누구일까?", { exact: true });
+  const heading = page.getByText("친구와의 진짜 케미를 알아볼까요?", { exact: true });
   await expect(heading).toBeVisible();
-  const box = await machine.boundingBox();
-  expect(box.y + box.height).toBeLessThanOrEqual((await heading.boundingBox()).y);
+  const share = page.getByRole("button", { name: /내 결과지 공유/ });
+  await expect(share).toBeVisible();
+  const box = await share.boundingBox();
+  expect(box.y + box.height).toBeLessThanOrEqual((await machine.boundingBox()).y);
   await machine.getByRole("button", { name: "랜덤 케미 뽑기" }).click();
   const result = page.getByRole("dialog", { name: "케미 뽑기 결과" });
   await expect(result.getByRole("meter", { name: "케미 점수" })).not.toBeVisible();

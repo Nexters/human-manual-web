@@ -390,7 +390,7 @@ export default function CompatibilityPage() {
             <span className="flex flex-1 flex-col gap-1 text-[15px] leading-5 tracking-[-0.04em] break-keep">
               <span className="text-gray-09 font-semibold">{prompt.text}</span>
               <span className="inline-flex items-center gap-1 font-bold">
-                케미 도전장 보내기
+                다른 친구와도 케미 보기
                 <span aria-hidden="true">→</span>
               </span>
             </span>
