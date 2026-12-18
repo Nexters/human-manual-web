@@ -62,6 +62,203 @@ async function fetchFont(origin: string, path: string): Promise<ArrayBuffer | nu
   }
 }
 
+async function missionQuestion(origin: string, id: string | null): Promise<string | null> {
+  if (!id || !/^\d{2,3}$/.test(id)) return null;
+  try {
+    const res = await fetch(new URL("/og/missions.json", origin), {
+      signal: AbortSignal.timeout(4000),
+    });
+    if (!res.ok) return null;
+    const question = (await res.json())[id];
+    return typeof question === "string" ? question : null;
+  } catch {
+    return null;
+  }
+}
+
+// 질문은 와구리로 그린다. 폭 계수는 와구리의 실제 글자 폭(한글 0.94em, 자간 -0.03em)보다
+// 조금 넉넉하게 잡아, 어절 단위로 나눈 줄이 말풍선 밖으로 나가지 않게 한다.
+function questionLines(text: string) {
+  const width = (line: string) =>
+    Array.from(line).reduce(
+      (n, c) => n + (c === " " ? 0.26 : c.charCodeAt(0) < 128 ? 0.68 : 0.93),
+      0,
+    );
+  for (const size of [104, 96, 88, 80, 74, 68, 62, 58, 54, 50]) {
+    const lines = [""];
+    for (const word of text.split(" ")) {
+      const i = lines.length - 1;
+      const next = (lines[i] + " " + word).trim();
+      if (lines[i] && width(next) * size > 990) lines.push(word);
+      else lines[i] = next;
+    }
+    if (lines.length * size * 1.24 > 316 || lines.some((line) => width(line) * size > 990))
+      continue;
+    // 마지막 줄에 한두 어절만 남지 않게 윗줄에서 당겨 온다.
+    for (let i = lines.length - 1; i > 0; i--) {
+      const words = lines[i - 1].split(" ");
+      while (words.length > 1) {
+        const next = words.at(-1) + " " + lines[i];
+        if (width(next) > width(words.slice(0, -1).join(" "))) break;
+        lines[i] = next;
+        words.pop();
+        lines[i - 1] = words.join(" ");
+      }
+    }
+    return { size, lines };
+  }
+  return { size: 46, lines: [text] };
+}
+
+// 점수 구간 순서는 chemiGacha/tiers.ts 의 zone 과 같다. 등급은 배경색(뽑기통 칸 색 계열)만으로
+// 알리고, theme 은 질문이나 글꼴을 못 불러왔을 때 쓰는 예비 그림 이름이다.
+const tiers = [
+  { from: "#FFDCE8", to: "#F9B4CC", theme: "stars" },
+  { from: "#DCE9FF", to: "#A9C8F7", theme: "bubbles" },
+  { from: "#D5F3EB", to: "#9BDACB", theme: "manual" },
+  { from: "#E7DFFF", to: "#C2B1F3", theme: "capsule" },
+];
+
+function namePill(person: CompatibilityPerson, background: string, color: string) {
+  return h(
+    "div",
+    {
+      style: {
+        display: "flex",
+        padding: "6px 26px 10px",
+        borderRadius: 48,
+        backgroundColor: background,
+        color,
+        fontSize: 46,
+        letterSpacing: -1.5,
+      },
+    },
+    Array.from(person.nickname.trim()).slice(0, 6).join(""),
+  );
+}
+
+// 묻는 사람의 장난감이 말풍선으로 질문하는 카드. 그림에는 질문과 두 사람 이름만 두고,
+// 점수는 미들웨어가 카드 아래 설명 줄에 적는다.
+function missionCard(
+  data: CompatibilityData,
+  question: string,
+  fonts: { pretendard: ArrayBuffer; waguri: ArrayBuffer | null },
+  tier: (typeof tiers)[number],
+) {
+  const { size, lines } = questionLines(question);
+  const ink = "#142847";
+  return new ImageResponse(
+    h(
+      "div",
+      {
+        style: {
+          display: "flex",
+          flexDirection: "column",
+          width: 1200,
+          height: 630,
+          padding: "36px 46px 0",
+          backgroundImage: `linear-gradient(165deg, ${tier.from}, ${tier.to})`,
+          fontFamily: "Pretendard",
+          fontWeight: 700,
+          color: ink,
+        },
+      },
+      h(
+        "div",
+        {
+          style: {
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "center",
+            height: 400,
+            padding: "0 58px",
+            borderRadius: 60,
+            backgroundColor: "white",
+            boxShadow: "0 14px 36px rgba(62,51,95,0.14)",
+          },
+        },
+        ...lines.map((line) =>
+          h(
+            "div",
+            {
+              style: {
+                fontFamily: fonts.waguri ? "Waguri" : "Pretendard",
+                fontSize: size,
+                lineHeight: 1.24,
+                letterSpacing: -size * 0.03,
+                whiteSpace: "nowrap",
+              },
+            },
+            line,
+          ),
+        ),
+      ),
+      h("div", {
+        style: {
+          position: "absolute",
+          left: 150,
+          top: 404,
+          width: 60,
+          height: 60,
+          backgroundColor: "white",
+          transform: "rotate(45deg)",
+          borderRadius: 10,
+        },
+      }),
+      h(
+        "div",
+        {
+          style: {
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            height: 194,
+          },
+        },
+        h(
+          "div",
+          { style: { display: "flex", alignItems: "center" } },
+          h("div", {
+            style: {
+              position: "absolute",
+              left: 22,
+              bottom: 14,
+              width: 170,
+              height: 26,
+              borderRadius: 100,
+              backgroundColor: "rgba(62,51,95,0.13)",
+            },
+          }),
+          h("img", {
+            src: data.mine.image_url,
+            width: 214,
+            height: 214,
+            style: { objectFit: "contain", marginTop: 6 },
+          }),
+          h(
+            "div",
+            { style: { display: "flex", alignItems: "center", marginLeft: 10, marginTop: 34 } },
+            namePill(data.mine, "#FAD7D1", "#633636"),
+            h("div", { style: { fontSize: 44, margin: "0 12px", opacity: 0.7 } }, "→"),
+            namePill(data.friend, "#DBE6FF", "#263C65"),
+          ),
+        ),
+      ),
+    ),
+    {
+      width: 1200,
+      height: 630,
+      fonts: [
+        { name: "Pretendard", data: fonts.pretendard, weight: 700, style: "normal" },
+        ...(fonts.waguri
+          ? [{ name: "Waguri", data: fonts.waguri, weight: 700 as const, style: "normal" as const }]
+          : []),
+      ],
+      headers: { "Cache-Control": CACHE_CONTROL },
+    },
+  );
+}
+
 // 일반 입력은 6자까지. 긴 기존 이름도 상대 이름을 가리지 않도록 제한한다.
 function CharacterColumn(person: CompatibilityPerson) {
   const chars = Array.from(person.nickname.trim());
@@ -137,10 +334,19 @@ export async function GET(request: Request) {
   if (!Number.isInteger(score) || score < 0 || score > 100) return fallbackResponse(origin);
 
   if (url.searchParams.get("card") === "mission") {
-    // 미션을 보낼 때 뽑힌 상대는 friend다. 질문과 점수는 카드에 노출하지 않는다.
+    // 질문이나 글꼴을 못 불러오면 예비 캡슐 그림을 쓴다. 와구리만 없으면 프리텐다드로 그린다.
+    const id = url.searchParams.get("mission");
+    const [question, pretendard, waguri] = id
+      ? await Promise.all([
+          missionQuestion(origin, id),
+          fetchFont(origin, "/og/fonts/pretendard-bold.woff"),
+          fetchFont(origin, "/og/fonts/waguri.ttf"),
+        ])
+      : [null, null, null];
     // 서버리스 함수는 독립 빌드하므로 chemiGacha/tiers.ts와 경계값을 테스트로 대조한다.
-    const theme =
-      score >= 88 ? "stars" : score >= 76 ? "bubbles" : score >= 64 ? "manual" : "capsule";
+    const tier = tiers[score >= 88 ? 0 : score >= 76 ? 1 : score >= 64 ? 2 : 3];
+    const theme = tier.theme;
+    if (question && pretendard) return missionCard(data, question, { pretendard, waguri }, tier);
     return new ImageResponse(
       h(
         "div",
@@ -153,7 +359,11 @@ export async function GET(request: Request) {
           style: { position: "absolute", left: 684, top: 88, objectFit: "contain" },
         }),
       ),
-      { width: 1200, height: 630, headers: { "Cache-Control": CACHE_CONTROL } },
+      {
+        width: 1200,
+        height: 630,
+        headers: { "Cache-Control": id ? "no-store" : CACHE_CONTROL },
+      },
     );
   }
 

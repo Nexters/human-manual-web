@@ -41,7 +41,7 @@ export default function ReceivedMission({
     <dialog
       ref={dialog}
       className={styles.result + " font-bold tracking-tight"}
-      aria-label="받은 케미 미션"
+      aria-label="받은 케미 질문"
       onClick={(event) => {
         if (event.target === event.currentTarget) close();
       }}
@@ -61,7 +61,7 @@ export default function ReceivedMission({
       >
         <div className={styles.mission}>
           <div>
-            <strong className="py-2">🎯 {name}님이 보낸 케미 미션</strong>
+            <strong className="py-2">💬 {name}님이 보낸 질문</strong>
           </div>
           <p>{question}</p>
         </div>

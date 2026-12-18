@@ -245,7 +245,7 @@ export const missions = [
 ];
 
 // 뽑기에서는 제외하고 예전에 보낸 미션 링크에서만 사용한다.
-const archived = [
+export const archived = [
   {
     id: "13",
     question:

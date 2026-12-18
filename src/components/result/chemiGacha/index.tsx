@@ -94,11 +94,17 @@ function Mission({
   url.searchParams.set("mine", mine);
   url.searchParams.set("friend", friend.result_code);
   url.searchParams.set("mission", missions[index].id);
-  const intro =
-    owner === null
-      ? "나 케미 뽑기 했는데 너 나옴ㅋㅋㅋ"
-      : (owner || "장난감 주인") + "님과 " + nameOf(friend) + "님의 케미 뽑기";
-  const message = [intro, "우리한테 미션이 도착했대 🎯", "", url.href].join("\n");
+  // 질문은 링크 미리보기 카드가 크게 보여주므로 문구에는 다시 적지 않는다.
+  const message = [
+    ...(owner === null
+      ? ["나 케미 뽑기 돌렸는데 너 나옴ㅋㅋㅋ", "이거 답해줘 👇"]
+      : [
+          (owner || "장난감 주인") + "님과 " + nameOf(friend) + "님의 케미 뽑기",
+          "둘에게 질문이 도착했대 💬",
+        ]),
+    "",
+    url.href,
+  ].join("\n");
 
   const missionId = missions[index].id;
   const lastViewed = useRef<string | null>(null);
@@ -123,7 +129,7 @@ function Mission({
     <>
       <div className={styles.mission}>
         <div>
-          <strong>🎯 오늘의 케미 미션</strong>
+          <strong>💬 {nameOf(friend)}님에게 물어볼 질문</strong>
           <button
             type="button"
             disabled={status === "copying"}
@@ -146,13 +152,13 @@ function Mission({
             >
               <path d="M20 10a8 8 0 1 0-1 6M20 4v6h-6" />
             </svg>
-            다른 미션
+            다른 질문
           </button>
         </div>
         <p>{missions[index].question}</p>
         {status === "manual" && (
           <textarea
-            aria-label="직접 복사할 미션과 케미 링크"
+            aria-label="직접 복사할 문구와 케미 링크"
             readOnly
             rows={5}
             onFocus={(event) => event.target.select()}
@@ -165,7 +171,7 @@ function Mission({
           ? "복사 완료! 대화방에 붙여넣기"
           : status === "manual"
             ? "다시 복사하기"
-            : "미션 보내기 ↗"}
+            : "질문 보내기 ↗"}
       </button>
     </>
   );
@@ -334,11 +340,11 @@ export default function ChemiGacha({
       <div className="px-2 pb-2">
         <div className="pb-6 [overflow-wrap:anywhere]">
           <SectionTitle
-            title={(nickname ? nickname + "님의 " : "") + "케미 뽑기"}
+            title={(nickname ? nickname + "님의 " : "") + "케미 뽑기통"}
             subtitle={
               empty
                 ? "친구와 케미를 보면 이곳에 하나씩 모여요"
-                : "손잡이를 돌려 오늘의 케미 미션을 뽑아보세요"
+                : "손잡이를 돌려 오늘의 친구를 뽑아보세요!"
             }
           />
         </div>
@@ -401,14 +407,14 @@ export default function ChemiGacha({
       </div>
       {!empty && (
         <div className="flex items-center justify-between gap-2 px-2">
-          <p aria-live="polite" className={styles.hint + " text-gray-06 break-keep"}>
+          <p aria-live="polite" className={styles.hint + " text-gray-06 break-keep text-balance"}>
             {drawing
               ? prize
                 ? "캡슐이 나왔어요!"
                 : "캡슐을 뽑고 있어요…"
               : bins.some((list) => list.length > BIN_LIMIT)
                 ? "칸마다 상위 " + BIN_LIMIT + "명까지 보여요. 조합 이름을 눌러 모두 확인해요"
-                : "캡슐로 케미 확인 · 손잡이로 미션 뽑기"}
+                : "뽑기통 안의 캡슐을 누르면 친구와의 케미를 볼 수 있어요"}
           </p>
           <button
             type="button"

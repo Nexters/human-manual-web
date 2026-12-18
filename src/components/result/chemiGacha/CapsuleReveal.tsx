@@ -96,7 +96,7 @@ export default function CapsuleReveal({
         <button type="button" className={styles.tap} onClick={onOpen}>
           {received && <strong className={styles.sender}>{name}님이 나를 뽑았어요!</strong>}
           <span>
-            {received ? "캡슐을 톡 눌러 미션을 확인해보세요" : "캡슐을 톡 눌러 열어보세요"}
+            {received ? "캡슐을 톡 눌러 질문을 확인해보세요" : "캡슐을 톡 눌러 열어보세요"}
           </span>
         </button>
       ) : (

@@ -101,19 +101,25 @@ async function resolveOgMeta(url: URL, origin: string): Promise<OgMeta | null> {
     if (!mine || !friend) return null;
     const data = await fetchJson(`/api/compatibility?mine=${mine}&friend=${friend}`);
     if (!data) return null;
-    // 미들웨어는 앱 모듈 없이 독립 실행한다. 보관된 링크도 포함하며 08은 삭제됐다.
-    const mission = url.searchParams.get("mission") ?? "";
-    if (/^(0[1-79]|[1-9][0-9]|1[0-4][0-9]|15[0-3])$/.test(mission)) {
-      return {
-        image: `${origin}/api/og/compat?mine=${mine}&friend=${friend}&card=mission&v=2`,
-        title: "오늘의 미션이 도착했어요!",
-        description: "캡슐을 열어 미션을 확인해 보세요",
-      };
-    }
     const mineP = (data.mine ?? {}) as Record<string, unknown>;
     const friendP = (data.friend ?? {}) as Record<string, unknown>;
     const mineName = str(mineP.nickname, "나");
     const friendName = str(friendP.nickname, "친구");
+    // 미들웨어는 앱 모듈 없이 독립 실행한다. 보관된 링크도 포함하며 08은 삭제됐다.
+    // 링크의 mission 은 이미 보낸 주소를 살리려고 그대로 두고, 화면에서는 "질문"이라 부른다.
+    const mission = url.searchParams.get("mission") ?? "";
+    if (/^(0[1-79]|[1-9][0-9]|1[0-4][0-9]|15[0-3])$/.test(mission)) {
+      // 점수는 이미 아는 당사자보다 단톡방에서 본 사람에게 필요한 숫자라, 그림이 아닌 설명 줄에 둔다.
+      const synergy = (data.synergy ?? {}) as Record<string, unknown>;
+      const score = Number.isInteger(synergy.score) ? (synergy.score as number) : null;
+      return {
+        // 질문은 이미지가 보여준다. 제목은 누가 누구에게 보냈는지, 설명은 눌렀을 때 할 일을 말한다.
+        image: `${origin}/api/og/compat?mine=${mine}&friend=${friend}&card=mission&mission=${mission}&v=4`,
+        title: `${mineName}님이 ${friendName}님에게 보낸 케미 질문`,
+        description:
+          (score === null ? "" : `둘의 케미 ${score}점 · `) + "나도 친구 뽑고 질문 보내기",
+      };
+    }
     return {
       image: `${origin}/api/og/compat?mine=${mine}&friend=${friend}&v=4`,
       title: `${mineName} × ${friendName}의 케미 결과`,
