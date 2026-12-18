@@ -30,6 +30,9 @@ export default function PremiumReportPage() {
       return { order, people };
     },
     enabled,
+    // 없는 주문은 다시 물어도 없다. 기본 재시도(3번)는 오류 안내를 8초 넘게 늦추므로,
+    // 한 질의였을 때처럼 바로 오류를 보여주고 "다시 시도" 버튼에 맡긴다.
+    retry: false,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
   });
