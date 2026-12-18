@@ -30,7 +30,7 @@ interface ShareResultProps {
   friendImageUrl?: string;
   /** 케미 조회 중이면 첫 버튼을 스피너로 잠근다. */
   isCheckingChemi?: boolean;
-  /** "케미 도전장 보내기" — 기존 공유 모달을 연다. */
+  /** "친구에게 케미 테스트 공유하기" — 기존 공유 모달을 연다. */
   onSendChemiTest: () => void;
   /** friendNickname 이 있을 때, 케미 페이지로 바로 넘긴다. */
   onViewChemi?: () => void;
@@ -54,7 +54,7 @@ function SectionHeading({ title, subtitle }: { title: string; subtitle: string }
 // ------- ShareResult UI ------
 // 궁합(Compatible) 데이터와 무관하게 결과 코드(id)만으로 동작하는 공유 UI라 별도 섹션으로 분리했다.
 //
-// 결과지를 케미 허브로 쓴다. 친구를 부르는 길은 "케미 도전장 보내기"(공유 모달) 하나로
+// 결과지를 케미 허브로 쓴다. 친구를 부르는 길은 "친구에게 케미 테스트 공유하기"(공유 모달) 하나로
 // 모았다. 모달이 보내는 링크(/?friend=<내코드>)로 친구가 들어와 테스트를 마치면 그 화면에서 케미가 열린다.
 export default function ShareResult({
   nickname,
@@ -185,7 +185,7 @@ export default function ShareResult({
             className="bg-main flex h-[54px] w-full items-center justify-center rounded-[10px] text-white transition-opacity hover:opacity-90 active:opacity-80"
           >
             <Typography variant="h2" as="span">
-              케미 도전장 보내기
+              친구에게 케미 테스트 공유하기
             </Typography>
           </button>
         )}
