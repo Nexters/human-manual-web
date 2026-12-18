@@ -152,13 +152,16 @@ test("케미 페이지의 두 결과지는 초대 문맥 없이 각자의 기본
   const compatibilityUrl = "/compatibility?mine=STORYMIN&friend=STORYFRI";
 
   await page.goto(compatibilityUrl);
-  const resultButtons = page.getByRole("button", { name: "결과지 보기", exact: true });
+  const resultButtons = page.getByRole("button", { name: /님 결과지 보기/ });
   await expect(resultButtons).toHaveCount(2);
   await resultButtons.nth(0).click();
   await expect(page).toHaveURL("/result/STORYMIN");
 
   await page.goto(compatibilityUrl);
-  await page.getByRole("button", { name: "결과지 보기", exact: true }).nth(1).click();
+  await page
+    .getByRole("button", { name: /님 결과지 보기/ })
+    .nth(1)
+    .click();
   await expect(page).toHaveURL("/result/STORYFRI");
 });
 
@@ -217,15 +220,15 @@ test("초대 미리보기에서 친구 결과지를 구경한 뒤 테스트해�
   await page.goto("/?friend=STORYFRI");
   await page.getByRole("button", { name: "선우님 결과지 보기", exact: true }).click();
   await expect(page).toHaveURL("/result/STORYFRI?friend=STORYFRI");
-  const start = page.getByRole("button", { name: "선우님과 케미 보기", exact: true });
+  const start = page
+    .getByRole("button", { name: "나도 테스트하고 케미 보기", exact: true })
+    .first();
   await expect(start).toBeVisible();
   await expect(page.getByRole("button", { name: "케미 도전장 보내기", exact: true })).toHaveCount(
     0,
   );
   await expect(page.getByRole("button", { name: "↗ 이 결과지 공유", exact: true })).toBeVisible();
   await start.click();
-  await expect(page.getByRole("button", { name: "카카오 로그인", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "새로 테스트하기", exact: true }).click();
   await expect(page).toHaveURL("/?friend=STORYFRI&start=1");
   await expect(page.getByText("선우님이 함께 케미를 보고 싶어 해요")).toHaveCount(0);
 });
@@ -292,16 +295,14 @@ test("초대받아 테스트를 마친 내 결과지에서는 기존 케미 확�
   await expect(page).toHaveURL("/compatibility?mine=STORYMIN&friend=STORYFRI");
 });
 
-test("초대받아 테스트를 마친 결과지에서 다시 테스트하면 초대를 유지하고 새 테스트를 시작한다", async ({
+test("내 결과가 있어도 초대한 친구의 결과지에서 다시 테스트하면 초대를 유지한다", async ({
   page,
 }) => {
   await seedMine(page);
-  await page.goto("/result/STORYMIN?friend=STORYFRI");
+  await page.goto("/result/STORYFRI?friend=STORYFRI");
   await page.getByRole("button", { name: "테스트 하기", exact: true }).click();
   await expect(page).toHaveURL("/?start=1&friend=STORYFRI");
-  await expect(
-    page.getByText("안녕하세요! 저는 당신만의 장난감을", { exact: false }),
-  ).toBeVisible();
+  await expect(page.getByText("배달원 토키")).toBeVisible();
 });
 
 test("이미 테스트했다면 로그인 후 다른 기기에 보관한 결과로 바로 케미를 연다", async ({ page }) => {
@@ -337,16 +338,6 @@ test("이미 로그인한 사용자는 로컬 결과가 없어도 계정 결과�
     localStorage.setItem("pakit-auth-mock-linked", JSON.stringify(["STORYMIN"]));
   });
   await page.goto("/?friend=STORYFRI");
-  await expect(page).toHaveURL("/compatibility?mine=STORYMIN&friend=STORYFRI");
-});
-
-test("친구 결과지의 케미 보기 팝업에서 로그인해 보관한 결과로 바로 본다", async ({ page }) => {
-  await page.addInitScript(() => {
-    localStorage.setItem("pakit-auth-mock-linked", JSON.stringify(["STORYMIN"]));
-  });
-  await page.goto("/result/STORYFRI?friend=STORYFRI");
-  await page.getByRole("button", { name: "선우님과 내 케미 보기", exact: true }).click();
-  await page.getByRole("button", { name: "카카오 로그인", exact: true }).click();
   await expect(page).toHaveURL("/compatibility?mine=STORYMIN&friend=STORYFRI");
 });
 
