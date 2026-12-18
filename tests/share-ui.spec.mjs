@@ -264,6 +264,25 @@ test("내 초대 링크로 내 결과지를 보면 자기 자신과의 케미 �
   );
 });
 
+test("초대받아 테스트를 마친 사람에게만 첫 화면부터 케미 버튼을 띄운다", async ({ page }) => {
+  await seedMine(page);
+  await page.goto("/result/STORYMIN?friend=STORYFRI");
+  const floating = page.getByRole("button", {
+    name: "💞 선우님과 케미 결과 나왔어요",
+    exact: true,
+  });
+  await expect(floating).toBeInViewport();
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await floating.click();
+  await expect(page).toHaveURL("/compatibility?mine=STORYMIN&friend=STORYFRI");
+
+  await page.goto("/result/STORYMIN");
+  await expect(page.getByRole("heading", { name: "핵심 특징" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "💞 친구랑 케미 보기", exact: true })).toHaveCount(
+    0,
+  );
+});
+
 test("초대받아 테스트를 마친 내 결과지에서는 기존 케미 확인을 유지한다", async ({ page }) => {
   await seedMine(page);
   await page.goto("/result/STORYMIN?friend=STORYFRI");

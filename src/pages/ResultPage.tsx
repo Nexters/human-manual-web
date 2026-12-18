@@ -126,6 +126,10 @@ export default function ResultPage() {
     : friendCode
       ? friendData?.overview.image_url
       : undefined;
+  // 친구 초대로 들어와 방금 테스트를 마친 사람. 링크를 누른 이유가 그 친구와의 케미라,
+  // 내 결과를 읽는 동안에도 첫 화면부터 케미 버튼을 띄워 둔다.
+  const invitedAndTested = !viewingSomeoneElse && Boolean(friendNickname);
+  const floatingVisible = (isPastHero || invitedAndTested) && !reachedChemiSection;
   const chemiMine = viewingSomeoneElse ? myResultCode : id;
   const chemiFriend = viewingSomeoneElse ? id : friendCode;
 
@@ -260,11 +264,11 @@ export default function ResultPage() {
             ? "나도 테스트하고 케미 보기"
             : viewingSomeoneElse
               ? `💞 ${resultNickname ? `${resultNickname}님` : "이 친구"}과 케미 보기`
-              : friendNickname
-                ? `💞 ${friendNickname}님과 케미 보기`
+              : invitedAndTested
+                ? `💞 ${friendNickname}님과 케미 결과 나왔어요`
                 : "💞 친구랑 케미 보기"
         }
-        visible={isPastHero && !reachedChemiSection}
+        visible={floatingVisible}
         loading={checkingChemi || viewerLoading}
         onClick={() => {
           // 버튼은 하나지만 가는 곳이 셋이다. 한 덩어리로 세면 B의 테스트 전환이
@@ -290,7 +294,7 @@ export default function ResultPage() {
       />
 
       {/* ------- 맨 위로 플로팅 버튼(아래로 가기는 케미 버튼이 맡는다) ------ */}
-      <ScrollButtons />
+      <ScrollButtons lifted={floatingVisible} />
     </div>
   );
 }

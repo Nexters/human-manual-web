@@ -4,13 +4,21 @@ const BUTTON_STYLE =
   "bg-gray-09/55 flex size-9 items-center justify-center rounded-full text-white backdrop-blur-sm transition-opacity hover:opacity-90 active:opacity-80";
 
 // 결과지가 길어서 맨 위로 돌아갈 수 있게 둔다. 아래로 가는 길은 떠 있는 케미 버튼이 맡는다.
+// 케미 버튼이 떠 있는 동안에는 그 위로 비켜서, 케미 버튼이 화면 폭을 다 쓰게 한다.
 // 아이콘은 왼쪽 셰브론을 돌려 쓴다(90deg 가 위).
 // Tailwind 의 rotate-* 는 CSS rotate 속성이라 이 svg 에 적용되지 않아 transform 으로 준다.
-export default function ScrollButtons() {
+export default function ScrollButtons({ lifted = false }: { lifted?: boolean }) {
   const scrollTo = (top: number) => window.scrollTo({ top, behavior: "smooth" });
 
   return (
-    <div className="fixed right-5 bottom-[calc(env(safe-area-inset-bottom)+20px)] z-30 flex flex-col gap-[6px]">
+    <div
+      className={
+        "fixed right-5 z-30 flex flex-col gap-[6px] transition-[bottom] duration-300 " +
+        (lifted
+          ? "bottom-[calc(env(safe-area-inset-bottom)+78px)]"
+          : "bottom-[calc(env(safe-area-inset-bottom)+20px)]")
+      }
+    >
       <button
         type="button"
         aria-label="맨 위로"
