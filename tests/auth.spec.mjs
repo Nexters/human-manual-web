@@ -17,9 +17,31 @@ async function seed(page, { codes = [], scenario = "", loggedIn = false } = {}) 
     { codes, scenario, loggedIn },
   );
 }
+// 로그인 상태와 로그아웃 버튼은 전체 메뉴 안의 계정 영역에 있다.
+async function openMenu(page) {
+  await page.getByRole("button", { name: "메뉴 열기" }).click();
+  return page.getByRole("dialog");
+}
+async function closeMenu(page) {
+  await page.getByRole("button", { name: "메뉴 닫기" }).click();
+}
+async function expectLoggedIn(page) {
+  const menu = await openMenu(page);
+  await expect(menu.getByRole("button", { name: "로그아웃", exact: true })).toBeVisible();
+  await closeMenu(page);
+}
 async function login(page) {
   await page.getByRole("button", { name: "카카오 로그인", exact: true }).click();
-  await expect(page.getByRole("button", { name: "로그아웃", exact: true })).toBeVisible();
+  // 목업 로그인도 /auth/complete 를 거쳐 원래 화면으로 다시 불러온다. 돌아온 뒤에 메뉴를 연다.
+  await page.waitForURL(/\/auth\/complete$/);
+  await page.waitForURL((url) => url.pathname !== "/auth/complete");
+  await expectLoggedIn(page);
+}
+async function logout(page) {
+  const menu = await openMenu(page);
+  await menu.getByRole("button", { name: "로그아웃", exact: true }).click();
+  await expect(menu.getByRole("button", { name: "카카오 로그인", exact: true })).toBeVisible();
+  await closeMenu(page);
 }
 async function linked(page) {
   return page.evaluate(() => JSON.parse(localStorage.getItem("pakit-auth-mock-linked") || "[]"));
@@ -36,9 +58,12 @@ test.beforeEach(async ({ page }) => {
 
 test("비로그인 목록은 안내하며 기존 결과는 로그인 없이 조회한다", async ({ page }) => {
   await page.goto("/my/results");
-  await expect(page.getByText("로그인하면 계정에 연결된 결과를 볼 수 있어요.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "보관된 결과가 없어요" })).toBeVisible();
+  await expect(page.getByText("로그인하면 결과와 친구 케미를")).toBeVisible();
+  await expect(page.getByRole("button", { name: "카카오 로그인", exact: true })).toBeVisible();
   await page.goto("/my/compatibilities");
-  await expect(page.getByText("로그인하면 계정에 연결된 케미를 볼 수 있어요.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "먼저 내 장난감이 필요해요" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "카카오 로그인", exact: true })).toBeVisible();
   await page.goto("/result/STORYMIN");
   await expect(page.getByText("결과를 불러오지 못했어요")).toHaveCount(0);
   await expect(page.getByText("지은", { exact: false }).first()).toBeVisible();
@@ -46,24 +71,30 @@ test("비로그인 목록은 안내하며 기존 결과는 로그인 없이 조�
 
 test("로그인 → 모든 로컬 코드 중복 제거/거절 → 원래 URL 복귀 → 목록 매핑", async ({ page }) => {
   await seed(page, { codes: ["STORYMIN", "STORYMIN", "STORYFRI", "BADCODE1"] });
+  // 내 케미는 대표 결과를 기준으로 짝을 보여준다. 연결 순서에 기대지 않게 대표를 정해둔다.
+  await page.addInitScript(() => localStorage.setItem("pakit-auth-mock-primary", "STORYMIN"));
   await page.goto("/my/results?source=local#saved");
   await login(page);
   await expect(page).toHaveURL(/\/my\/results\?source=local#saved$/);
   expect((await linked(page)).sort()).toEqual(["STORYFRI", "STORYMIN"]);
   expect(await page.evaluate(() => sessionStorage.getItem("auth_return_to"))).toBeNull();
-  await expect(page.getByRole("link", { name: /지은/ })).toHaveAttribute(
-    "href",
-    "/result/STORYMIN",
-  );
-  await expect(page.getByRole("link", { name: /선우/ })).toHaveAttribute(
-    "href",
-    "/result/STORYFRI",
-  );
-  await page.getByRole("link", { name: "내 케미", exact: true }).click();
-  await expect(page.getByRole("link", { name: /케미 82점/ })).toHaveAttribute(
-    "href",
-    "/compatibility?mine=STORYMIN&friend=STORYFRI",
-  );
+  // 대표 결과는 크게, 나머지는 "다른 결과도 보기" 안에 접혀 있다. 카드를 누르면 그 결과로 간다.
+  const openCard = async (name) => {
+    if (!(await page.locator("details[open]").count())) {
+      await page.getByText("다른 결과도 보기").click();
+    }
+    await page.getByRole("article", { name }).getByRole("button").first().click();
+  };
+  await openCard(/지은/);
+  await expect(page).toHaveURL(/\/result\/STORYMIN$/);
+  await page.goBack();
+  await openCard(/선우/);
+  await expect(page).toHaveURL(/\/result\/STORYFRI$/);
+  await page.goBack();
+  await page.getByRole("tab", { name: "내 케미", exact: true }).click();
+  await page.getByRole("button", { name: /선우님.*82/ }).click();
+  await expect(page).toHaveURL(/\/compatibility\?mine=STORYMIN&friend=STORYFRI$/);
+  await page.goBack();
   await page.screenshot({
     path: "test-results/auth-my-compatibilities.png",
     animations: "disabled",
@@ -93,15 +124,22 @@ test("로그아웃은 목록과 인증을 초기화하며 로컬 결과 코드�
   await seed(page, { codes: ["STORYMIN", "STORYFRI"] });
   await page.goto("/my/results");
   await login(page);
-  await expect(page.getByRole("link", { name: /지은/ })).toBeVisible();
+  // 대표가 아닌 결과는 "다른 결과도 보기" 안에 접혀 있다.
+  await page.getByText("다른 결과도 보기").click();
+  await expect(page.getByRole("article", { name: /지은/ })).toBeVisible();
+  await expect(page.getByRole("article", { name: /선우/ })).toBeVisible();
   const before = await page.evaluate(() => ({
     result: localStorage.getItem("pakit-result-code"),
     test: localStorage.getItem("pakit-test-e2e-1"),
   }));
-  await page.getByRole("button", { name: "로그아웃", exact: true }).click();
+  await logout(page);
+  // 계정 목록은 사라지고, 이 브라우저에 남은 결과 하나만 로그인 안내와 함께 보인다.
   await expect(page.getByRole("button", { name: "카카오 로그인", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: /지은/ })).toHaveCount(0);
-  await expect(page.getByText("로그인하면 계정에 연결된 결과를 볼 수 있어요.")).toBeVisible();
+  await expect(page.getByRole("article", { name: /선우/ })).toHaveCount(0);
+  await expect(page.getByRole("article", { name: /지은/ })).toBeVisible();
+  await expect(
+    page.getByText("로그인하지 않으면 브라우저 기록과 함께 결과가 사라질 수 있어요."),
+  ).toBeVisible();
   const after = await page.evaluate(() => ({
     result: localStorage.getItem("pakit-result-code"),
     test: localStorage.getItem("pakit-test-e2e-1"),
@@ -118,7 +156,10 @@ test("저장된 결과가 없으면 로그인 후 빈 목록을 표시한다", a
   await login(page);
   expect(await linked(page)).toEqual([]);
   expect(await page.evaluate(() => localStorage.getItem("pakit-auth-mock-linked"))).toBeNull();
-  await expect(page.getByText("아직 계정에 연결된 결과가 없어요.")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "보관된 결과가 없어요" })).toBeVisible();
+  await expect(page.getByText("테스트를 완료하면 결과가")).toBeVisible();
+  await expect(page.getByRole("button", { name: "테스트 시작하기", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "카카오 로그인", exact: true })).toHaveCount(0);
 });
 
 test("결제 내역은 로그인 후 복귀하고 최신 결제와 한국 날짜를 표시한다", async ({ page }) => {
@@ -246,10 +287,12 @@ test("로그아웃 실패는 인증 및 결과 목록을 유지하고 오류를 
   await seed(page, { codes: ["STORYMIN"], scenario: "logout-failure" });
   await page.goto("/my/results");
   await login(page);
-  await page.getByRole("button", { name: "로그아웃", exact: true }).click();
+  const menu = await openMenu(page);
+  await menu.getByRole("button", { name: "로그아웃", exact: true }).click();
   await expect(page.getByText("로그아웃하지 못했어요. 다시 시도해 주세요.")).toBeVisible();
-  await expect(page.getByRole("button", { name: "로그아웃", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: /지은/ })).toBeVisible();
+  await expect(menu.getByRole("button", { name: "로그아웃", exact: true })).toBeVisible();
+  await closeMenu(page);
+  await expect(page.getByRole("article", { name: /지은/ })).toBeVisible();
 });
 
 test("결제할 수 없는 이전 결과는 서버 안내를 표시하고 결제 화면에 머문다", async ({ page }) => {
@@ -280,7 +323,7 @@ test("결제할 수 없는 이전 결과는 서버 안내를 표시하고 결제
 test("로그인한 새 테스트 제출은 계정에 연결되며 비로그인 제출도 가능하다", async ({ page }) => {
   await seed(page, { loggedIn: true });
   await page.goto("/my/results");
-  await expect(page.getByRole("button", { name: "로그아웃", exact: true })).toBeVisible();
+  await expectLoggedIn(page);
   const result = await page.evaluate(async () => {
     const { submitAssessment } = await import("/src/api/assessment.ts");
     return submitAssessment({
@@ -291,9 +334,8 @@ test("로그인한 새 테스트 제출은 계정에 연결되며 비로그인 �
     });
   });
   expect(await linked(page)).toEqual([result.result_code]);
-  await expect(page.getByRole("link", { name: /새 닉네임/ })).toBeVisible();
-  await page.getByRole("button", { name: "로그아웃", exact: true }).click();
-  await expect(page.getByRole("button", { name: "카카오 로그인", exact: true })).toBeVisible();
+  await expect(page.getByRole("article", { name: /새 닉네임/ })).toBeVisible();
+  await logout(page);
   const anonymous = await page.evaluate(async () => {
     const { submitAssessment } = await import("/src/api/assessment.ts");
     return submitAssessment({
@@ -323,20 +365,38 @@ test("설명서 소개를 먼저 보고 결제 버튼을 누르면 성별 바텀
   await expect(page.getByText("잘못 선택해도 환불되지 않으니")).toHaveCount(0);
   await page.getByRole("button", { name: "990원 결제하러 가기" }).click();
 
-  const sheet = page.getByRole("dialog", { name: "두 사람의 성별을 알려주세요" });
+  const sheet = page.getByRole("dialog", { name: "두 분에 대해 알려주세요" });
   await expect(sheet).toBeVisible();
   const next = sheet.getByRole("button", { name: "다음" });
   await expect(next).toBeDisabled();
 
-  const [mineSection, friendSection] = await sheet.getByRole("region").all();
-  await mineSection.getByRole("button", { name: "여자" }).click();
-  await friendSection.getByRole("button", { name: "남자" }).click();
+  await sheet
+    .getByRole("region", { name: "지은님의 성별" })
+    .getByRole("button", { name: "여자" })
+    .click();
+  await sheet
+    .getByRole("region", { name: "선우님의 성별" })
+    .getByRole("button", { name: "남자" })
+    .click();
+  // 성별만으로는 넘어갈 수 없고, 두 사람의 관계까지 골라야 한다. 고민은 선택이다.
+  await expect(next).toBeDisabled();
+  await sheet
+    .getByRole("region", { name: "두 사람의 관계" })
+    .getByRole("button", { name: "썸·연인" })
+    .click();
   await next.click();
 
   await expect(page).toHaveURL(/\/compatibility\/checkout\?mine=STORYMIN&friend=STORYPAL/);
   expect(
     await page.evaluate(() => sessionStorage.getItem("pakit:gender-selection:STORYMIN:STORYPAL")),
-  ).toBe(JSON.stringify({ mineGender: "여자", partnerGender: "남자" }));
+  ).toBe(
+    JSON.stringify({
+      mineGender: "여자",
+      partnerGender: "남자",
+      relationshipKind: "romantic",
+      concern: "",
+    }),
+  );
 });
 
 test("예전 성별 입력 주소는 설명서 소개로 보낸다", async ({ page }) => {
