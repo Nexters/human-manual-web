@@ -1,16 +1,19 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { trackEvent } from "@/lib/google-analytics";
+import { GA_EVENTS } from "@/lib/google-analytics/event";
 import SectionTitle from "@/components/result/SectionTitle";
 import CapsuleReveal from "./CapsuleReveal";
 import { titles, zone } from "./tiers";
 import { missions } from "./missions";
 import { useModal } from "@/hooks/useModal";
 import { useToast } from "@/hooks/useToast";
-import { canUseSystemShare, share } from "@/utils/share";
+import { canUseSystemShare, copyForShare, share } from "@/utils/share";
 import { useLocation } from "react-router-dom";
 import type { CompatibilityRankingItemOutput as Friend } from "@/types/compatibility";
 import styles from "./Gacha.module.css";
 
 interface Props {
+  gachaOwner: "own" | "other";
   resultCode: string;
   nickname: string;
   friends: Friend[];
@@ -75,12 +78,14 @@ function Mission({
   mine,
   friend,
   owner,
+  gachaOwner,
   index,
   onNext,
 }: {
   mine: string;
   friend: Friend;
   owner: string | null;
+  gachaOwner: Props["gachaOwner"];
   index: number;
   onNext: () => void;
 }) {
@@ -95,10 +100,19 @@ function Mission({
       : (owner || "장난감 주인") + "님과 " + nameOf(friend) + "님의 케미 뽑기";
   const message = [intro, "우리한테 미션이 도착했대 🎯", "", url.href].join("\n");
 
+  const missionId = missions[index].id;
+  const lastViewed = useRef<string | null>(null);
+  useEffect(() => {
+    if (lastViewed.current === missionId) return;
+    lastViewed.current = missionId;
+    trackEvent({ gachaOwner, ...GA_EVENTS.MISSION.VIEW, missionId });
+  }, [missionId, gachaOwner]);
+
   async function copy() {
+    trackEvent({ gachaOwner, ...GA_EVENTS.MISSION.SHARE, missionId, shareMethod: "copy_text" });
     setStatus("copying");
     try {
-      await navigator.clipboard.writeText(message);
+      await copyForShare(message, { label: "mission", missionId, gachaOwner }, "copy_text");
       setStatus("copied");
     } catch {
       setStatus("manual");
@@ -114,6 +128,7 @@ function Mission({
             type="button"
             disabled={status === "copying"}
             onClick={() => {
+              trackEvent({ gachaOwner, ...GA_EVENTS.MISSION.CHANGE, missionId });
               onNext();
               setStatus("ready");
             }}
@@ -162,6 +177,7 @@ export default function ChemiGacha({
   friends,
   onSelectFriend,
   onInvite,
+  gachaOwner,
 }: Props) {
   const { open, close } = useModal();
   const toast = useToast();
@@ -199,12 +215,18 @@ export default function ChemiGacha({
 
   function reopenPrize(friend: Friend) {
     if (busy) return;
+    trackEvent({
+      gachaOwner,
+      ...GA_EVENTS.GACHA.REOPEN,
+      missionId: missions[missionByCode[friend.result_code]].id,
+    });
     setPrize(friend);
     setOpened(true);
     result.current?.showModal();
   }
 
   function draw(again = false) {
+    trackEvent({ gachaOwner, ...(again ? GA_EVENTS.GACHA.REDRAW : GA_EVENTS.GACHA.DRAW) });
     const pool =
       again && friends.length > 1
         ? friends.filter((f) => f.result_code !== prize?.result_code)
@@ -240,7 +262,17 @@ export default function ChemiGacha({
     };
   }, [drawing]);
 
+  function selectFriend(friend: Friend, label: string) {
+    trackEvent({ gachaOwner, ...GA_EVENTS.GACHA.FRIEND_CLICK, label });
+    onSelectFriend(friend.result_code);
+  }
+
   function ranking(list: Friend[], title: string) {
+    trackEvent({
+      gachaOwner,
+      ...GA_EVENTS.GACHA.RANKING_OPEN,
+      label: list === friends ? "all" : "tier",
+    });
     open({
       title,
       contents: (
@@ -252,7 +284,7 @@ export default function ChemiGacha({
               className="flex w-full items-center gap-2 border-b border-gray-02 py-3 text-left"
               onClick={() => {
                 close();
-                onSelectFriend(f.result_code);
+                selectFriend(f, "ranking");
               }}
             >
               <span className="min-w-8 text-sm font-bold text-gray-07">{f.rank}위</span>
@@ -278,8 +310,14 @@ export default function ChemiGacha({
       "/result/" + encodeURIComponent(resultCode) + "#chemi-gacha",
       window.location.origin,
     );
+    url.searchParams.set("via", "gacha");
+    trackEvent({
+      gachaOwner,
+      ...GA_EVENTS.GACHA.SHARE,
+      shareMethod: canUseSystemShare() ? "system" : "copy_link",
+    });
     try {
-      await share({ text: "", url: url.href });
+      await share({ text: "", url: url.href }, { label: "gacha", gachaOwner });
       if (!canUseSystemShare()) toast.open("뽑기통 링크를 복사했어요");
     } catch {
       toast.open("뽑기통 링크를 복사하지 못했어요. 다시 시도해주세요.");
@@ -325,7 +363,7 @@ export default function ChemiGacha({
                       key={friend.result_code}
                       friend={friend}
                       style={position(visible.length, k, i)}
-                      onOpen={(selected) => onSelectFriend(selected.result_code)}
+                      onOpen={(selected) => selectFriend(selected, "capsule")}
                     />
                   ))}
                   {!list.length && onInvite && (
@@ -456,12 +494,20 @@ export default function ChemiGacha({
             prize={prize}
             name={nameOf(prize)}
             opened={opened}
-            onOpen={() => setOpened(true)}
+            onOpen={() => {
+              trackEvent({
+                gachaOwner,
+                ...GA_EVENTS.GACHA.OPEN,
+                missionId: missions[missionByCode[prize.result_code]].id,
+              });
+              setOpened(true);
+            }}
             onClose={() => result.current?.close()}
             rankings={friends}
             friendCode={prize.result_code}
           >
             <Mission
+              gachaOwner={gachaOwner}
               index={missionByCode[prize.result_code]}
               onNext={() => drawMission(prize.result_code)}
               mine={resultCode}
@@ -478,7 +524,7 @@ export default function ChemiGacha({
                 type="button"
                 onClick={() => {
                   result.current?.close();
-                  onSelectFriend(prize.result_code);
+                  selectFriend(prize, "mission");
                 }}
               >
                 케미 자세히 보기

@@ -25,7 +25,7 @@ import { useCompatibility } from "@/hooks/useCompatibility";
 import { useAssessmentResult } from "@/hooks/useAssessment";
 import { useToast } from "@/hooks/useToast";
 import { useFontsReady } from "@/hooks/useFontsReady";
-import { canUseSystemShare, share } from "@/utils/share";
+import { canUseSystemShare, copyForShare, share } from "@/utils/share";
 import { useChemiShareModal } from "@/hooks/useChemiShareModal";
 import { takeResultCode } from "@/lib/resultCode";
 import { usePrimaryResult } from "@/hooks/usePrimaryResult";
@@ -175,23 +175,28 @@ export default function CompatibilityPage() {
   // 주소창에 붙여넣어도 열리도록 클립보드에는 링크만 넣고, 시트를 닫아버린 사람도
   // 복사된 걸 알도록 토스트는 어느 환경에서든 띄운 뒤, 시트를 쓸 수 있으면 시트도 연다.
   const handleShare = async () => {
-    const url = new URL(window.location.href);
-    url.searchParams.delete("mission");
-    try {
-      await navigator.clipboard.writeText(url.href);
-    } catch {
-      // 클립보드 권한이 없는 환경에서도 공유 시트는 그대로 띄운다
-    }
+    const url = new URL("/compatibility", window.location.origin);
+    url.searchParams.set("mine", mine);
+    url.searchParams.set("friend", friend);
+    url.searchParams.set("via", "compatibility");
     trackEvent(GA_EVENTS.COMPATIBILITY.RESULT_SHARE);
-    openToast("케미 페이지 링크를 복사했어요");
+    try {
+      await copyForShare(url.href, { label: "compatibility" }, "copy_link");
+      openToast("케미 페이지 링크를 복사했어요");
+    } catch {
+      if (!canUseSystemShare()) openToast("링크를 복사하지 못했어요");
+    }
 
     // share() 의 폴백은 클립보드를 덮어쓰므로, 시트를 쓸 수 있을 때만 호출한다.
     if (canUseSystemShare()) {
-      await share({
-        title: data.headline,
-        text: data.description,
-        url: url.href,
-      });
+      await share(
+        {
+          title: data.headline,
+          text: data.description,
+          url: url.href,
+        },
+        { label: "compatibility" },
+      );
     }
   };
 
@@ -208,7 +213,7 @@ export default function CompatibilityPage() {
     const message = `${data.friend.nickname}님, 우리 새 결과로 케미 다시 봐요!\n${url.toString()}`;
 
     try {
-      await navigator.clipboard.writeText(message);
+      await copyForShare(message, { label: "케미페이지_새테스트요청" }, "copy_text");
       openToast("새 테스트 요청 링크를 복사했어요");
     } catch {
       if (!canUseSystemShare()) {
@@ -225,7 +230,7 @@ export default function CompatibilityPage() {
     // share() 의 폴백은 클립보드를 덮어쓰므로, 시트를 쓸 수 있을 때만 호출한다.
     if (canUseSystemShare()) {
       // 문구 안에 링크가 이미 있어 text 만 넘긴다(ShareData 주석 참고).
-      await share({ text: message });
+      await share({ text: message }, { label: "케미페이지_새테스트요청" });
     }
   };
 
@@ -325,6 +330,7 @@ export default function CompatibilityPage() {
           mine={mine}
           friend={friend}
           data={data}
+          missionId={mission.id}
           question={mission.question}
           myCode={inviter?.code}
           pending={primaryPending || loadingMine}

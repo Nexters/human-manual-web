@@ -3,7 +3,7 @@ import { useModal } from "@/hooks/useModal";
 import { useToast } from "@/hooks/useToast";
 import { trackEvent } from "@/lib/google-analytics";
 import { GA_EVENTS } from "@/lib/google-analytics/event";
-import { canUseSystemShare, share } from "@/utils/share";
+import { canUseSystemShare, copyForShare, share } from "@/utils/share";
 
 /** 홈, 결과지, 보관함, 케미 페이지에서 같은 케미 초대 팝업을 연다. */
 export function useChemiShareModal(
@@ -17,6 +17,7 @@ export function useChemiShareModal(
     if (!mine) return;
     const url = new URL("/", window.location.origin);
     url.searchParams.set("friend", mine.code);
+    if (place === "케미뽑기통") url.searchParams.set("via", "gacha");
     trackEvent({ ...GA_EVENTS.CHEMI_SHARE.OPEN, label: place });
     open({
       title: "케미 테스트",
@@ -28,7 +29,7 @@ export function useChemiShareModal(
           }
           onShare={async (message, variant) => {
             try {
-              await navigator.clipboard.writeText(message);
+              await copyForShare(message, { label: place, messageVariant: variant }, "copy_text");
               toast.open("문구를 복사했어요");
             } catch {
               if (!canUseSystemShare()) {
@@ -44,13 +45,13 @@ export function useChemiShareModal(
             });
             if (canUseSystemShare()) {
               // 문구 안에 링크가 이미 있어 text 만 넘긴다(ShareData 주석 참고).
-              await share({ text: message });
+              await share({ text: message }, { label: place, messageVariant: variant });
             }
             close();
           }}
           onCopyLink={async () => {
             try {
-              await navigator.clipboard.writeText(url.toString());
+              await copyForShare(url.toString(), { label: place }, "copy_link");
               trackEvent({
                 ...GA_EVENTS.CHEMI_SHARE.SHARE,
                 label: `${place}_링크복사`,

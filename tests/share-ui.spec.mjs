@@ -55,7 +55,7 @@ test("결과지 코드 UI를 제거해도 결과 공유와 케미 초대 링크�
   await page.getByRole("button", { name: "↗ 내 결과지 공유", exact: true }).click();
   await expect
     .poll(() => page.evaluate(() => window.copiedText))
-    .toBe("http://127.0.0.1:4173/result/STORYMIN");
+    .toBe("http://127.0.0.1:4173/result/STORYMIN?via=result");
   await expect(page.locator("body")).not.toContainText("코드");
   await expect(page.getByRole("textbox")).toHaveCount(0);
   await expect(page.getByText("나랑 케미 1위인 사람은 누구일까?")).toBeVisible();
@@ -86,6 +86,9 @@ test("친구 초대 링크는 미리보기와 테스트 시작으로 이어진�
   await page.getByRole("button", { name: "내 장난감 만들기", exact: true }).click();
   await enterProfile(page);
   await expect(page).toHaveURL("/test/1?friend=STORYFRI");
+  await expect
+    .poll(() => page.evaluate(() => window.gaEvents.some(([name]) => name === "question_view")))
+    .toBe(true);
   const events = await page.evaluate(() => window.gaEvents);
   expect(events.filter(([name]) => name !== "page_view").map(([name]) => name)).toEqual([
     "invite_landing",
@@ -174,7 +177,7 @@ for (const viewer of [
     await page.getByRole("button", { name: "↗ 이 결과지 공유", exact: true }).click();
     await expect
       .poll(() => page.evaluate(() => window.copiedText))
-      .toBe("http://127.0.0.1:4173/result/STORYFRI");
+      .toBe("http://127.0.0.1:4173/result/STORYFRI?via=result");
 
     await expect(page.getByText("두 사람의 케미 분석이 끝났어요!")).toBeVisible();
     await expect(page.getByText("우리 얼마나 잘 맞을까요?")).toBeVisible();
@@ -238,7 +241,7 @@ test("내 결과 없이 기본 친구 결과지를 열면 친구 기준의 케�
   await page.getByRole("button", { name: "↗ 이 결과지 공유", exact: true }).click();
   await expect
     .poll(() => page.evaluate(() => window.copiedText))
-    .toBe("http://127.0.0.1:4173/result/STORYFRI");
+    .toBe("http://127.0.0.1:4173/result/STORYFRI?via=result");
 });
 
 test("초대한 친구의 결과지에서는 저장된 내 결과와 친구의 케미를 조회한다", async ({ page }) => {
@@ -671,8 +674,8 @@ test("일반 유입 GA는 fbclid만으로 광고로 분류하지 않고 케미 �
     .toBe("standard");
 });
 
-async function openGacha(page, scores) {
-  await seedMine(page);
+async function openGacha(page, scores, own = true) {
+  if (own) await seedMine(page);
   await page.addInitScript((scores) => {
     const rankings = scores.map((score, i) => ({
       result_code: i === 0 ? "STORYFRI" : "FRI" + String(i).padStart(5, "0"),
@@ -743,7 +746,7 @@ test("케미 뽑기 한 칸에 몰린 친구 전체를 조회하고 뽑기통 �
   );
   await machine.getByRole("button", { name: "뽑기통 공유" }).click();
   const url = await page.evaluate(() => window.copiedText);
-  expect(url).toBe(new URL("/result/STORYMIN#chemi-gacha", page.url()).href);
+  expect(url).toBe(new URL("/result/STORYMIN?via=gacha#chemi-gacha", page.url()).href);
 
   const receiver = await page.context().newPage();
   await receiver.setViewportSize({ width: 375, height: 667 });
@@ -932,5 +935,137 @@ test("교체 전 케미 미션 링크와 새 밸런스 게임의 번호를 구�
     const dialog = page.getByRole("dialog", { name: "받은 케미 미션" });
     await dialog.getByRole("button", { name: /캡슐을 톡/ }).click();
     await expect(dialog.getByText(question)).toBeVisible();
+  }
+});
+
+test("뽑기 GA는 실제 노출, 개봉, 미션 변경, 복사 및 수신을 분리한다", async ({ page }) => {
+  await recordAnalytics(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const machine = await openGacha(page, [73]);
+  const events = () => page.evaluate(() => window.gaEvents);
+  await expect
+    .poll(async () => (await events()).filter(([n]) => n === "gacha_view").length)
+    .toBe(1);
+  await machine.getByRole("button", { name: "랜덤 케미 뽑기" }).click();
+  const dialog = page.getByRole("dialog", { name: "케미 뽑기 결과" });
+  const open = dialog.getByRole("button", { name: /캡슐을 톡/ });
+  await expect(open).toBeVisible();
+  expect((await events()).some(([n]) => n === "mission_view")).toBe(false);
+  await open.click();
+  await dialog.getByRole("button", { name: "다른 미션" }).click();
+  await dialog.getByRole("button", { name: /미션 보내기/ }).click();
+  const url = new URL((await page.evaluate(() => window.copiedText)).split("\n").at(-1));
+  const id = url.searchParams.get("mission");
+  const actions = (await events()).filter(([n]) => /^(gacha_|mission_|share_copy)/.test(n));
+  expect(actions.map(([n]) => n)).toEqual([
+    "gacha_view",
+    "gacha_draw",
+    "gacha_open",
+    "mission_view",
+    "mission_change",
+    "mission_view",
+    "mission_share",
+    "share_copy_success",
+  ]);
+  expect(actions.every(([, p]) => p.gacha_owner === "own")).toBe(true);
+  expect(actions.slice(-3).every(([, p]) => p.mission_id === id)).toBe(true);
+  expect(actions[4][1].mission_id).not.toBe(id);
+  await page.goto(url.href);
+  await page.getByRole("button", { name: /캡슐을 톡/ }).click();
+  await page.getByText("우리 케미 자세히 보기").click();
+  const received = (await events()).filter(([n]) => n.startsWith("mission_"));
+  expect(received.map(([n]) => n)).toEqual([
+    "mission_landing",
+    "mission_open",
+    "mission_detail_click",
+  ]);
+  expect(
+    received.every(([, p]) => p.source_detail === "mission_share" && p.mission_id === id),
+  ).toBe(true);
+});
+
+test("공유 GA는 뽑기통 초대 위치와 시스템 공유 취소를 분리한다", async ({ page }) => {
+  await recordAnalytics(page);
+  const machine = await openGacha(page, [81]);
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, "share", {
+      configurable: true,
+      value: async () => {
+        throw new DOMException("cancel", "AbortError");
+      },
+    }),
+  );
+  await machine.getByRole("button", { name: "뽑기통 공유" }).click();
+  await machine.getByRole("button", { name: "케미 캡슐 더 모으기" }).click();
+  await page.getByRole("button", { name: "링크만 복사하기" }).click();
+  const events = await page.evaluate(() => window.gaEvents);
+  expect(events.map(([n]) => n)).toContain("share_system_cancel");
+  expect(events.map(([n]) => n)).not.toContain("share_system_complete");
+  expect(events.find(([n]) => n === "chemi_test_open")[1].event_label).toBe("케미뽑기통");
+  const receiver = await page.context().newPage();
+  await page.evaluate(() => localStorage.removeItem("pakit-result-code"));
+  await recordAnalytics(receiver);
+  await receiver.goto(await page.evaluate(() => window.copiedText));
+  await expect
+    .poll(() =>
+      receiver.evaluate(
+        () => window.gaEvents.find(([n]) => n === "invite_landing")?.[1].source_detail,
+      ),
+    )
+    .toBe("gacha_invite");
+  await receiver.close();
+});
+
+test("공유 GA는 새 링크의 출처를 구분하고 새로고침과 내부 이동을 중복 집계하지 않는다", async ({
+  page,
+}) => {
+  await recordAnalytics(page);
+  for (const [path, event, detail] of [
+    ["/result/STORYMIN?via=result", "result_share_landing", "result_share"],
+    [
+      "/compatibility?mine=STORYMIN&friend=STORYFRI&via=compatibility",
+      "compatibility_share_landing",
+      "compatibility_share",
+    ],
+    ["/result/STORYMIN?via=gacha#chemi-gacha", "gacha_landing", "gacha_share"],
+  ]) {
+    await page.goto(path);
+    await expect
+      .poll(() =>
+        page.evaluate(
+          (event) => window.gaEvents.filter(([n]) => n === event).map(([, p]) => p.source_detail),
+          event,
+        ),
+      )
+      .toEqual([detail]);
+  }
+  await page.reload();
+  await expect(page.getByRole("region", { name: "케미 뽑기" })).toBeVisible();
+  expect(await page.evaluate(() => window.gaEvents.some(([n]) => n === "gacha_landing"))).toBe(
+    false,
+  );
+});
+
+test("방문자의 뽑기와 미션 공유 GA는 남의 뽑기통으로 구분한다", async ({ page }) => {
+  await recordAnalytics(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const machine = await openGacha(page, [82], false);
+  await machine.getByRole("button", { name: "랜덤 케미 뽑기" }).click();
+  const dialog = page.getByRole("dialog", { name: "케미 뽑기 결과" });
+  await dialog.getByRole("button", { name: /캡슐을 톡/ }).click();
+  await dialog.getByRole("button", { name: /미션 보내기/ }).click();
+  expect(await page.evaluate(() => window.copiedText)).toContain(
+    "mine=STORYMIN&friend=STORYFRI&mission=",
+  );
+  const events = await page.evaluate(() => window.gaEvents);
+  for (const action of [
+    "gacha_view",
+    "gacha_draw",
+    "gacha_open",
+    "mission_view",
+    "mission_share",
+    "share_copy_success",
+  ]) {
+    expect(events.find(([n]) => n === action)?.[1].gacha_owner, action).toBe("other");
   }
 });

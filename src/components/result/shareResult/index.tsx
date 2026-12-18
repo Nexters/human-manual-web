@@ -4,6 +4,7 @@ import Spinner from "@/components/shared/Spinner";
 import { useToast } from "@/hooks/useToast";
 import { useFriendNavigate } from "@/hooks/useFriendNavigate";
 import { useTestStore } from "@/stores/testStore";
+import { copyForShare } from "@/utils/share";
 import { trackEvent } from "@/lib/google-analytics";
 import { GA_EVENTS } from "@/lib/google-analytics/event";
 import { entryState } from "@/lib/google-analytics/entry";
@@ -89,12 +90,14 @@ export default function ShareResult({
     // 결과 코드가 경로에 담긴 실제 결과지 링크를 복사한다.
     const url = new URL(`/result/${inviteCode}`, window.location.origin);
 
-    try {
-      await navigator.clipboard.writeText(url.toString());
-    } catch {
-      // 클립보드 권한이 없는 환경에서도 복사 완료 토스트는 그대로 노출
-    }
+    url.searchParams.set("via", "result");
     trackEvent({ ...GA_EVENTS.RESULT.LINK_COPY, label: isMyResult ? "내결과" : "남의결과" });
+    try {
+      await copyForShare(url.toString(), { label: "result" }, "copy_link");
+    } catch {
+      openToast("결과지 링크를 복사하지 못했어요");
+      return;
+    }
     openToast("결과지 링크를 복사했어요");
   };
 

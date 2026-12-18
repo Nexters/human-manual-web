@@ -1,3 +1,5 @@
+import { findMission } from "@/components/result/chemiGacha/missions";
+import { GA_EVENTS } from "./event";
 import { takeResultCode } from "@/lib/resultCode";
 
 declare global {
@@ -38,12 +40,91 @@ function resolveSource() {
 
 const funnelSource = isProduction ? resolveSource() : "standard";
 
+// 공유 유입은 문서 진입 시 판정한다. 앱 내부의 결과 조회·내 뽑기통 이동은 제외한다.
+function resolveLanding() {
+  const { pathname, search } = window.location;
+  const params = new URLSearchParams(search);
+  const via = params.get("via");
+  if (
+    pathname === "/compatibility" &&
+    takeResultCode(params.get("mine")) &&
+    takeResultCode(params.get("friend"))
+  ) {
+    const mission = findMission(params.get("mission"));
+    if (mission)
+      return {
+        detail: "mission_share",
+        event: { ...GA_EVENTS.MISSION.LANDING, missionId: mission.id },
+      };
+    if (via === "compatibility")
+      return {
+        detail: "compatibility_share",
+        event: GA_EVENTS.SHARE.COMPATIBILITY_LANDING,
+      };
+  }
+  if (pathname.startsWith("/result/") && takeResultCode(pathname.slice(8))) {
+    if (via === "gacha") return { detail: "gacha_share", event: GA_EVENTS.GACHA.LANDING };
+    if (via === "result")
+      return {
+        detail: "result_share",
+        event: GA_EVENTS.SHARE.RESULT_LANDING,
+      };
+  }
+  return { detail: funnelSource === "invite" && via === "gacha" ? "gacha_invite" : funnelSource };
+}
+
+const navigationType = isProduction
+  ? (performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined)?.type
+  : undefined;
+const landing = isProduction ? resolveLanding() : { detail: "standard" };
+let landingPending = isProduction && (navigationType ?? "navigate") === "navigate";
+
+function resolveDetail() {
+  const key = "pakit:source-detail";
+  const resume =
+    navigationType === "reload" ||
+    window.location.pathname.startsWith("/test/") ||
+    new URLSearchParams(window.location.search).get("restore") === "1";
+  try {
+    const previous = sessionStorage.getItem(key);
+    if (
+      resume &&
+      !landing.event &&
+      previous &&
+      [
+        "gacha_share",
+        "gacha_invite",
+        "mission_share",
+        "compatibility_share",
+        "result_share",
+      ].includes(previous)
+    ) {
+      return previous;
+    }
+    sessionStorage.setItem(key, landing.detail);
+  } catch {
+    // 저장소가 차단된 환경에서도 현재 문서의 유입 구분은 유지한다.
+  }
+  return landing.detail;
+}
+
+const sourceDetail = isProduction ? resolveDetail() : "standard";
+
 function send(action: string, params: Record<string, unknown>) {
-  if (isProduction) window.gtag?.("event", action, { funnel_source: funnelSource, ...params });
+  if (isProduction)
+    window.gtag?.("event", action, {
+      funnel_source: funnelSource,
+      source_detail: sourceDetail,
+      ...params,
+    });
 }
 
 export const trackPageView = (path: string) => {
   send("page_view", { page_path: path });
+  if (landingPending && landing.event) {
+    landingPending = false;
+    trackEvent(landing.event);
+  }
 };
 
 // 화면 순서가 바뀌면 버전을 올린다. 채점 계약의 assessment_version과 별개다.
@@ -72,6 +153,8 @@ export type GaEvent = {
   action: string;
   category: string;
   label?: string;
+  missionId?: string;
+  gachaOwner?: "own" | "other";
   messageVariant?: string;
   shareMethod?: "copy_text" | "copy_link" | "system";
 };
@@ -81,6 +164,8 @@ export const trackEvent = (params: GaEvent) => {
   send(params.action, {
     event_category: params.category,
     event_label: params.label,
+    ...(params.gachaOwner && { gacha_owner: params.gachaOwner }),
+    ...(params.missionId && { mission_id: params.missionId }),
     ...(params.shareMethod && { share_method: params.shareMethod }),
     ...(params.messageVariant && { message_variant: params.messageVariant }),
   });

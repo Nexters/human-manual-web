@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import SaveResultPrompt from "@/components/auth/SaveResultPrompt";
@@ -26,6 +26,7 @@ import { useChemiShareModal } from "@/hooks/useChemiShareModal";
 import { useToast } from "@/hooks/useToast";
 import { usePrimaryResult } from "@/hooks/usePrimaryResult";
 import { useMyResultStore } from "@/stores/myResultStore";
+import TrackOnView from "@/components/shared/TrackOnView";
 import { trackEvent } from "@/lib/google-analytics";
 import { GA_EVENTS } from "@/lib/google-analytics/event";
 import { entryState } from "@/lib/google-analytics/entry";
@@ -60,10 +61,9 @@ export default function ResultPage() {
   const { data: friendData } = useAssessmentResult(friendCode ?? "");
   const { data: rankingData } = useCompatibilityRanking(id ?? "");
   const inviteCode = myResultCode ?? id;
-  const openChemiTestModal = useChemiShareModal(
-    inviteCode ? { code: inviteCode } : undefined,
-    "결과지",
-  );
+  const inviter = inviteCode ? { code: inviteCode } : undefined;
+  const openChemiTestModal = useChemiShareModal(inviter, "결과지");
+  const openGachaInvite = useChemiShareModal(inviter, "케미뽑기통");
   const { open: openToast } = useToast();
   const [checkingChemi, setCheckingChemi] = useState(false);
   const fontsReady = useFontsReady(RESULT_PAGE_FONT_SPECS);
@@ -80,6 +80,16 @@ export default function ResultPage() {
   // 이 브라우저의 결과와 계정에 보관된 결과를 모두 내 것으로 본다.
   const isMyResult =
     id === localResultCode || Boolean(account.data?.items.some((item) => item.result_code === id));
+  const gachaFirst = (rankingData?.rankings.length ?? 0) > 0;
+  const gachaOwner = isMyResult ? "own" : "other";
+  const gachaViewEvent = useMemo(
+    () =>
+      ({
+        ...(gachaFirst ? GA_EVENTS.GACHA.VIEW : GA_EVENTS.GACHA.EMPTY_VIEW),
+        gachaOwner,
+      }) as const,
+    [gachaFirst, gachaOwner],
+  );
   // 계정 결과 조회가 끝나야 내 것인지 정해지므로 그 뒤에 센다.
   useEffect(() => {
     if (!data || !id || primaryPending || !firstInSession(`result:${id}`)) return;
@@ -155,16 +165,17 @@ export default function ResultPage() {
     );
   };
 
-  const gachaFirst = (rankingData?.rankings.length ?? 0) > 0;
   const gacha = rankingData && (
-    <ChemiGacha
-      resultCode={rankingData.result_code}
-      nickname={resultNickname}
-      friends={rankingData.rankings}
-      key={id}
-      onInvite={viewingSomeoneElse ? undefined : openChemiTestModal}
-      onSelectFriend={(friendResultCode) => navigateToCompatibility(id ?? "", friendResultCode)}
-    />
+    <TrackOnView event={gachaViewEvent} onceKey={`gacha:${id}:${gachaFirst}`} key={id}>
+      <ChemiGacha
+        gachaOwner={gachaOwner}
+        resultCode={rankingData.result_code}
+        nickname={resultNickname}
+        friends={rankingData.rankings}
+        onInvite={viewingSomeoneElse ? undefined : openGachaInvite}
+        onSelectFriend={(friendResultCode) => navigateToCompatibility(id ?? "", friendResultCode)}
+      />
+    </TrackOnView>
   );
 
   return (

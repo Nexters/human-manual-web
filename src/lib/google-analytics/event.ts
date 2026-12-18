@@ -7,6 +7,36 @@
 // - 문항은 question_view / question_complete와 고정 question_id로 비교한다.
 // - 결제 완료는 GA4 기본 이벤트라 trackPurchase 로 보낸다.
 export const GA_EVENTS = {
+  GACHA: {
+    VIEW: { action: "gacha_view", category: "gacha", label: "ready" },
+    EMPTY_VIEW: { action: "gacha_view", category: "gacha", label: "empty" },
+    DRAW: { action: "gacha_draw", category: "gacha" },
+    OPEN: { action: "gacha_open", category: "gacha" },
+    REDRAW: { action: "gacha_redraw", category: "gacha" },
+    REOPEN: { action: "gacha_reopen", category: "gacha" },
+    FRIEND_CLICK: { action: "gacha_friend_click", category: "gacha" },
+    RANKING_OPEN: { action: "gacha_ranking_open", category: "gacha" },
+    SHARE: { action: "gacha_share", category: "gacha" },
+    LANDING: { action: "gacha_landing", category: "gacha" },
+  },
+  MISSION: {
+    VIEW: { action: "mission_view", category: "mission" },
+    CHANGE: { action: "mission_change", category: "mission" },
+    SHARE: { action: "mission_share", category: "mission" },
+    LANDING: { action: "mission_landing", category: "mission" },
+    OPEN: { action: "mission_open", category: "mission" },
+    DRAW_CLICK: { action: "mission_draw_click", category: "mission" },
+    DETAIL_CLICK: { action: "mission_detail_click", category: "mission" },
+  },
+  SHARE: {
+    RESULT_LANDING: { action: "result_share_landing", category: "share" },
+    COMPATIBILITY_LANDING: { action: "compatibility_share_landing", category: "share" },
+    COPY_SUCCESS: { action: "share_copy_success", category: "share" },
+    COPY_FAIL: { action: "share_copy_fail", category: "share" },
+    SYSTEM_COMPLETE: { action: "share_system_complete", category: "share" },
+    SYSTEM_CANCEL: { action: "share_system_cancel", category: "share" },
+    SYSTEM_FAIL: { action: "share_system_fail", category: "share" },
+  },
   ONBOARDING: {
     HOME_VIEW: { action: "home_view", category: "onboarding" },
     INVITE_PREVIEW_VIEW: { action: "invite_preview_view", category: "onboarding" },

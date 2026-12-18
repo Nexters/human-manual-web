@@ -99,7 +99,7 @@ test("대표 결과는 오래된 브라우저 값보다 우선하며 친구 결�
   await page.getByRole("button", { name: "↗ 이 결과지 공유", exact: true }).click();
   await expect
     .poll(() => page.evaluate(() => window.copiedText))
-    .toBe("http://127.0.0.1:4173/result/STORYMIN");
+    .toBe("http://127.0.0.1:4173/result/STORYMIN?via=result");
   await page.goto("/result/STORYMIN?friend=STORYMIN");
   await page.getByRole("button", { name: "💞 지은님과 케미 확인하기", exact: true }).click();
   await expect(page).toHaveURL("/compatibility?mine=STORYFRI&friend=STORYMIN");

@@ -29,3 +29,32 @@ GA4 관리 → 맞춤 정의에서 아래 이벤트 범위 측정기준의 등�
 홈의 유효한 형식의 friend 파라미터를 우선한다. 그 외 gclid 또는 유료 utm_medium(예시 paid_social, cpc, cpm)이 있으면 paid다. 광고 링크에는 `?utm_source=instagram&utm_medium=paid_social&utm_campaign=winter`처럼 명시한다. fbclid만 있거나 출처가 불분명하면 standard다. 케미 결과 URL의 friend는 초대로 분류하지 않는다. SPA 이동 중 분류를 유지하고 새로고침과 문항 복귀 등에서는 탭 저장소를 사용한다.
 
 개발 서버에서는 GA 스크립트를 로드하지 않는다. 로컬 테스트는 gtag를 대체해 매개변수와 순서를 확인한다. 운영에서 직접 수행한 테스트는 자동으로 제외되지 않는다.
+
+## 뽑기통·미션 공유 분석
+
+기존 funnel_source는 그대로 둔다. GA4에서 이벤트 범위로 `source_detail`, `gacha_owner`, `mission_id`를 추가하고, `event_label`과 `share_method`도 등록 여부를 확인한다. 미션 ID는 링크에 쓰는 고정 번호다. 질문 본문과 닉네임을 이벤트 매개변수로 추가하지 않는다.
+
+| source_detail | 공유 링크 | 방문 이벤트 |
+| --- | --- | --- |
+| invite | 기존 친구 초대 | invite_landing |
+| gacha_invite | 뽑기통에서 보낸 친구 초대, via=gacha | invite_landing |
+| result_share | 개인 결과지, via=result | result_share_landing |
+| compatibility_share | 둘의 케미 결과, via=compatibility | compatibility_share_landing |
+| gacha_share | 뽑기통, via=gacha와 #chemi-gacha | gacha_landing |
+| mission_share | 유효한 mission 번호가 있는 케미 링크 | mission_landing |
+
+그 외에는 paid 또는 standard 등 기존 분류를 따른다. 새 링크 표시는 배포 이후에 복사한 링크부터 붙는다. 표시가 없는 예전 결과지·케미·뽑기통 주소는 직접 방문과 구분할 수 없다. 메신저 종류는 알 수 없다. 미션을 열고 내 뽑기통으로 이동해도 유입은 mission_share로 유지된다.
+
+초대 외 네 가지 방문 이벤트는 문서 첫 진입 시 전송한다. SPA 내부 이동, 새로고침, 뒤로 가기는 제외한다. 발신자 본인의 재방문과 별도 탭에서 다시 연 방문은 포함될 수 있다. 방문 이벤트는 링크가 열린 시점이므로 실제 화면 표시나 미션 개봉과 구분한다.
+
+### 지표별 탐색 순서
+
+- 뽑기통 노출·조작, 미션 카드와 해당 공유 결과의 gacha_owner는 브라우저 또는 계정에 보관된 내 결과면 own, 그 외에는 other다. 동일인이 다른 기기에서 로그아웃 상태로 열면 other로 집계될 수 있다.
+- 뽑기 이용률은 gacha_view 중 event_label이 ready인 사용자 → gacha_draw로 본다. empty는 친구가 없어 뽑을 수 없는 상태다. 화면 상단 절반에 섹션이 들어오면 탭·결과·상태별로 한 번 센다.
+- gacha_draw → gacha_open → mission_view → mission_share → share_copy_success 순으로 본다. 마지막 이벤트의 event_label은 mission으로 제한한다. gacha_redraw는 다시 뽑기, gacha_reopen은 배출구에서 이전 카드 다시 보기다.
+- mission_change에는 교체 전 번호가, 다음 mission_view에는 새 번호가 찍힌다. 배출구에서 다시 열어도 mission_view가 기록된다. 질문별 반응은 mission_id별 노출 사용자 대비 공유 시도 사용자를 비교한다.
+- gacha_friend_click의 event_label은 capsule, ranking, mission으로 상세 페이지 진입 버튼을 구분한다. gacha_ranking_open은 all과 tier로 전체 순위와 조합별 순위를 구분한다.
+- 수신자 행동은 mission_landing → mission_open → mission_detail_click 또는 mission_draw_click 순으로 본다. mission_draw_click의 event_label은 gacha 또는 test다.
+- 뽑기통 공유 버튼은 gacha_share, 뽑기통에서 친구를 초대하는 버튼은 chemi_test_open의 케미뽑기통 라벨로 본다. 기존 결과지의 케미 도전장 보내기는 결과지 라벨을 유지한다.
+- share_copy_success와 share_copy_fail은 클립보드 결과다. share_system_complete, share_system_cancel, share_system_fail은 시스템 공유 API의 처리 결과다. 취소는 AbortError 기준이다. 복사 후 공유창을 여는 버튼에서는 두 결과가 모두 기록될 수 있어 합산하지 않는다.
+- 발신과 수신은 서로 다른 사용자의 행동이다. 링크에 발송별 식별자가 없으므로 같은 사용자 퍼널로 연결하거나 실제 메시지 전송 건수로 해석하지 않는다.

@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useCompatibilityRanking } from "@/hooks/useCompatibility";
 import type { CompatibilityOutput } from "@/types/compatibility";
+import { trackEvent } from "@/lib/google-analytics";
+import { GA_EVENTS } from "@/lib/google-analytics/event";
 import CapsuleReveal from "./CapsuleReveal";
 import styles from "./Gacha.module.css";
 
@@ -9,12 +11,21 @@ type Props = {
   mine: string;
   friend: string;
   data: CompatibilityOutput;
+  missionId: string;
   question: string;
   myCode?: string;
   pending: boolean;
 };
 
-export default function ReceivedMission({ mine, friend, data, question, myCode, pending }: Props) {
+export default function ReceivedMission({
+  mine,
+  friend,
+  data,
+  missionId,
+  question,
+  myCode,
+  pending,
+}: Props) {
   const navigate = useNavigate();
   const dialog = useRef<HTMLDialogElement>(null);
   const [opened, setOpened] = useState(false);
@@ -42,7 +53,10 @@ export default function ReceivedMission({ mine, friend, data, question, myCode, 
         rankings={ranking?.rankings}
         friendCode={friend}
         opened={opened}
-        onOpen={() => setOpened(true)}
+        onOpen={() => {
+          trackEvent({ ...GA_EVENTS.MISSION.OPEN, missionId });
+          setOpened(true);
+        }}
         onClose={close}
       >
         <div className={styles.mission}>
@@ -51,7 +65,14 @@ export default function ReceivedMission({ mine, friend, data, question, myCode, 
           </div>
           <p>{question}</p>
         </div>
-        <button type="button" className={styles.send} onClick={close}>
+        <button
+          type="button"
+          className={styles.send}
+          onClick={() => {
+            trackEvent({ ...GA_EVENTS.MISSION.DETAIL_CLICK, missionId });
+            close();
+          }}
+        >
           우리 케미 자세히 보기
         </button>
         <div className={styles.actions}>
@@ -59,6 +80,11 @@ export default function ReceivedMission({ mine, friend, data, question, myCode, 
             type="button"
             disabled={pending}
             onClick={() => {
+              trackEvent({
+                ...GA_EVENTS.MISSION.DRAW_CLICK,
+                missionId,
+                label: myCode ? "gacha" : "test",
+              });
               navigate(
                 myCode
                   ? "/result/" + encodeURIComponent(myCode) + "#chemi-gacha"

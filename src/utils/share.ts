@@ -1,3 +1,22 @@
+import { trackEvent, type GaEvent } from "@/lib/google-analytics";
+import { GA_EVENTS } from "@/lib/google-analytics/event";
+
+type ShareContext = Pick<GaEvent, "label" | "gachaOwner" | "missionId" | "messageVariant">;
+
+export async function copyForShare(
+  text: string,
+  context: ShareContext,
+  method: "copy_text" | "copy_link",
+) {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch (error) {
+    trackEvent({ ...GA_EVENTS.SHARE.COPY_FAIL, ...context, shareMethod: method });
+    throw error;
+  }
+  trackEvent({ ...GA_EVENTS.SHARE.COPY_SUCCESS, ...context, shareMethod: method });
+}
+
 export type ShareData = {
   /**
    * 채팅 앱은 title 을 메시지 맨 앞에 그대로 이어붙인다.
@@ -22,15 +41,22 @@ export function canUseSystemShare() {
  * Web Share API를 지원하면 시스템 공유 시트를 띄우고,
  * 지원하지 않으면 URL을 클립보드로 복사한다.
  */
-export async function share(data: ShareData) {
+export async function share(data: ShareData, context: ShareContext) {
   if (canUseSystemShare()) {
     try {
       await navigator.share(data);
-    } catch {
-      // 사용자가 공유를 취소한 경우 등은 무시한다.
+    } catch (error) {
+      const event =
+        error instanceof Error && error.name === "AbortError"
+          ? GA_EVENTS.SHARE.SYSTEM_CANCEL
+          : GA_EVENTS.SHARE.SYSTEM_FAIL;
+      trackEvent({ ...event, ...context, shareMethod: "system" });
+      return;
     }
+    // 공유 시트 처리 완료이며 실제 메시지 전달 여부는 알 수 없다.
+    trackEvent({ ...GA_EVENTS.SHARE.SYSTEM_COMPLETE, ...context, shareMethod: "system" });
     return;
   }
 
-  await navigator.clipboard.writeText(data.url ?? data.text);
+  await copyForShare(data.url ?? data.text, context, data.url ? "copy_link" : "copy_text");
 }
