@@ -60,11 +60,14 @@ test("결과지 코드 UI를 제거해도 결과 공유와 케미 초대 링크�
   await expect(page.getByRole("textbox")).toHaveCount(0);
   await expect(page.getByText("친구와의 진짜 케미를 알아볼까요?")).toBeVisible();
   await expect(page.getByText("여기까지 했는데, 나만 보기 아깝잖아요")).toBeVisible();
-  await page.getByRole("button", { name: "친구에게 케미 테스트 공유하기", exact: true }).first().click();
+  await page
+    .getByRole("button", { name: "친구에게 케미 테스트 공유하기", exact: true })
+    .first()
+    .click();
   await expect(page.getByRole("textbox", { name: "친구에게 보낼 문구" })).toHaveValue(
     /friend=STORYMIN/,
   );
-  await page.getByRole("button", { name: "멘트 바꾸기" }).click();
+  await expect(page.getByRole("button", { name: "멘트 바꾸기" })).toHaveCount(0);
   await page.getByRole("button", { name: "링크만 복사하기", exact: true }).click();
   await expect
     .poll(() => page.evaluate(() => window.copiedText))
@@ -224,9 +227,9 @@ test("초대 미리보기에서 친구 결과지를 구경한 뒤 테스트해�
     .getByRole("button", { name: "나도 테스트하고 케미 보기", exact: true })
     .first();
   await expect(start).toBeVisible();
-  await expect(page.getByRole("button", { name: "친구에게 케미 테스트 공유하기", exact: true })).toHaveCount(
-    0,
-  );
+  await expect(
+    page.getByRole("button", { name: "친구에게 케미 테스트 공유하기", exact: true }),
+  ).toHaveCount(0);
   await expect(page.getByRole("button", { name: "↗ 이 결과지 공유", exact: true })).toBeVisible();
   await start.click();
   await expect(page).toHaveURL("/?friend=STORYFRI&start=1");
@@ -341,29 +344,30 @@ test("이미 로그인한 사용자는 로컬 결과가 없어도 계정 결과�
   await expect(page).toHaveURL("/compatibility?mine=STORYMIN&friend=STORYFRI");
 });
 
-test("케미 이력이 없는 내 결과에도 빈 케미 뽑기통과 초대 팝업을 보여준다", async ({ page }) => {
+test("케미 이력이 없는 내 결과에도 빈 장난감 지도와 초대 팝업을 보여준다", async ({ page }) => {
   await seedMine(page);
   await page.goto("/result/STORYMIN");
-  await expect(page.getByText("지은님의 케미 뽑기통", { exact: true })).toBeVisible();
+  await expect(page.getByText("지은님의 장난감 지도", { exact: true })).toBeVisible();
   await expect(
     page.getByText("친구와 케미를 보면 이곳에 하나씩 모여요", { exact: true }),
   ).toBeVisible();
-  const machine = page.getByRole("region", { name: "케미 뽑기" });
+  const map = page.getByRole("region", { name: "장난감 지도" });
   const invite = page.getByRole("button", { name: "친구에게 케미 테스트 공유하기", exact: true });
   await expect(invite).toBeVisible();
-  expect((await invite.boundingBox()).y).toBeLessThan((await machine.boundingBox()).y);
-  await expect(machine.getByRole("button", { name: "랜덤 케미 뽑기" })).toBeDisabled();
-  await machine.getByRole("button", { name: "케미 캡슐 더 모으기" }).click();
+  expect((await invite.boundingBox()).y).toBeLessThan((await map.boundingBox()).y);
+  await expect(map.getByRole("button", { name: "내 장난감 지도 공유" })).toHaveCount(0);
+  await expect(page.getByText("장난감 설명서 보러가기")).toHaveCount(1);
+  await map.getByRole("button", { name: "내 지도에 친구 데려오기" }).click();
   await expect(page.getByRole("textbox", { name: "친구에게 보낼 문구" })).toHaveValue(
     /friend=STORYMIN/,
   );
 });
 
-test("초대한 친구의 빈 뽑기통에서는 그 친구와 케미를 보는 흐름으로 연결한다", async ({ page }) => {
+test("초대한 친구의 빈 지도에서는 그 친구와 케미를 보는 흐름으로 연결한다", async ({ page }) => {
   await page.goto("/result/STORYFRI?friend=STORYFRI");
-  const machine = page.getByRole("region", { name: "케미 뽑기" });
-  await expect(machine.getByRole("button", { name: "랜덤 케미 뽑기" })).toBeDisabled();
-  await expect(machine.getByText("케미 캡슐 더 모으기")).toHaveCount(0);
+  const map = page.getByRole("region", { name: "장난감 지도" });
+  await expect(map).toBeVisible();
+  await expect(map.getByText("내 지도에 친구 데려오기")).toHaveCount(0);
   await page.getByRole("button", { name: "나도 테스트하고 케미 보기", exact: true }).click();
   await expect(page).toHaveURL("/?friend=STORYFRI&start=1");
 });
@@ -374,7 +378,7 @@ test("점수 아래에서 현재 보는 사람의 대표 결과로 새 친구를
   await expect(page.getByText("82점 넘을 것 같은 친구 있어?")).toBeVisible();
   await page.getByRole("button", { name: /다른 친구와도 케미 보기/ }).click();
   await expect(page.getByRole("textbox", { name: "친구에게 보낼 문구" })).toHaveValue(
-    /진짜 신박한 테스트 찾았다\. 케미 80점 넘으면 치킨 콜\? 🍗\nhttp:\/\/127\.0\.0\.1:4173\/\?friend=STORYMIN$/,
+    /\p{Extended_Pictographic}\nhttp:\/\/127\.0\.0\.1:4173\/\?friend=STORYMIN$/u,
   );
 });
 
@@ -609,13 +613,15 @@ test("성향 분석은 친밀 점수 50부터 오른쪽을 강조한다", async 
   }
 });
 
-test("멘트 바꾸기는 일곱 문구를 순환하고 선택한 문구와 초대 링크를 그대로 공유한다", async ({
+test("초대 문구는 열 때마다 일곱 문구 중 하나를 고르고 그 문구와 링크를 그대로 공유한다", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await recordAnalytics(page);
   await seedMine(page);
   await page.addInitScript(() => {
+    // 무작위 선택을 고정해 두 번째 문구(casual)가 나오게 한다.
+    Math.random = () => 0.2;
     Object.defineProperty(navigator, "share", {
       configurable: true,
       value: async (data) => {
@@ -627,27 +633,16 @@ test("멘트 바꾸기는 일곱 문구를 순환하고 선택한 문구와 초�
   await page.getByRole("button", { name: "친구에게 케미 테스트 공유하기" }).first().click();
   const preview = page.getByRole("textbox", { name: "친구에게 보낼 문구" });
   await expect(page.getByRole("dialog", { name: "케미 테스트", exact: true })).toBeVisible();
-  const change = page.getByRole("button", { name: "멘트 바꾸기" });
-  await expect(change).toBeInViewport();
-  const first = await preview.inputValue();
-  const seen = new Set();
-  for (let i = 0; i < 7; i++) {
-    const text = await preview.inputValue();
-    expect(text.split("\n").slice(1)).toEqual(["http://127.0.0.1:4173/?friend=STORYMIN"]);
-    expect(text.split("\n")[0]).toMatch(/\p{Extended_Pictographic}/u);
-    seen.add(text);
-    await change.click();
-  }
-  expect(seen.size).toBe(7);
-  await expect(preview).toHaveValue(first);
-  await change.click();
   const selected = await preview.inputValue();
-  expect(selected).not.toBe(first);
+  expect(selected.split("\n")).toEqual([
+    "야 이거 해봐ㅋㅋ 우리 몇 점 나오는지 궁금함 👀",
+    "http://127.0.0.1:4173/?friend=STORYMIN",
+  ]);
+  await expect(page.getByRole("button", { name: "복사 후 친구에게 공유" })).toBeInViewport();
   await page.getByRole("button", { name: "복사 후 친구에게 공유" }).click();
   await expect.poll(() => page.evaluate(() => window.sharedData)).toEqual({ text: selected });
   expect(await page.evaluate(() => window.copiedText)).toBe(selected);
   const events = await page.evaluate(() => window.gaEvents);
-  expect(events.filter(([name]) => name === "chemi_message_change")).toHaveLength(8);
   expect(events.filter(([name]) => name === "chemi_share")).toEqual([
     [
       "chemi_share",
@@ -684,6 +679,119 @@ test("일반 유입 GA는 fbclid만으로 광고로 분류하지 않고 케미 �
     .toBe("standard");
 });
 
+// 장난감 지도. friends 는 [점수, 구역] 목록이다.
+async function openMap(page, friends, own = true) {
+  if (own) await seedMine(page);
+  await page.addInitScript((friends) => {
+    const rankings = friends.map(([score, area], i) => ({
+      result_code: i === 0 ? "STORYFRI" : "FRI" + String(i).padStart(5, "0"),
+      nickname: i === 0 ? "선우" : "친구" + i,
+      score,
+      rank: i + 1,
+      noun: "팽이",
+      result_name: "장난감",
+      character_id: "spinning-top",
+      image_url: "/src/assets/img/compatibility-spinning-top.png",
+      tested_at: "2026-01-01T00:00:00Z",
+      best_area: area,
+    }));
+    localStorage.setItem("pakit-auth-mock-ranking:STORYMIN", JSON.stringify(rankings));
+  }, friends);
+  await page.goto("/result/STORYMIN");
+  const map = page.getByRole("region", { name: "장난감 지도" });
+  await map.scrollIntoViewIfNeeded();
+  return map;
+}
+
+test("장난감 지도는 친구를 가장 잘 맞는 구역에 모으고 상세에서 케미로 이동한다", async ({
+  page,
+}) => {
+  const map = await openMap(page, [
+    [88, "distance"],
+    [80, "distance"],
+    [76, "pace"],
+    [70, null],
+  ]);
+  await expect(map.getByText("지은님의 장난감 지도", { exact: true })).toBeVisible();
+  await expect(map.getByText("친구 3명")).toBeVisible();
+  await expect(map.getByRole("button", { name: /, 안전지대$/ })).toHaveCount(2);
+  await expect(map.getByRole("button", { name: "친구2, 도파민 메이트" })).toBeVisible();
+  await map.getByRole("button", { name: "선우, 안전지대" }).click();
+  const detail = page.getByRole("dialog");
+  await expect(detail.getByText("선우님은 지은님의 안전지대")).toBeVisible();
+  await detail.getByRole("button", { name: "둘의 케미 자세히 보기" }).click();
+  await expect(page).toHaveURL("/compatibility?mine=STORYMIN&friend=STORYFRI");
+});
+
+test("장난감 지도 한 구역에 몰린 친구도 모두 올리고, 고른 캡슐을 맨 앞으로 꺼낸다", async ({
+  page,
+}) => {
+  const map = await openMap(
+    page,
+    Array.from({ length: 12 }, () => [90, "care"]),
+  );
+  await expect(map.getByText("(12명)")).toBeVisible();
+  const capsules = map.getByRole("button", { name: /, 내 편$/ });
+  await expect(capsules).toHaveCount(12);
+  const last = map.getByRole("button", { name: "친구11, 내 편" });
+  await last.focus();
+  await expect(last).toHaveCSS("transform", /^matrix\(/);
+  await last.press("Enter");
+  await page.getByRole("dialog").getByRole("button", { name: "둘의 케미 자세히 보기" }).click();
+  await expect(page).toHaveURL("/compatibility?mine=STORYMIN&friend=FRI00011");
+});
+
+test("남의 장난감 지도에도 친구 이름을 보여주고 데려오기·공유 버튼은 두지 않는다", async ({
+  page,
+}) => {
+  const map = await openMap(page, [[82, "conflict"]], false);
+  await expect(map.getByRole("button", { name: "선우, 대나무숲" })).toBeVisible();
+  await expect(map.getByText("지은님 친구들이 모인 곳이에요")).toBeVisible();
+  await expect(map.getByRole("button", { name: "내 지도에 친구 데려오기" })).toHaveCount(0);
+  await expect(map.getByRole("button", { name: "내 장난감 지도 공유" })).toHaveCount(0);
+});
+
+test("친구가 있는 내 결과지는 첫 화면 아래 화살표가 장난감 지도로 바로 데려간다", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await openMap(page, [
+    [90, "pace"],
+    [70, null],
+  ]);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.getByText("장난감 설명서 보러가기")).toHaveCount(0);
+  await page.getByRole("button", { name: "내 장난감 지도 · 친구 1명" }).click();
+  await expect(page.getByText("지은님의 장난감 지도", { exact: true })).toBeInViewport();
+});
+
+test("남의 결과지는 친구가 있어도 첫 화면 아래 화살표가 장난감 설명서로 내려간다", async ({
+  page,
+}) => {
+  await openMap(page, [[90, "pace"]], false);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(page.getByRole("button", { name: /장난감 설명서 보러가기/ })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^내 장난감 지도 · 친구/ })).toHaveCount(0);
+});
+
+test("장난감 지도 공유 링크는 받은 사람을 지도 위치로 보낸다", async ({ page }) => {
+  const map = await openMap(page, [[90, "pace"]]);
+  await page.evaluate(() =>
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true }),
+  );
+  await map.getByRole("button", { name: "내 장난감 지도 공유" }).click();
+  const url = await page.evaluate(() => window.copiedText);
+  expect(url).toBe(new URL("/result/STORYMIN?via=gacha#chemi-gacha", page.url()).href);
+
+  const receiver = await page.context().newPage();
+  await receiver.setViewportSize({ width: 375, height: 667 });
+  await receiver.goto(url);
+  const title = receiver.getByText("지은님의 장난감 지도", { exact: true });
+  await expect(title).toBeInViewport();
+  await receiver.close();
+});
+
+// 뽑기통은 지금 서비스에서 빠져 있다(코드는 남겨 둠). 다시 붙이면 아래 skip 을 푼다.
 async function openGacha(page, scores, own = true) {
   if (own) await seedMine(page);
   await page.addInitScript((scores) => {
@@ -706,7 +814,9 @@ async function openGacha(page, scores, own = true) {
   return machine;
 }
 
-test("케미 뽑기 점수 경계와 동점 순위를 유지하고 선택한 친구 결과로 이동한다", async ({ page }) => {
+test.skip("케미 뽑기 점수 경계와 동점 순위를 유지하고 선택한 친구 결과로 이동한다", async ({
+  page,
+}) => {
   const machine = await openGacha(page, [88, 88, 87, 76, 75, 64, 63]);
   const hint = machine.getByText("뽑기통 안의 캡슐을 누르면 친구와의 케미를 볼 수 있어요");
   await expect(hint).toBeVisible();
@@ -730,7 +840,7 @@ test("케미 뽑기 점수 경계와 동점 순위를 유지하고 선택한 친
   await expect(page).toHaveURL("/compatibility?mine=STORYMIN&friend=STORYFRI");
 });
 
-test("케미 뽑기 손잡이를 돌린 뒤에만 점수와 순위를 보여준다", async ({ page }) => {
+test.skip("케미 뽑기 손잡이를 돌린 뒤에만 점수와 순위를 보여준다", async ({ page }) => {
   const machine = await openGacha(page, [82]);
   const heading = page.getByText("친구와의 진짜 케미를 알아볼까요?", { exact: true });
   await expect(heading).toBeVisible();
@@ -752,7 +862,9 @@ test("케미 뽑기 손잡이를 돌린 뒤에만 점수와 순위를 보여준�
   await expect(page).toHaveURL("/compatibility?mine=STORYMIN&friend=STORYFRI");
 });
 
-test("케미 뽑기 한 칸에 몰린 친구 전체를 조회하고 뽑기통 위치를 공유한다", async ({ page }) => {
+test.skip("케미 뽑기 한 칸에 몰린 친구 전체를 조회하고 뽑기통 위치를 공유한다", async ({
+  page,
+}) => {
   const machine = await openGacha(page, Array(25).fill(90));
   await machine.getByRole("button", { name: "환상의 조합 · 25명" }).click();
   const dialog = page.getByRole("dialog");
@@ -787,7 +899,9 @@ test("케미 뽑기 한 칸에 몰린 친구 전체를 조회하고 뽑기통 �
   expect(await page.evaluate(() => window.sharedUrl)).toBe(url);
 });
 
-test("케미 뽑기 동점은 공동 순위로 표시하고 다시 뽑으면 다른 친구를 보여준다", async ({ page }) => {
+test.skip("케미 뽑기 동점은 공동 순위로 표시하고 다시 뽑으면 다른 친구를 보여준다", async ({
+  page,
+}) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const machine = await openGacha(page, [90, 90]);
   const result = page.getByRole("dialog", { name: "케미 뽑기 결과" });
@@ -809,7 +923,7 @@ for (const [score, title, stamp] of [
   [64, "설명서 필독", "조립필요"],
   [63, "환장의 조합", "취급주의"],
 ]) {
-  test("케미 뽑기 연출 " + title, async ({ page }) => {
+  test.skip("케미 뽑기 연출 " + title, async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     const machine = await openGacha(page, [score]);
     await machine.getByRole("button", { name: "랜덤 케미 뽑기" }).click();
@@ -826,7 +940,7 @@ for (const [score, title, stamp] of [
   });
 }
 
-test("케미 뽑기 왕관은 개봉한 전체 1위에게만 보여준다", async ({ page }) => {
+test.skip("케미 뽑기 왕관은 개봉한 전체 1위에게만 보여준다", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   const machine = await openGacha(page, [99, 95]);
   const result = page.getByRole("dialog", { name: "케미 뽑기 결과" });
@@ -849,7 +963,7 @@ test("케미 뽑기 왕관은 개봉한 전체 1위에게만 보여준다", asyn
   }
 });
 
-test("케미 뽑기 미션 링크는 선택한 질문을 캡슐 안에서만 공개한다", async ({ page }) => {
+test.skip("케미 뽑기 미션 링크는 선택한 질문을 캡슐 안에서만 공개한다", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   const machine = await openGacha(page, [73]);
   await machine.getByRole("button", { name: "랜덤 케미 뽑기" }).click();
@@ -900,13 +1014,13 @@ test("케미 뽑기 미션 링크는 선택한 질문을 캡슐 안에서만 공
 });
 
 const missionPage = "/compatibility?mine=STORYMIN&friend=STORYFRI&mission=09";
-test("받은 케미 미션에서 내 뽑기통으로 이동한다", async ({ page }) => {
+test("받은 케미 미션에서 내 장난감 지도로 이동한다", async ({ page }) => {
   await seedMine(page);
   await page.goto(missionPage);
   await page.getByRole("button", { name: /캡슐을 톡/ }).click();
   await page.getByText("나도 친구 뽑으러 가기 →").click();
   await expect(page).toHaveURL("/result/STORYMIN#chemi-gacha");
-  await expect(page.getByRole("region", { name: "케미 뽑기" })).toBeInViewport();
+  await expect(page.getByRole("region", { name: "장난감 지도" })).toBeInViewport();
 });
 test("받은 케미 미션에서 내 결과가 없으면 초대 테스트를 시작한다", async ({ page }) => {
   await page.goto(missionPage);
@@ -923,7 +1037,7 @@ test("일반 링크와 잘못된 케미 미션 번호는 상세 페이지만 표
   }
 });
 
-test("케미 뽑기 질문 100개를 중복 없이 뽑고 다음 회차로 넘어간다", async ({ page }) => {
+test.skip("케미 뽑기 질문 100개를 중복 없이 뽑고 다음 회차로 넘어간다", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const machine = await openGacha(page, [73]);
   await machine.getByRole("button", { name: "랜덤 케미 뽑기" }).click();
@@ -956,7 +1070,7 @@ test("교체 전 케미 미션 링크와 새 밸런스 게임의 번호를 구�
   }
 });
 
-test("뽑기 GA는 실제 노출, 개봉, 미션 변경, 복사 및 수신을 분리한다", async ({ page }) => {
+test.skip("뽑기 GA는 실제 노출, 개봉, 미션 변경, 복사 및 수신을 분리한다", async ({ page }) => {
   await recordAnalytics(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   const machine = await openGacha(page, [73]);
@@ -1002,9 +1116,9 @@ test("뽑기 GA는 실제 노출, 개봉, 미션 변경, 복사 및 수신을 �
   ).toBe(true);
 });
 
-test("공유 GA는 뽑기통 초대 위치와 시스템 공유 취소를 분리한다", async ({ page }) => {
+test("공유 GA는 장난감 지도 초대 위치와 시스템 공유 취소를 분리한다", async ({ page }) => {
   await recordAnalytics(page);
-  const machine = await openGacha(page, [81]);
+  const machine = await openMap(page, [[81, "care"]]);
   await page.evaluate(() =>
     Object.defineProperty(navigator, "share", {
       configurable: true,
@@ -1013,8 +1127,8 @@ test("공유 GA는 뽑기통 초대 위치와 시스템 공유 취소를 분리�
       },
     }),
   );
-  await machine.getByRole("button", { name: "뽑기통 공유" }).click();
-  await machine.getByRole("button", { name: "케미 캡슐 더 모으기" }).click();
+  await machine.getByRole("button", { name: "내 장난감 지도 공유" }).click();
+  await machine.getByRole("button", { name: "내 지도에 친구 데려오기" }).click();
   await page.getByRole("button", { name: "링크만 복사하기" }).click();
   const events = await page.evaluate(() => window.gaEvents);
   expect(events.map(([n]) => n)).toContain("share_system_cancel");
@@ -1058,13 +1172,13 @@ test("공유 GA는 새 링크의 출처를 구분하고 새로고침과 내부 �
       .toEqual([detail]);
   }
   await page.reload();
-  await expect(page.getByRole("region", { name: "케미 뽑기" })).toBeVisible();
+  await expect(page.getByRole("region", { name: "장난감 지도" })).toBeVisible();
   expect(await page.evaluate(() => window.gaEvents.some(([n]) => n === "gacha_landing"))).toBe(
     false,
   );
 });
 
-test("방문자의 뽑기와 미션 공유 GA는 남의 뽑기통으로 구분한다", async ({ page }) => {
+test.skip("방문자의 뽑기와 미션 공유 GA는 남의 뽑기통으로 구분한다", async ({ page }) => {
   await recordAnalytics(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   const machine = await openGacha(page, [82], false);

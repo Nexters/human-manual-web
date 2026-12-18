@@ -1,3 +1,5 @@
+// 지금 결과지에는 이 뽑기통 대신 장난감 지도(components/result/toyMap)를 그린다.
+// 다른 자리에서 다시 쓸 수 있어 코드는 남겨 두었다. 받은 질문 화면(ReceivedMission)은 계속 쓴다.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { trackEvent } from "@/lib/google-analytics";
 import { GA_EVENTS } from "@/lib/google-analytics/event";

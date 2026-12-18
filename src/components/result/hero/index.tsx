@@ -20,6 +20,8 @@ interface HeroProps {
   packaging: KitItem;
   openingTool: KitItem;
   isTopBarDark?: boolean;
+  /** 친구가 있는 내 결과지에서만 준다. 아래 화살표 자리를 장난감 지도 바로가기로 바꾼다. */
+  mapShortcut?: { count: number; images: string[] };
 }
 
 // 공통 헤더(64px)와 HeroTopBar(60px)가 화면 위를 덮는다. 스크롤 목적지에서 그만큼 빼야
@@ -36,6 +38,7 @@ export default function Hero({
   packaging,
   openingTool,
   isTopBarDark = false,
+  mapShortcut,
 }: HeroProps) {
   const navigate = useNavigate();
   const navigateWithFriend = useFriendNavigate();
@@ -156,19 +159,48 @@ export default function Hero({
           className="absolute inset-0 -z-10 bg-gradient-to-b from-transparent via-gray-00/90 via-40% to-gray-00"
           aria-hidden
         />
-        <button
-          type="button"
-          onClick={handleScrollToContent}
-          className="flex flex-col items-center gap-1"
-        >
-          <Typography variant="sb3" className="text-gray-09">
-            장난감 설명서 보러가기
-          </Typography>
-          <span className="flex flex-col items-center gap-0 -space-y-1">
-            <ChevronLeftIcon className="rotate-180 w-3 h-3 text-gray-08" />
-            <ChevronLeftIcon className="rotate-180 w-3 h-3 text-gray-08" />
-          </span>
-        </button>
+        {mapShortcut ? (
+          // 친구 장난감 몇 개를 겹쳐 보여 주어, 아래로 내려가면 친구들이 모인 지도가 있다는 걸 알린다.
+          <button
+            type="button"
+            onClick={() =>
+              document
+                .getElementById("chemi-gacha")
+                ?.scrollIntoView({ behavior: "smooth", block: "start" })
+            }
+            className="flex items-center gap-2 rounded-full bg-white py-1.5 pr-3.5 pl-1.5 shadow-[0_4px_14px_rgba(0,0,0,0.12)] active:opacity-80"
+          >
+            <span className="flex -space-x-2.5">
+              {mapShortcut.images.slice(0, 3).map((src, index) => (
+                <img
+                  key={index}
+                  src={src}
+                  alt=""
+                  className="size-8 rounded-full border-2 border-white bg-gray-01 object-contain"
+                />
+              ))}
+            </span>
+            <Typography variant="sb3" as="span" className="text-gray-09">
+              내 장난감 지도
+              <span className="text-gray-06 font-medium"> · 친구 {mapShortcut.count}명</span>
+            </Typography>
+            <ChevronLeftIcon className="size-3.5 rotate-180 text-gray-06" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={handleScrollToContent}
+            className="flex flex-col items-center gap-1"
+          >
+            <Typography variant="sb3" className="text-gray-09">
+              장난감 설명서 보러가기
+            </Typography>
+            <span className="flex flex-col items-center gap-0 -space-y-1">
+              <ChevronLeftIcon className="rotate-180 w-3 h-3 text-gray-08" />
+              <ChevronLeftIcon className="rotate-180 w-3 h-3 text-gray-08" />
+            </span>
+          </button>
+        )}
       </div>
     </section>
   );

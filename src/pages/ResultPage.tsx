@@ -9,7 +9,7 @@ import KeyFeatures from "@/components/result/keyFeatures";
 import WhatItCanDo from "@/components/result/whatItCanDo";
 import Warning from "@/components/result/warning";
 import Charging from "@/components/result/charging";
-import ChemiGacha from "@/components/result/chemiGacha";
+import ToyMap from "@/components/result/toyMap";
 import ShareResult from "@/components/result/shareResult";
 import ResultPageSkeleton from "@/components/result/skeleton";
 import FloatingChemiButton from "@/components/result/FloatingChemiButton";
@@ -169,12 +169,20 @@ export default function ResultPage() {
     );
   };
 
+  // 친구가 있는 내 결과지에서만 첫 화면에 장난감 지도 바로가기를 둔다.
+  const mapFriends = rankingData?.rankings.filter((friend) => friend.best_area) ?? [];
+  const mapShortcut =
+    !viewingSomeoneElse && mapFriends.length
+      ? { count: mapFriends.length, images: mapFriends.map((friend) => friend.image_url) }
+      : undefined;
+
   const gacha = rankingData && (
     <TrackOnView event={gachaViewEvent} onceKey={`gacha:${id}:${hasRankings}`} key={id}>
-      <ChemiGacha
+      <ToyMap
         gachaOwner={gachaOwner}
         resultCode={rankingData.result_code}
         nickname={resultNickname}
+        ownerImageUrl={overview.image_url}
         friends={rankingData.rankings}
         onInvite={viewingSomeoneElse ? undefined : openGachaInvite}
         onSelectFriend={(friendResultCode) => navigateToCompatibility(id ?? "", friendResultCode)}
@@ -198,6 +206,7 @@ export default function ResultPage() {
           name: unboxing_kit.opening_tool.name,
         }}
         isTopBarDark={isPastHero}
+        mapShortcut={mapShortcut}
       />
       <SaveResultPrompt resultCode={id ?? ""} />
       <div ref={unboxingKitStartRef} />
