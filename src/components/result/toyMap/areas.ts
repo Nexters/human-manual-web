@@ -14,8 +14,6 @@ type AreaStyle = {
   background: string;
   /** 구역 바탕 위 글자와 선. */
   ink: string;
-  /** 캡슐 아래 반쪽. 흰 이름이 올라가므로 바탕보다 진하다. */
-  capsule: string;
 };
 
 // 구역 이름은 화면 문구라 서버가 아니라 여기서 갖는다. 서버는 영역 키(best_area)만 내려준다.
@@ -27,7 +25,6 @@ export const AREAS: Record<CompatibilityArea, AreaStyle> = {
     icon: distanceIcon,
     background: "#FBE4F0",
     ink: "#B5497F",
-    capsule: "#ef769c",
   },
   conflict: {
     name: "대나무숲",
@@ -35,7 +32,6 @@ export const AREAS: Record<CompatibilityArea, AreaStyle> = {
     icon: conflictIcon,
     background: "#E6F2DE",
     ink: "#3F6A33",
-    capsule: "#74b45e",
   },
   care: {
     name: "내 편",
@@ -43,7 +39,6 @@ export const AREAS: Record<CompatibilityArea, AreaStyle> = {
     icon: careIcon,
     background: "#FCEFD9",
     ink: "#8A5D26",
-    capsule: "#eb9b4b",
   },
   pace: {
     name: "도파민 메이트",
@@ -51,7 +46,6 @@ export const AREAS: Record<CompatibilityArea, AreaStyle> = {
     icon: paceIcon,
     background: "#EAE6FB",
     ink: "#6248B5",
-    capsule: "#a489ea",
   },
 };
 

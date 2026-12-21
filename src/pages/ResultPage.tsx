@@ -241,13 +241,13 @@ export default function ResultPage() {
         canDo={can_do}
         warnings={warnings}
         resultCode={id ?? ""}
+        isMyResult={isMyResult}
       />
 
       {/* ------- 결과지 공유 UI ------ */}
       <div ref={chemiSectionRef} />
       <ShareResult
         nickname={resultNickname}
-        isMyResult={isMyResult}
         imageUrl={overview.image_url}
         friendNickname={friendNickname}
         friendImageUrl={friendImageUrl}

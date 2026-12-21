@@ -8,6 +8,7 @@
 // - 결제 완료는 GA4 기본 이벤트라 trackPurchase 로 보낸다.
 export const GA_EVENTS = {
   MAP: {
+    IMAGE_SAVE: { action: "chemi_map_image_save", category: "chemi_map" },
     VIEW: { action: "chemi_map_view", category: "chemi_map", label: "ready" },
     EMPTY_VIEW: { action: "chemi_map_view", category: "chemi_map", label: "empty" },
     SHORTCUT: { action: "chemi_map_shortcut", category: "chemi_map" },

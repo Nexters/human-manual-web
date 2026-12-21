@@ -38,10 +38,10 @@ export async function saveElementAsImage(
   if (navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file] });
-      return;
+      return true;
     } catch {
       // 사용자가 공유를 취소한 경우 등은 무시한다.
-      return;
+      return false;
     }
   }
 
@@ -53,4 +53,5 @@ export async function saveElementAsImage(
   anchor.click();
   anchor.remove();
   URL.revokeObjectURL(url);
+  return true;
 }

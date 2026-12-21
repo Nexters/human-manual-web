@@ -36,7 +36,7 @@ async function seedLoggedInMine(page) {
 test("결과지 코드 UI를 제거해도 결과 공유와 케미 초대 링크는 복사한다", async ({ page }) => {
   await seedMine(page);
   await page.goto("/result/STORYMIN");
-  await page.getByRole("button", { name: "↗ 내 결과지 공유", exact: true }).click();
+  await page.getByRole("button", { name: "결과지 공유", exact: true }).click();
   await expect
     .poll(() => page.evaluate(() => window.copiedText))
     .toBe("http://127.0.0.1:4173/result/STORYMIN?via=result");
@@ -164,7 +164,7 @@ for (const viewer of [
 
     await expect(page.getByText("선우님", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("지은님", { exact: true }).first()).toBeVisible();
-    await page.getByRole("button", { name: "↗ 이 결과지 공유", exact: true }).click();
+    await page.getByRole("button", { name: "결과지 공유", exact: true }).click();
     await expect
       .poll(() => page.evaluate(() => window.copiedText))
       .toBe("http://127.0.0.1:4173/result/STORYFRI?via=result");
@@ -214,7 +214,7 @@ test("초대 미리보기에서 친구 결과지를 구경한 뒤 테스트해�
   await expect(
     page.getByRole("button", { name: "친구에게 케미 테스트 공유하기", exact: true }),
   ).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "↗ 이 결과지 공유", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "결과지 공유", exact: true })).toBeVisible();
   await start.click();
   await expect(page).toHaveURL("/?friend=STORYFRI&start=1");
   await expect(page.getByText("선우님이 함께 케미를 보고 싶어 해요")).toHaveCount(0);
@@ -228,7 +228,7 @@ test("내 결과 없이 기본 친구 결과지를 열면 친구 기준의 케�
   await expect(
     page.getByRole("button", { name: "나도 테스트하고 케미 보기", exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "↗ 이 결과지 공유", exact: true }).click();
+  await page.getByRole("button", { name: "결과지 공유", exact: true }).click();
   await expect
     .poll(() => page.evaluate(() => window.copiedText))
     .toBe("http://127.0.0.1:4173/result/STORYFRI?via=result");
@@ -332,7 +332,9 @@ test("케미 이력이 없는 내 결과에도 빈 장난감 지도와 초대 �
   await recordAnalytics(page);
   await seedMine(page);
   await page.goto("/result/STORYMIN");
-  await expect(page.getByText("지은님의 장난감 지도", { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "지은님의 장난감 지도", exact: true }),
+  ).toBeVisible();
   await expect(
     page.getByText("친구와 케미를 보면 이곳에 하나씩 모여요", { exact: true }),
   ).toBeVisible();
@@ -342,7 +344,7 @@ test("케미 이력이 없는 내 결과에도 빈 장난감 지도와 초대 �
   expect((await invite.boundingBox()).y).toBeLessThan((await map.boundingBox()).y);
   await expect(map.getByRole("button", { name: "내 장난감 지도 공유" })).toHaveCount(0);
   await expect(page.getByText("장난감 설명서 보러가기")).toHaveCount(1);
-  await map.getByRole("button", { name: "내 지도에 친구 데려오기" }).click();
+  await map.getByRole("button", { name: "내 지도에 친구 추가하기" }).click();
   await expect(page.getByRole("textbox", { name: "친구에게 보낼 문구" })).toHaveValue(
     /friend=STORYMIN&via=map/,
   );
@@ -362,7 +364,7 @@ test("초대한 친구의 빈 지도에서는 그 친구와 케미를 보는 흐
   await page.goto("/result/STORYFRI?friend=STORYFRI");
   const map = page.getByRole("region", { name: "장난감 지도" });
   await expect(map).toBeVisible();
-  await expect(map.getByText("내 지도에 친구 데려오기")).toHaveCount(0);
+  await expect(map.getByText("내 지도에 친구 추가하기")).toHaveCount(0);
   await page.getByRole("button", { name: "나도 테스트하고 케미 보기", exact: true }).click();
   await expect(page).toHaveURL("/?friend=STORYFRI&start=1");
 });
@@ -717,7 +719,9 @@ test("장난감 지도는 친구를 가장 잘 맞는 구역에 모으고 상세
     [76, "pace"],
     [70, null],
   ]);
-  await expect(map.getByText("지은님의 장난감 지도", { exact: true })).toBeVisible();
+  await expect(
+    map.getByRole("heading", { name: "지은님의 장난감 지도", exact: true }),
+  ).toBeVisible();
   await expect(map.getByText("친구 3명")).toBeVisible();
   await expect(map.getByText("가까울수록, 선이 굵을수록 케미가 좋아요")).toBeVisible();
   await expect(map.getByRole("button", { name: /, 안전지대$/ })).toHaveCount(2);
@@ -732,14 +736,14 @@ test("장난감 지도는 친구를 가장 잘 맞는 구역에 모으고 상세
   await expect(page).toHaveURL("/compatibility?mine=STORYMIN&friend=STORYFRI");
 });
 
-test("장난감 지도 한 구역에 몰린 친구도 모두 올리고, 고른 캡슐을 맨 앞으로 꺼낸다", async ({
+test("장난감 지도 한 구역에 몰린 친구도 모두 올리고, 고른 스티커를 맨 앞으로 꺼낸다", async ({
   page,
 }) => {
   const map = await openMap(
     page,
     Array.from({ length: 12 }, () => [90, "care"]),
   );
-  await expect(map.getByText("(12명)")).toBeVisible();
+  await expect(map.getByRole("button", { name: "내 편 12명 모두 보기" })).toHaveText("내 편");
   const capsules = map.getByRole("button", { name: /, 내 편$/ });
   await expect(capsules).toHaveCount(12);
   const last = map.getByRole("button", { name: "친구11, 내 편" });
@@ -750,13 +754,73 @@ test("장난감 지도 한 구역에 몰린 친구도 모두 올리고, 고른 �
   await expect(page).toHaveURL("/compatibility?mine=STORYMIN&friend=FRI00011");
 });
 
+test("스티커가 40개를 넘어도 구역 목록에서 모든 친구를 볼 수 있다", async ({ page }) => {
+  const map = await openMap(
+    page,
+    Array.from({ length: 41 }, () => [80, "care"]),
+  );
+  await expect(map.getByRole("button", { name: /, 내 편$/ })).toHaveCount(40);
+  await map.getByRole("button", { name: "내 편 41명 모두 보기" }).click();
+  await expect(page.getByRole("dialog").getByText("친구40", { exact: true })).toHaveCount(1);
+});
+
+test("내 스티커북은 새 친구만 붙이고 지도 이미지를 저장한다", async ({ page }) => {
+  await recordAnalytics(page);
+  await page.addInitScript(() => {
+    localStorage.setItem("pakit:stickers:STORYMIN", JSON.stringify(["STORYFRI"]));
+    Object.defineProperty(navigator, "canShare", { value: undefined });
+  });
+  const map = await openMap(page, [
+    [91, "distance"],
+    [81, "care"],
+  ]);
+  await expect(map.getByRole("button", { name: "친구1, 내 편" }).locator("span")).not.toHaveCSS(
+    "animation-name",
+    "none",
+  );
+  await expect(map.getByRole("button", { name: "선우, 안전지대" }).locator("span")).toHaveCSS(
+    "animation-name",
+    "none",
+  );
+  const download = page.waitForEvent("download");
+  await map.getByRole("button", { name: "장난감 지도 이미지로 저장" }).click();
+  expect((await download).suggestedFilename()).toBe("pakit-stickerbook.png");
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.gaEvents.filter(([n]) => n === "chemi_map_image_save").length),
+    )
+    .toBe(1);
+});
+
+test("스티커북 파일 공유 취소는 저장으로 집계하지 않는다", async ({ page }) => {
+  await recordAnalytics(page);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "canShare", { value: () => true });
+    Object.defineProperty(navigator, "share", {
+      value: async ({ files }) => {
+        window.sharedFile = files[0].name;
+        throw new DOMException("취소", "AbortError");
+      },
+    });
+  });
+  const map = await openMap(page, [[91, "distance"]]);
+  const save = map.getByRole("button", { name: "장난감 지도 이미지로 저장" });
+  await save.click();
+  await expect.poll(() => page.evaluate(() => window.sharedFile)).toBe("pakit-stickerbook.png");
+  await expect(save).toBeEnabled();
+  expect(
+    await page.evaluate(() => window.gaEvents.some(([name]) => name === "chemi_map_image_save")),
+  ).toBe(false);
+});
+
 test("남의 장난감 지도에도 친구 이름을 보여주고 데려오기·공유 버튼은 두지 않는다", async ({
   page,
 }) => {
   const map = await openMap(page, [[82, "conflict"]], false);
+  await expect(map.getByRole("button", { name: "장난감 지도 이미지로 저장" })).toHaveCount(0);
   await expect(map.getByRole("button", { name: "선우, 대나무숲" })).toBeVisible();
   await expect(map.getByText("가까울수록, 선이 굵을수록 케미가 좋아요")).toBeVisible();
-  await expect(map.getByRole("button", { name: "내 지도에 친구 데려오기" })).toHaveCount(0);
+  await expect(map.getByRole("button", { name: "내 지도에 친구 추가하기" })).toHaveCount(0);
   await expect(map.getByRole("button", { name: "내 장난감 지도 공유" })).toHaveCount(0);
 });
 
@@ -771,7 +835,9 @@ test("친구가 있는 내 결과지는 첫 화면 아래 화살표가 장난감
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(page.getByText("장난감 설명서 보러가기")).toHaveCount(0);
   await page.getByRole("button", { name: "내 장난감 지도 · 친구 1명" }).click();
-  await expect(page.getByText("지은님의 장난감 지도", { exact: true })).toBeInViewport();
+  await expect(
+    page.getByRole("heading", { name: "지은님의 장난감 지도", exact: true }),
+  ).toBeInViewport();
 });
 
 test("남의 결과지는 친구가 있어도 첫 화면 아래 화살표가 장난감 설명서로 내려간다", async ({
@@ -809,7 +875,7 @@ test("장난감 지도 공유 링크는 받은 사람을 지도 위치로 보낸
   const receiver = await page.context().newPage();
   await receiver.setViewportSize({ width: 375, height: 667 });
   await receiver.goto(url);
-  const title = receiver.getByText("지은님의 장난감 지도", { exact: true });
+  const title = receiver.getByRole("heading", { name: "지은님의 장난감 지도", exact: true });
   await expect(title).toBeInViewport();
   await receiver.close();
 });
@@ -1151,7 +1217,7 @@ test("공유 GA는 장난감 지도 초대 위치와 시스템 공유 취소를 
     }),
   );
   await machine.getByRole("button", { name: "내 장난감 지도 공유" }).click();
-  await machine.getByRole("button", { name: "내 지도에 친구 데려오기" }).click();
+  await machine.getByRole("button", { name: "내 지도에 친구 추가하기" }).click();
   await page.getByRole("button", { name: "링크만 복사하기" }).click();
   const events = await page.evaluate(() => window.gaEvents);
   expect(events.map(([n]) => n)).toContain("share_system_cancel");
