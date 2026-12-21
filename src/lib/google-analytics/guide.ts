@@ -9,6 +9,7 @@ export function trackGuide(event: GaEvent, selection: GenderSelection | null) {
   const bucket = length === 0 ? "0" : length <= 20 ? "1-20" : length <= 50 ? "21-50" : "51+";
   trackEvent({
     ...event,
+    guideEntry: selection.guideEntry,
     label: selection.relationshipKind + "_" + bucket,
     guide: {
       relationship_kind: selection.relationshipKind,

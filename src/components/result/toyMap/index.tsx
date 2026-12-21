@@ -480,9 +480,7 @@ export default function ToyMap({
           title={(nickname ? nickname + "님의 " : "") + "장난감 지도"}
           subtitle={
             placed.length
-              ? own
-                ? "가까울수록, 선이 굵을수록 케미가 좋아요"
-                : `${owner} 친구들이 모인 곳이에요`
+              ? "가까울수록, 선이 굵을수록 케미가 좋아요"
               : "친구와 케미를 보면 이곳에 하나씩 모여요"
           }
         />

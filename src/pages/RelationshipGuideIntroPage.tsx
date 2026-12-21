@@ -1,5 +1,4 @@
-import { trackGuide } from "@/lib/google-analytics/guide";
-import { useRef, useEffect, useCallback, useState, type ReactNode } from "react";
+import { useRef, useEffect, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import TopBar from "@/components/shared/TopBar";
 import Typography from "@/components/shared/Typography";
@@ -9,12 +8,7 @@ import GenderSheet from "@/components/relationshipReport/GenderSheet";
 import { useCompatibility } from "@/hooks/useCompatibility";
 import { useCheckoutHandoff } from "@/hooks/useCheckoutHandoff";
 import { takeResultCode } from "@/lib/resultCode";
-import {
-  getPendingGenderSelection,
-  savePaymentFlowContext,
-  savePendingGenderSelection,
-  type GenderSelection,
-} from "@/lib/paymentFlow";
+import { savePaymentFlowContext } from "@/lib/paymentFlow";
 import { trackEvent } from "@/lib/google-analytics";
 import { GA_EVENTS } from "@/lib/google-analytics/event";
 import { FROM_CARD } from "@/components/relationshipReport/reportFlow";
@@ -41,9 +35,7 @@ export default function RelationshipGuideIntroPage() {
   const friend = takeResultCode(searchParams.get("friend")) ?? "";
   const from = searchParams.get("from");
   const { data, isLoading, isError } = useCompatibility(mine, friend);
-  const { isContinuing, continueToCheckout } = useCheckoutHandoff();
-  const [isGenderSheetOpen, setIsGenderSheetOpen] = useState(false);
-  const closeGenderSheet = useCallback(() => setIsGenderSheetOpen(false), []);
+  const { isContinuing, openSheet, sheet } = useCheckoutHandoff(mine, friend, "intro");
 
   const report = data?.relationship_report;
   const hasPurchased = report?.status === "READY" || report?.status === "PAID_PENDING_REPORT";
@@ -96,14 +88,7 @@ export default function RelationshipGuideIntroPage() {
       return;
     }
     trackEvent(GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_INTRO_CLICK);
-    setIsGenderSheetOpen(true);
-  };
-
-  const handleGenderConfirm = (selection: GenderSelection) => {
-    trackGuide(GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_GENDER_COMPLETE, selection);
-    savePendingGenderSelection(mine, friend, selection);
-    setIsGenderSheetOpen(false);
-    continueToCheckout(mine, friend);
+    openSheet();
   };
 
   return (
@@ -165,15 +150,7 @@ export default function RelationshipGuideIntroPage() {
         )}
       </div>
 
-      {isGenderSheetOpen && (
-        <GenderSheet
-          mine={data.mine}
-          friend={data.friend}
-          initial={getPendingGenderSelection(mine, friend)}
-          onClose={closeGenderSheet}
-          onConfirm={handleGenderConfirm}
-        />
-      )}
+      {sheet && <GenderSheet mine={data.mine} friend={data.friend} {...sheet} />}
     </div>
   );
 }

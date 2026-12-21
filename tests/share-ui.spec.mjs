@@ -719,6 +719,7 @@ test("장난감 지도는 친구를 가장 잘 맞는 구역에 모으고 상세
   ]);
   await expect(map.getByText("지은님의 장난감 지도", { exact: true })).toBeVisible();
   await expect(map.getByText("친구 3명")).toBeVisible();
+  await expect(map.getByText("가까울수록, 선이 굵을수록 케미가 좋아요")).toBeVisible();
   await expect(map.getByRole("button", { name: /, 안전지대$/ })).toHaveCount(2);
   await expect(map.getByRole("button", { name: "친구2, 도파민 메이트" })).toBeVisible();
   await map.getByRole("button", { name: "선우, 안전지대" }).click();
@@ -754,7 +755,7 @@ test("남의 장난감 지도에도 친구 이름을 보여주고 데려오기·
 }) => {
   const map = await openMap(page, [[82, "conflict"]], false);
   await expect(map.getByRole("button", { name: "선우, 대나무숲" })).toBeVisible();
-  await expect(map.getByText("지은님 친구들이 모인 곳이에요")).toBeVisible();
+  await expect(map.getByText("가까울수록, 선이 굵을수록 케미가 좋아요")).toBeVisible();
   await expect(map.getByRole("button", { name: "내 지도에 친구 데려오기" })).toHaveCount(0);
   await expect(map.getByRole("button", { name: "내 장난감 지도 공유" })).toHaveCount(0);
 });

@@ -160,6 +160,7 @@ export type GaEvent = {
   label?: string;
   missionId?: string;
   mapOwner?: "own" | "other";
+  guideEntry?: "card" | "intro";
   guide?: {
     relationship_kind: "friend" | "romantic";
     concern_written: "yes" | "no";
@@ -176,6 +177,7 @@ export const trackEvent = (params: GaEvent) => {
     event_category: params.category,
     event_label: params.label,
     ...(params.mapOwner && { map_owner: params.mapOwner }),
+    ...(params.guideEntry && { guide_entry: params.guideEntry }),
     ...params.guide,
     ...(params.gachaOwner && { gacha_owner: params.gachaOwner }),
     ...(params.missionId && { mission_id: params.missionId }),

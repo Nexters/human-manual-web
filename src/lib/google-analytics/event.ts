@@ -169,7 +169,10 @@ export const GA_EVENTS = {
       category: "compatibility",
       label: "관계설명서_예시보기",
     },
-    // 설명서 소개 페이지의 결제 버튼. 누르면 성별 바텀시트가 열린다.
+    RELATIONSHIP_GUIDE_INPUT_OPEN: {
+      action: "relationship_guide_input_open",
+      category: "compatibility",
+    },
     RELATIONSHIP_GUIDE_INTRO_VIEW: {
       action: "relationship_guide_intro_view",
       category: "compatibility",

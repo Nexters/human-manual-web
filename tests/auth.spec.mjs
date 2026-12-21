@@ -350,77 +350,83 @@ test("로그인한 새 테스트 제출은 계정에 연결되며 비로그인 �
   expect(await linked(page)).toEqual([result.result_code]);
 });
 
-test("설명서 소개를 먼저 보고 결제 버튼을 누르면 성별 바텀시트를 거쳐 결제 화면으로 간다", async ({
-  page,
-}) => {
-  await seed(page, { codes: ["STORYMIN"], loggedIn: true });
-  // STORYFRI는 이전 버전 결과라 결제할 수 없다. 결제할 수 있는 친구 결과를 하나 둔다.
-  await page.addInitScript(() => {
-    localStorage.setItem(
-      "pakit-auth-mock-submissions",
-      JSON.stringify([{ result_code: "STORYPAL", nickname: "선우" }]),
+for (const entry of ["card", "intro"]) {
+  test("설명서 입력 및 결제 경로와 GA " + entry, async ({ page }) => {
+    await seed(page, { codes: ["STORYMIN"], loggedIn: true });
+    // STORYFRI는 이전 버전 결과라 결제할 수 없다. 결제할 수 있는 친구 결과를 하나 둔다.
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        "pakit-auth-mock-submissions",
+        JSON.stringify([{ result_code: "STORYPAL", nickname: "선우" }]),
+      );
+    });
+    await recordAnalytics(page);
+    await page.goto("/compatibility?mine=STORYMIN&friend=STORYPAL");
+    if (entry === "intro") {
+      await page.getByRole("button", { name: "서로에게 해줄 말 이어서 보기" }).first().click();
+      await expect(page).toHaveURL(/report\/intro/);
+      await expect(page.getByRole("dialog")).toHaveCount(0);
+    }
+    await page.getByRole("button", { name: "맞춤 관계 설명서 열기" }).click();
+    await expect(page).toHaveURL(entry === "card" ? /compatibility\?mine=/ : /report\/intro/);
+    const sheet = page.getByRole("dialog", { name: "두 분에 대해 알려주세요" });
+    await expect(sheet).toBeVisible();
+    const next = sheet.getByRole("button", { name: "다음" });
+    await expect(next).toBeDisabled();
+
+    await sheet
+      .getByRole("region", { name: "지은님의 성별" })
+      .getByRole("button", { name: "여자" })
+      .click();
+    await sheet
+      .getByRole("region", { name: "선우님의 성별" })
+      .getByRole("button", { name: "남자" })
+      .click();
+    // 성별만으로는 넘어갈 수 없고, 두 사람의 관계까지 골라야 한다. 고민은 선택이다.
+    await expect(next).toBeDisabled();
+    await sheet
+      .getByRole("region", { name: "두 사람의 관계" })
+      .getByRole("button", { name: "썸·연인" })
+      .click();
+    await next.click();
+
+    await expect(page).toHaveURL(/\/compatibility\/checkout\?mine=STORYMIN&friend=STORYPAL/);
+    await expect
+      .poll(() =>
+        page.evaluate(() =>
+          window.gaEvents
+            .filter(([n]) =>
+              /^relationship_guide_(intro_view|intro_click|input_open|gender_complete|login_start|login_complete|checkout_view)$/.test(
+                n,
+              ),
+            )
+            .map(([n, p]) => [n, p.concern_length_bucket ?? null, p.guide_entry ?? null]),
+        ),
+      )
+      .toEqual([
+        ...(entry === "intro"
+          ? [
+              ["relationship_guide_intro_view", null, null],
+              ["relationship_guide_intro_click", null, null],
+            ]
+          : []),
+        ["relationship_guide_input_open", null, entry],
+        ["relationship_guide_gender_complete", "0", entry],
+        ["relationship_guide_checkout_view", "0", entry],
+      ]);
+    expect(
+      await page.evaluate(() => sessionStorage.getItem("pakit:gender-selection:STORYMIN:STORYPAL")),
+    ).toBe(
+      JSON.stringify({
+        mineGender: "여자",
+        partnerGender: "남자",
+        relationshipKind: "romantic",
+        concern: "",
+        guideEntry: entry,
+      }),
     );
   });
-  await recordAnalytics(page);
-  await page.goto("/compatibility?mine=STORYMIN&friend=STORYPAL");
-  await page.getByRole("button", { name: "맞춤 관계 설명서 열기" }).click();
-  await expect(page).toHaveURL(/report\/intro.*from=card/);
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-
-  await expect(page.getByText("잘못 선택해도 환불되지 않으니")).toHaveCount(0);
-  await page.getByRole("button", { name: "990원 결제하러 가기" }).click();
-
-  const sheet = page.getByRole("dialog", { name: "두 분에 대해 알려주세요" });
-  await expect(sheet).toBeVisible();
-  const next = sheet.getByRole("button", { name: "다음" });
-  await expect(next).toBeDisabled();
-
-  await sheet
-    .getByRole("region", { name: "지은님의 성별" })
-    .getByRole("button", { name: "여자" })
-    .click();
-  await sheet
-    .getByRole("region", { name: "선우님의 성별" })
-    .getByRole("button", { name: "남자" })
-    .click();
-  // 성별만으로는 넘어갈 수 없고, 두 사람의 관계까지 골라야 한다. 고민은 선택이다.
-  await expect(next).toBeDisabled();
-  await sheet
-    .getByRole("region", { name: "두 사람의 관계" })
-    .getByRole("button", { name: "썸·연인" })
-    .click();
-  await next.click();
-
-  await expect(page).toHaveURL(/\/compatibility\/checkout\?mine=STORYMIN&friend=STORYPAL/);
-  await expect
-    .poll(() =>
-      page.evaluate(() =>
-        window.gaEvents
-          .filter(([n]) =>
-            /^relationship_guide_(intro_view|intro_click|gender_complete|login_start|login_complete|checkout_view)$/.test(
-              n,
-            ),
-          )
-          .map(([n, p]) => [n, p.concern_length_bucket ?? null]),
-      ),
-    )
-    .toEqual([
-      ["relationship_guide_intro_view", null],
-      ["relationship_guide_intro_click", null],
-      ["relationship_guide_gender_complete", "0"],
-      ["relationship_guide_checkout_view", "0"],
-    ]);
-  expect(
-    await page.evaluate(() => sessionStorage.getItem("pakit:gender-selection:STORYMIN:STORYPAL")),
-  ).toBe(
-    JSON.stringify({
-      mineGender: "여자",
-      partnerGender: "남자",
-      relationshipKind: "romantic",
-      concern: "",
-    }),
-  );
-});
+}
 
 test("예전 성별 입력 주소는 설명서 소개로 보낸다", async ({ page }) => {
   await seed(page, { codes: ["STORYMIN"] });

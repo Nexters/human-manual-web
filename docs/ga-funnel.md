@@ -67,6 +67,7 @@ GA4 관리 → 맞춤 정의에서 아래 이벤트 범위 측정기준의 등�
 
 ## 구매 소개 우선 흐름
 
-- relationship_guide_intro_view → relationship_guide_intro_click → relationship_guide_gender_complete → relationship_guide_checkout_view → relationship_guide_pay_click → purchase 순으로 본다. 이전 입력 우선 흐름과 분리한다.
+- 하단 카드는 relationship_guide_purchase_click → relationship_guide_input_open (event_label=card), 잠금 콘텐츠는 relationship_guide_intro_view → relationship_guide_intro_click → relationship_guide_input_open (event_label=intro)으로 구분한다. 입력창부터 결제 클릭까지 guide_entry (card 또는 intro)를 이벤트 범위 맞춤 측정기준으로 등록해 비교한다.
+- 공통 단계는 relationship_guide_input_open → relationship_guide_gender_complete → relationship_guide_checkout_view → relationship_guide_pay_click → purchase 순으로 본다. 이전 입력 우선 흐름과 분리한다.
 - 로그인이 필요한 경우에만 입력 이후 relationship_guide_login_start → relationship_guide_login_complete가 추가된다. 완료는 같은 탭에서 30분 내 같은 조합 결제 화면으로 돌아와 인증이 확인된 경우다. 로그인 단계는 전체 구매 경로의 필수 단계로 지정하지 않는다.
 - 입력 완료부터 결제 버튼까지 event_label은 friend_0, romantic_21-50 같은 관계와 고민 구간 조합이다. GA4에서 개별 분석하려면 이벤트 범위 맞춤 측정기준으로 relationship_kind (friend, romantic), concern_written (yes, no), concern_length_bucket (0, 1-20, 21-50, 51+), map_owner를 등록한다. 고민은 앞뒤 공백을 제외하고 구간만 전송한다.

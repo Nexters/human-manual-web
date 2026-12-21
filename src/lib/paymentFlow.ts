@@ -10,6 +10,7 @@ export interface GenderSelection {
   partnerGender: string;
   relationshipKind: RelationshipKind;
   concern: string;
+  guideEntry?: "card" | "intro";
 }
 
 const PAYMENT_CONTEXT_PREFIX = "pakit:payment-context:";
@@ -45,6 +46,10 @@ export function getPendingGenderSelection(mine: string, friend: string): GenderS
       partnerGender: parsed.partnerGender,
       // 관계와 고민은 나중에 생긴 칸이라, 로그인 왕복 전에 저장된 값에는 없다.
       relationshipKind: parsed.relationshipKind === "friend" ? "friend" : "romantic",
+      guideEntry:
+        parsed.guideEntry === "card" || parsed.guideEntry === "intro"
+          ? parsed.guideEntry
+          : undefined,
       concern: typeof parsed.concern === "string" ? parsed.concern : "",
     };
   } catch {

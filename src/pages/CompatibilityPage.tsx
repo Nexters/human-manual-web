@@ -34,6 +34,8 @@ import { GA_EVENTS } from "@/lib/google-analytics/event";
 import { entryState, readEntry } from "@/lib/google-analytics/entry";
 import { firstInSession } from "@/lib/google-analytics/firstInSession";
 import { PRETENDARD_FONT_SPEC } from "@/constants/fonts";
+import GenderSheet from "@/components/relationshipReport/GenderSheet";
+import { useCheckoutHandoff } from "@/hooks/useCheckoutHandoff";
 import { savePaymentFlowContext } from "@/lib/paymentFlow";
 import type { CompatibilityDetailOutput } from "@/types/compatibility";
 
@@ -102,6 +104,7 @@ export default function CompatibilityPage() {
 
   // 위 두 칸(거리감, 서운함)만 펼쳐 둔다. 서운함 칸 안에 설명서 미리보기가 있어 처음부터 보이게 하고,
   // 아래 두 칸은 접어 결제 카드까지 가는 길을 줄인다.
+  const { isContinuing, openSheet, sheet } = useCheckoutHandoff(mine, friend, "card");
   const [openKeys, setOpenKeys] = useState<Set<DetailKey>>(() => new Set(DETAIL_ORDER.slice(0, 2)));
   const toggleDetail = (key: DetailKey) => {
     setOpenKeys((prev) => {
@@ -251,6 +254,7 @@ export default function CompatibilityPage() {
   };
 
   const handleRelationshipGuideAction = () => {
+    if (isContinuing) return;
     if (!hasPurchasedRelationshipReport) {
       trackEvent(GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_PURCHASE_CLICK);
     }
@@ -268,7 +272,8 @@ export default function CompatibilityPage() {
     }
     // 결제 카드·팁·갈등 어느 CTA로 들어와도 결제 흐름 진입을 한 번 남긴다.
     void reportPurchaseClick(mine, friend);
-    navigate(reportPaths.intro(mine, friend, from));
+    if (from === FROM_CARD) openSheet();
+    else navigate(reportPaths.intro(mine, friend));
   };
 
   const purchaseCard = (
@@ -490,6 +495,7 @@ export default function CompatibilityPage() {
       />
 
       {!hasMyCode && <div className="px-5 pb-8">{purchaseCard}</div>}
+      {sheet && <GenderSheet mine={data.mine} friend={data.friend} {...sheet} />}
     </div>
   );
 }
