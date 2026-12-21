@@ -1,3 +1,4 @@
+import { startGuideLogin } from "@/lib/google-analytics/guide";
 import { useState } from "react";
 import axios from "axios";
 import {
@@ -45,6 +46,7 @@ export function useKakaoPayCheckout({
       window.location.assign(selectKakaoPayRedirectUrl(payment));
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.status === 401) {
+        startGuideLogin(mine, friend);
         startKakaoLogin(window.location.href);
         return;
       }

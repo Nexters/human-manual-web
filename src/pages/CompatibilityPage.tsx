@@ -34,14 +34,7 @@ import { GA_EVENTS } from "@/lib/google-analytics/event";
 import { entryState, readEntry } from "@/lib/google-analytics/entry";
 import { firstInSession } from "@/lib/google-analytics/firstInSession";
 import { PRETENDARD_FONT_SPEC } from "@/constants/fonts";
-import GenderSheet from "@/components/relationshipReport/GenderSheet";
-import { useCheckoutHandoff } from "@/hooks/useCheckoutHandoff";
-import {
-  getPendingGenderSelection,
-  savePaymentFlowContext,
-  savePendingGenderSelection,
-  type GenderSelection,
-} from "@/lib/paymentFlow";
+import { savePaymentFlowContext } from "@/lib/paymentFlow";
 import type { CompatibilityDetailOutput } from "@/types/compatibility";
 
 type DetailKey = CompatibilityDetailOutput["key"];
@@ -110,9 +103,6 @@ export default function CompatibilityPage() {
   // 위 두 칸(거리감, 서운함)만 펼쳐 둔다. 서운함 칸 안에 설명서 미리보기가 있어 처음부터 보이게 하고,
   // 아래 두 칸은 접어 결제 카드까지 가는 길을 줄인다.
   const [openKeys, setOpenKeys] = useState<Set<DetailKey>>(() => new Set(DETAIL_ORDER.slice(0, 2)));
-  // 시트를 닫고 어디로 갈지. 결제 카드에서 왔으면 바로 결제, 잠긴 항목에서 왔으면 소개를 한 번 거친다.
-  const [sheetTarget, setSheetTarget] = useState<"checkout" | "intro" | null>(null);
-  const { isContinuing, continueToCheckout } = useCheckoutHandoff();
   const toggleDetail = (key: DetailKey) => {
     setOpenKeys((prev) => {
       const next = new Set(prev);
@@ -268,8 +258,6 @@ export default function CompatibilityPage() {
   };
 
   const openRelationshipGuide = (from?: string) => {
-    // 결제 페이지로 넘기는 중에 또 누르면 로그인이 두 번 시작된다.
-    if (isContinuing) return;
     const paidOrderId = data.relationship_report?.order_id;
     if (hasPurchasedRelationshipReport && paidOrderId) {
       savePaymentFlowContext(paidOrderId, { mine, friend });
@@ -280,20 +268,7 @@ export default function CompatibilityPage() {
     }
     // 결제 카드·팁·갈등 어느 CTA로 들어와도 결제 흐름 진입을 한 번 남긴다.
     void reportPurchaseClick(mine, friend);
-    // 소개나 결제보다 입력을 먼저 받는다. 적어둔 걸 두고 나가기는 더 아깝다.
-    setSheetTarget(from === FROM_CARD ? "checkout" : "intro");
-  };
-
-  const handleGenderConfirm = (selection: GenderSelection) => {
-    trackEvent(GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_GENDER_COMPLETE);
-    savePendingGenderSelection(mine, friend, selection);
-    const target = sheetTarget;
-    setSheetTarget(null);
-    if (target === "intro") {
-      navigate(reportPaths.intro(mine, friend));
-      return;
-    }
-    continueToCheckout(mine, friend);
+    navigate(reportPaths.intro(mine, friend, from));
   };
 
   const purchaseCard = (
@@ -515,16 +490,6 @@ export default function CompatibilityPage() {
       />
 
       {!hasMyCode && <div className="px-5 pb-8">{purchaseCard}</div>}
-
-      {sheetTarget !== null && (
-        <GenderSheet
-          mine={data.mine}
-          friend={data.friend}
-          initial={getPendingGenderSelection(mine, friend)}
-          onClose={() => setSheetTarget(null)}
-          onConfirm={handleGenderConfirm}
-        />
-      )}
     </div>
   );
 }

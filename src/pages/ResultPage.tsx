@@ -63,7 +63,7 @@ export default function ResultPage() {
   const inviteCode = myResultCode ?? id;
   const inviter = inviteCode ? { code: inviteCode } : undefined;
   const openChemiTestModal = useChemiShareModal(inviter, "결과지");
-  const openGachaInvite = useChemiShareModal(inviter, "케미뽑기통");
+  const openMapInvite = useChemiShareModal(inviter, "케미지도");
   const { open: openToast } = useToast();
   const [checkingChemi, setCheckingChemi] = useState(false);
   const fontsReady = useFontsReady(RESULT_PAGE_FONT_SPECS);
@@ -80,15 +80,16 @@ export default function ResultPage() {
   // 이 브라우저의 결과와 계정에 보관된 결과를 모두 내 것으로 본다.
   const isMyResult =
     id === localResultCode || Boolean(account.data?.items.some((item) => item.result_code === id));
-  const hasRankings = (rankingData?.rankings.length ?? 0) > 0;
-  const gachaOwner = isMyResult ? "own" : "other";
-  const gachaViewEvent = useMemo(
+  const mapFriends = rankingData?.rankings.filter((friend) => friend.best_area) ?? [];
+  const hasRankings = mapFriends.length > 0;
+  const mapOwner = isMyResult ? "own" : "other";
+  const mapViewEvent = useMemo(
     () =>
       ({
-        ...(hasRankings ? GA_EVENTS.GACHA.VIEW : GA_EVENTS.GACHA.EMPTY_VIEW),
-        gachaOwner,
+        ...(hasRankings ? GA_EVENTS.MAP.VIEW : GA_EVENTS.MAP.EMPTY_VIEW),
+        mapOwner,
       }) as const,
-    [hasRankings, gachaOwner],
+    [hasRankings, mapOwner],
   );
   // 계정 결과 조회가 끝나야 내 것인지 정해지므로 그 뒤에 센다.
   useEffect(() => {
@@ -170,21 +171,21 @@ export default function ResultPage() {
   };
 
   // 친구가 있는 내 결과지에서만 첫 화면에 장난감 지도 바로가기를 둔다.
-  const mapFriends = rankingData?.rankings.filter((friend) => friend.best_area) ?? [];
+
   const mapShortcut =
     !viewingSomeoneElse && mapFriends.length
       ? { count: mapFriends.length, images: mapFriends.map((friend) => friend.image_url) }
       : undefined;
 
-  const gacha = rankingData && (
-    <TrackOnView event={gachaViewEvent} onceKey={`gacha:${id}:${hasRankings}`} key={id}>
+  const toyMap = rankingData && (
+    <TrackOnView event={mapViewEvent} onceKey={`map:${id}:${hasRankings}`} key={id}>
       <ToyMap
-        gachaOwner={gachaOwner}
+        mapOwner={mapOwner}
         resultCode={rankingData.result_code}
         nickname={resultNickname}
         ownerImageUrl={overview.image_url}
         friends={rankingData.rankings}
-        onInvite={viewingSomeoneElse ? undefined : openGachaInvite}
+        onInvite={viewingSomeoneElse ? undefined : openMapInvite}
         onSelectFriend={(friendResultCode) => navigateToCompatibility(id ?? "", friendResultCode)}
       />
     </TrackOnView>
@@ -263,7 +264,7 @@ export default function ResultPage() {
         onViewChemi={() => void handleViewChemi()}
       />
 
-      {gacha}
+      {toyMap}
 
       {/* ------- 떠 있는 케미 버튼: 아래 케미 섹션의 첫 버튼과 같은 일을 한다 ------ */}
       <FloatingChemiButton

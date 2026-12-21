@@ -63,6 +63,7 @@ function resolveLanding() {
       };
   }
   if (pathname.startsWith("/result/") && takeResultCode(pathname.slice(8))) {
+    if (via === "map") return { detail: "map_share", event: GA_EVENTS.MAP.LANDING };
     if (via === "gacha") return { detail: "gacha_share", event: GA_EVENTS.GACHA.LANDING };
     if (via === "result")
       return {
@@ -70,6 +71,8 @@ function resolveLanding() {
         event: GA_EVENTS.SHARE.RESULT_LANDING,
       };
   }
+  if (funnelSource === "invite" && via === "map")
+    return { detail: "map_invite", event: GA_EVENTS.MAP.INVITE_LANDING };
   return { detail: funnelSource === "invite" && via === "gacha" ? "gacha_invite" : funnelSource };
 }
 
@@ -92,6 +95,8 @@ function resolveDetail() {
       !landing.event &&
       previous &&
       [
+        "map_share",
+        "map_invite",
         "gacha_share",
         "gacha_invite",
         "mission_share",
@@ -154,6 +159,12 @@ export type GaEvent = {
   category: string;
   label?: string;
   missionId?: string;
+  mapOwner?: "own" | "other";
+  guide?: {
+    relationship_kind: "friend" | "romantic";
+    concern_written: "yes" | "no";
+    concern_length_bucket: "0" | "1-20" | "21-50" | "51+";
+  };
   gachaOwner?: "own" | "other";
   messageVariant?: string;
   shareMethod?: "copy_text" | "copy_link" | "system";
@@ -164,6 +175,8 @@ export const trackEvent = (params: GaEvent) => {
   send(params.action, {
     event_category: params.category,
     event_label: params.label,
+    ...(params.mapOwner && { map_owner: params.mapOwner }),
+    ...params.guide,
     ...(params.gachaOwner && { gacha_owner: params.gachaOwner }),
     ...(params.missionId && { mission_id: params.missionId }),
     ...(params.shareMethod && { share_method: params.shareMethod }),

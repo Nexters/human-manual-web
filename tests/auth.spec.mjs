@@ -1,3 +1,4 @@
+import { recordAnalytics } from "./recordAnalytics.mjs";
 import { test, expect } from "@playwright/test";
 
 async function seed(page, { codes = [], scenario = "", loggedIn = false } = {}) {
@@ -360,7 +361,11 @@ test("설명서 소개를 먼저 보고 결제 버튼을 누르면 성별 바텀
       JSON.stringify([{ result_code: "STORYPAL", nickname: "선우" }]),
     );
   });
-  await page.goto("/compatibility/report/intro?mine=STORYMIN&friend=STORYPAL&from=card");
+  await recordAnalytics(page);
+  await page.goto("/compatibility?mine=STORYMIN&friend=STORYPAL");
+  await page.getByRole("button", { name: "맞춤 관계 설명서 열기" }).click();
+  await expect(page).toHaveURL(/report\/intro.*from=card/);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
 
   await expect(page.getByText("잘못 선택해도 환불되지 않으니")).toHaveCount(0);
   await page.getByRole("button", { name: "990원 결제하러 가기" }).click();
@@ -387,6 +392,24 @@ test("설명서 소개를 먼저 보고 결제 버튼을 누르면 성별 바텀
   await next.click();
 
   await expect(page).toHaveURL(/\/compatibility\/checkout\?mine=STORYMIN&friend=STORYPAL/);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.gaEvents
+          .filter(([n]) =>
+            /^relationship_guide_(intro_view|intro_click|gender_complete|login_start|login_complete|checkout_view)$/.test(
+              n,
+            ),
+          )
+          .map(([n, p]) => [n, p.concern_length_bucket ?? null]),
+      ),
+    )
+    .toEqual([
+      ["relationship_guide_intro_view", null],
+      ["relationship_guide_intro_click", null],
+      ["relationship_guide_gender_complete", "0"],
+      ["relationship_guide_checkout_view", "0"],
+    ]);
   expect(
     await page.evaluate(() => sessionStorage.getItem("pakit:gender-selection:STORYMIN:STORYPAL")),
   ).toBe(
@@ -404,4 +427,54 @@ test("예전 성별 입력 주소는 설명서 소개로 보낸다", async ({ pa
   await page.goto("/compatibility/report/gender?mine=STORYMIN&friend=STORYFRI");
 
   await expect(page).toHaveURL(/\/compatibility\/report\/intro\?mine=STORYMIN&friend=STORYFRI/);
+});
+
+test("설명서 GA는 고민 원문 없이 구간만 보내고 같은 조합의 로그인 복귀만 한 번 센다", async ({
+  page,
+}) => {
+  await recordAnalytics(page);
+  await page.goto("/");
+  const events = await page.evaluate(async () => {
+    const { trackGuide, startGuideLogin, completeGuideLogin } =
+      await import("/src/lib/google-analytics/guide.ts");
+    const { savePendingGenderSelection } = await import("/src/lib/paymentFlow.ts");
+    const selection = {
+      mineGender: "여자",
+      partnerGender: "여자",
+      relationshipKind: "friend",
+      concern: "",
+    };
+    for (const length of [0, 1, 20, 21, 50, 51]) {
+      selection.concern = "  " + "🤫".repeat(length) + " ";
+      trackGuide({ action: "bucket_test", category: "test" }, selection);
+    }
+    savePendingGenderSelection("STORYMIN", "STORYPAL", selection);
+    startGuideLogin("STORYMIN", "STORYPAL");
+    completeGuideLogin("STORYMIN", "STORYFRI");
+    completeGuideLogin("STORYMIN", "STORYPAL");
+    completeGuideLogin("STORYMIN", "STORYPAL");
+    return window.gaEvents.filter(
+      ([name]) => name === "bucket_test" || name.includes("guide_login"),
+    );
+  });
+  expect(events.map(([, p]) => p.concern_length_bucket)).toEqual([
+    "0",
+    "1-20",
+    "1-20",
+    "21-50",
+    "21-50",
+    "51+",
+    "51+",
+    "51+",
+  ]);
+  expect(events.slice(6).map(([name]) => name)).toEqual([
+    "relationship_guide_login_start",
+    "relationship_guide_login_complete",
+  ]);
+  expect(
+    events.every(
+      ([, p], i) => p.relationship_kind === "friend" && p.concern_written === (i ? "yes" : "no"),
+    ),
+  ).toBe(true);
+  expect(JSON.stringify(events)).not.toMatch(/🤫|여자|STORY/);
 });

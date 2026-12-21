@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useRef, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import TopBar from "@/components/shared/TopBar";
 import Typography from "@/components/shared/Typography";
@@ -10,7 +10,7 @@ import { takeResultCode } from "@/lib/resultCode";
 import { getPendingGenderSelection } from "@/lib/paymentFlow";
 import { SALE_PRICE } from "@/constants/price";
 import { startKakaoLogin } from "@/lib/auth";
-import { trackEvent } from "@/lib/google-analytics";
+import { trackGuide, startGuideLogin, completeGuideLogin } from "@/lib/google-analytics/guide";
 import { GA_EVENTS } from "@/lib/google-analytics/event";
 import { reportPaths } from "@/components/relationshipReport/reportFlow";
 import { getPaymentResultErrorMessage } from "@/api/payment";
@@ -58,12 +58,22 @@ export default function RelationshipGuideCheckoutPage() {
     navigate(`/my/premium/${encodeURIComponent(purchasedOrderId)}`, { replace: true });
   }, [navigate, purchasedOrderId]);
 
+  const viewed = useRef("");
+  useEffect(() => {
+    if (!mine || !friend || !auth.data || auth.isError) return;
+    completeGuideLogin(mine, friend);
+    const key = mine + ":" + friend;
+    if (!data || isError || !genderSelection || purchasedOrderId || viewed.current === key) return;
+    viewed.current = key;
+    trackGuide(GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_CHECKOUT_VIEW, genderSelection);
+  }, [auth.data, auth.isError, mine, friend, data, isError, genderSelection, purchasedOrderId]);
+
   const handleBack = () => {
     navigate(reportPaths.intro(mine, friend));
   };
 
   const handlePayment = () => {
-    trackEvent(GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_PAY_CLICK);
+    trackGuide(GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_PAY_CLICK, genderSelection);
     void pay().catch((error: unknown) => {
       openToast(
         getPaymentResultErrorMessage(error) ??
@@ -130,7 +140,10 @@ export default function RelationshipGuideCheckoutPage() {
             </Typography>
           </div>
           <KakaoLoginButton
-            onClick={() => startKakaoLogin(window.location.pathname + window.location.search)}
+            onClick={() => {
+              startGuideLogin(mine, friend);
+              startKakaoLogin(window.location.pathname + window.location.search);
+            }}
           />
         </div>
       </div>

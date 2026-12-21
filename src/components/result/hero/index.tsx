@@ -1,3 +1,5 @@
+import { trackEvent } from "@/lib/google-analytics";
+import { GA_EVENTS } from "@/lib/google-analytics/event";
 import { useLayoutEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import resultBg from "@/assets/img/backgrounds/room-bg.png";
@@ -163,11 +165,12 @@ export default function Hero({
           // 친구 장난감 몇 개를 겹쳐 보여 주어, 아래로 내려가면 친구들이 모인 지도가 있다는 걸 알린다.
           <button
             type="button"
-            onClick={() =>
+            onClick={() => {
+              trackEvent({ ...GA_EVENTS.MAP.SHORTCUT, mapOwner: "own" });
               document
-                .getElementById("chemi-gacha")
-                ?.scrollIntoView({ behavior: "smooth", block: "start" })
-            }
+                .getElementById("chemi-map")
+                ?.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}
             className="flex items-center gap-2 rounded-full bg-white py-1.5 pr-3.5 pl-1.5 shadow-[0_4px_14px_rgba(0,0,0,0.12)] active:opacity-80"
           >
             <span className="flex -space-x-2.5">

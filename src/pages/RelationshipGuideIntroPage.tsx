@@ -1,4 +1,5 @@
-import { useCallback, useState, type ReactNode } from "react";
+import { trackGuide } from "@/lib/google-analytics/guide";
+import { useRef, useEffect, useCallback, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import TopBar from "@/components/shared/TopBar";
 import Typography from "@/components/shared/Typography";
@@ -44,6 +45,16 @@ export default function RelationshipGuideIntroPage() {
   const [isGenderSheetOpen, setIsGenderSheetOpen] = useState(false);
   const closeGenderSheet = useCallback(() => setIsGenderSheetOpen(false), []);
 
+  const report = data?.relationship_report;
+  const hasPurchased = report?.status === "READY" || report?.status === "PAID_PENDING_REPORT";
+  const viewed = useRef("");
+  useEffect(() => {
+    const key = mine + ":" + friend;
+    if (!mine || !friend || !data || isError || hasPurchased || viewed.current === key) return;
+    viewed.current = key;
+    trackEvent(GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_INTRO_VIEW);
+  }, [data, isError, mine, friend, hasPurchased]);
+
   const backToCompatibility = () =>
     navigate(
       `/compatibility?mine=${encodeURIComponent(mine)}&friend=${encodeURIComponent(friend)}`,
@@ -75,9 +86,6 @@ export default function RelationshipGuideIntroPage() {
       </div>
     );
   }
-  const report = data.relationship_report;
-  const hasPurchased = report?.status === "READY" || report?.status === "PAID_PENDING_REPORT";
-
   const handlePurchase = () => {
     if (isContinuing) return;
     if (hasPurchased && report?.order_id) {
@@ -88,17 +96,11 @@ export default function RelationshipGuideIntroPage() {
       return;
     }
     trackEvent(GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_INTRO_CLICK);
-    // 케미 페이지에서 이미 적고 온 사람에게 같은 걸 또 묻지 않는다.
-    // 주소로 바로 들어온 사람만 여기서 받는다.
-    if (getPendingGenderSelection(mine, friend)) {
-      continueToCheckout(mine, friend);
-      return;
-    }
     setIsGenderSheetOpen(true);
   };
 
   const handleGenderConfirm = (selection: GenderSelection) => {
-    trackEvent(GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_GENDER_COMPLETE);
+    trackGuide(GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_GENDER_COMPLETE, selection);
     savePendingGenderSelection(mine, friend, selection);
     setIsGenderSheetOpen(false);
     continueToCheckout(mine, friend);

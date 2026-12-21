@@ -15,7 +15,7 @@ import { AREAS, AREA_ORDER } from "./areas";
 
 interface Props {
   /** GA 구분. 이 지도가 보는 사람 자신의 것인지. 이전 뽑기통 이벤트 이름을 그대로 쓴다. */
-  gachaOwner: "own" | "other";
+  mapOwner: "own" | "other";
   resultCode: string;
   nickname: string;
   /** 가운데에 놓이는 지도 주인의 장난감. */
@@ -240,7 +240,7 @@ function Capsule({
 }
 
 export default function ToyMap({
-  gachaOwner,
+  mapOwner,
   resultCode,
   nickname,
   ownerImageUrl,
@@ -256,7 +256,7 @@ export default function ToyMap({
   const { hash } = useLocation();
   // 예전 뽑기통 공유 링크(#chemi-gacha)도 이 지도로 내려온다.
   useEffect(() => {
-    if (hash !== "#chemi-gacha") return;
+    if (hash !== "#chemi-gacha" && hash !== "#chemi-map") return;
     const frame = requestAnimationFrame(() => section.current?.scrollIntoView({ block: "start" }));
     return () => cancelAnimationFrame(frame);
   }, [hash, resultCode]);
@@ -269,11 +269,12 @@ export default function ToyMap({
   ) as Record<CompatibilityArea, Friend[]>;
 
   function selectFriend(friend: Friend, label: string) {
-    trackEvent({ gachaOwner, ...GA_EVENTS.GACHA.FRIEND_CLICK, label });
+    trackEvent({ mapOwner, ...GA_EVENTS.MAP.FRIEND_CLICK, label });
     onSelectFriend(friend.result_code);
   }
 
   function openFriend(friend: Friend, area: CompatibilityArea) {
+    trackEvent({ ...GA_EVENTS.MAP.FRIEND_OPEN, mapOwner, label: area });
     const style = AREAS[area];
     open({
       contents: (
@@ -309,6 +310,7 @@ export default function ToyMap({
   }
 
   function openArea(area: CompatibilityArea) {
+    trackEvent({ ...GA_EVENTS.MAP.AREA_OPEN, mapOwner, label: area });
     const list = byArea[area];
     open({
       title: `${AREAS[area].name} · ${list.length}명`,
@@ -340,17 +342,17 @@ export default function ToyMap({
 
   async function shareMap() {
     const url = new URL(
-      "/result/" + encodeURIComponent(resultCode) + "#chemi-gacha",
+      "/result/" + encodeURIComponent(resultCode) + "#chemi-map",
       window.location.origin,
     );
-    url.searchParams.set("via", "gacha");
+    url.searchParams.set("via", "map");
     trackEvent({
-      gachaOwner,
-      ...GA_EVENTS.GACHA.SHARE,
+      mapOwner,
+      ...GA_EVENTS.MAP.SHARE,
       shareMethod: canUseSystemShare() ? "system" : "copy_link",
     });
     try {
-      await share({ text: "", url: url.href }, { label: "gacha", gachaOwner });
+      await share({ text: "", url: url.href }, { label: "map", mapOwner });
       if (!canUseSystemShare()) toast.open("장난감 지도 링크를 복사했어요");
     } catch {
       toast.open("장난감 지도 링크를 복사하지 못했어요. 다시 시도해주세요.");
@@ -469,7 +471,7 @@ export default function ToyMap({
   return (
     <section
       ref={section}
-      id="chemi-gacha"
+      id="chemi-map"
       aria-label="장난감 지도"
       className="mx-auto w-full max-w-[440px] scroll-mt-[124px] px-5 py-8"
     >

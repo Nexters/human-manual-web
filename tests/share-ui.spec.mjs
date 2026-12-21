@@ -1,3 +1,4 @@
+import { recordAnalytics } from "./recordAnalytics.mjs";
 import { readFileSync } from "node:fs";
 import { test, expect } from "@playwright/test";
 
@@ -15,23 +16,6 @@ test.beforeEach(async ({ page }) => {
     });
   });
 });
-
-async function recordAnalytics(page) {
-  // GA SDK 없이 운영 전송 분기만 실행하고 브라우저 안에서 이벤트를 수집한다.
-  await page.route("**/src/lib/google-analytics/index.ts*", async (route) => {
-    const response = await route.fetch();
-    const body = (await response.text()).replace('import.meta.env.MODE === "production"', "true");
-    await route.fulfill({ response, body });
-  });
-  await page.addInitScript(() => {
-    window.gaEvents = [];
-    window.gtag = (type, name, params) => {
-      if (type === "event") {
-        window.gaEvents.push([name, params]);
-      }
-    };
-  });
-}
 
 async function seedMine(page) {
   await page.addInitScript(() => {
@@ -67,7 +51,7 @@ test("결과지 코드 UI를 제거해도 결과 공유와 케미 초대 링크�
   await expect(page.getByRole("textbox", { name: "친구에게 보낼 문구" })).toHaveValue(
     /friend=STORYMIN/,
   );
-  await expect(page.getByRole("button", { name: "멘트 바꾸기" })).toHaveCount(0);
+  await page.getByRole("button", { name: "멘트 바꾸기" }).click();
   await page.getByRole("button", { name: "링크만 복사하기", exact: true }).click();
   await expect
     .poll(() => page.evaluate(() => window.copiedText))
@@ -345,6 +329,7 @@ test("이미 로그인한 사용자는 로컬 결과가 없어도 계정 결과�
 });
 
 test("케미 이력이 없는 내 결과에도 빈 장난감 지도와 초대 팝업을 보여준다", async ({ page }) => {
+  await recordAnalytics(page);
   await seedMine(page);
   await page.goto("/result/STORYMIN");
   await expect(page.getByText("지은님의 장난감 지도", { exact: true })).toBeVisible();
@@ -359,7 +344,17 @@ test("케미 이력이 없는 내 결과에도 빈 장난감 지도와 초대 �
   await expect(page.getByText("장난감 설명서 보러가기")).toHaveCount(1);
   await map.getByRole("button", { name: "내 지도에 친구 데려오기" }).click();
   await expect(page.getByRole("textbox", { name: "친구에게 보낼 문구" })).toHaveValue(
-    /friend=STORYMIN/,
+    /friend=STORYMIN&via=map/,
+  );
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.gaEvents.filter(([n]) => n === "chemi_map_view").map(([, p]) => p.event_label),
+      ),
+    )
+    .toEqual(["empty"]);
+  expect(await page.evaluate(() => window.gaEvents.some(([n]) => n === "chemi_map_invite"))).toBe(
+    true,
   );
 });
 
@@ -613,15 +608,13 @@ test("성향 분석은 친밀 점수 50부터 오른쪽을 강조한다", async 
   }
 });
 
-test("초대 문구는 열 때마다 일곱 문구 중 하나를 고르고 그 문구와 링크를 그대로 공유한다", async ({
+test("멘트 바꾸기는 일곱 문구를 순환하고 선택한 문구와 초대 링크를 그대로 공유한다", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await recordAnalytics(page);
   await seedMine(page);
   await page.addInitScript(() => {
-    // 무작위 선택을 고정해 두 번째 문구(casual)가 나오게 한다.
-    Math.random = () => 0.2;
     Object.defineProperty(navigator, "share", {
       configurable: true,
       value: async (data) => {
@@ -633,16 +626,27 @@ test("초대 문구는 열 때마다 일곱 문구 중 하나를 고르고 그 �
   await page.getByRole("button", { name: "친구에게 케미 테스트 공유하기" }).first().click();
   const preview = page.getByRole("textbox", { name: "친구에게 보낼 문구" });
   await expect(page.getByRole("dialog", { name: "케미 테스트", exact: true })).toBeVisible();
+  const change = page.getByRole("button", { name: "멘트 바꾸기" });
+  await expect(change).toBeInViewport();
+  const first = await preview.inputValue();
+  const seen = new Set();
+  for (let i = 0; i < 7; i++) {
+    const text = await preview.inputValue();
+    expect(text.split("\n").slice(1)).toEqual(["http://127.0.0.1:4173/?friend=STORYMIN"]);
+    expect(text.split("\n")[0]).toMatch(/\p{Extended_Pictographic}/u);
+    seen.add(text);
+    await change.click();
+  }
+  expect(seen.size).toBe(7);
+  await expect(preview).toHaveValue(first);
+  await change.click();
   const selected = await preview.inputValue();
-  expect(selected.split("\n")).toEqual([
-    "야 이거 해봐ㅋㅋ 우리 몇 점 나오는지 궁금함 👀",
-    "http://127.0.0.1:4173/?friend=STORYMIN",
-  ]);
-  await expect(page.getByRole("button", { name: "복사 후 친구에게 공유" })).toBeInViewport();
+  expect(selected).not.toBe(first);
   await page.getByRole("button", { name: "복사 후 친구에게 공유" }).click();
   await expect.poll(() => page.evaluate(() => window.sharedData)).toEqual({ text: selected });
   expect(await page.evaluate(() => window.copiedText)).toBe(selected);
   const events = await page.evaluate(() => window.gaEvents);
+  expect(events.filter(([name]) => name === "chemi_message_change")).toHaveLength(8);
   expect(events.filter(([name]) => name === "chemi_share")).toEqual([
     [
       "chemi_share",
@@ -706,6 +710,7 @@ async function openMap(page, friends, own = true) {
 test("장난감 지도는 친구를 가장 잘 맞는 구역에 모으고 상세에서 케미로 이동한다", async ({
   page,
 }) => {
+  await recordAnalytics(page);
   const map = await openMap(page, [
     [88, "distance"],
     [80, "distance"],
@@ -719,6 +724,9 @@ test("장난감 지도는 친구를 가장 잘 맞는 구역에 모으고 상세
   await map.getByRole("button", { name: "선우, 안전지대" }).click();
   const detail = page.getByRole("dialog");
   await expect(detail.getByText("선우님은 지은님의 안전지대")).toBeVisible();
+  expect(
+    await page.evaluate(() => window.gaEvents.some(([n]) => n === "chemi_map_friend_open")),
+  ).toBe(true);
   await detail.getByRole("button", { name: "둘의 케미 자세히 보기" }).click();
   await expect(page).toHaveURL("/compatibility?mine=STORYMIN&friend=STORYFRI");
 });
@@ -775,14 +783,28 @@ test("남의 결과지는 친구가 있어도 첫 화면 아래 화살표가 장
 });
 
 test("장난감 지도 공유 링크는 받은 사람을 지도 위치로 보낸다", async ({ page }) => {
+  await recordAnalytics(page);
   const map = await openMap(page, [[90, "pace"]]);
   await page.evaluate(() =>
     Object.defineProperty(navigator, "share", { value: undefined, configurable: true }),
   );
   await map.getByRole("button", { name: "내 장난감 지도 공유" }).click();
   const url = await page.evaluate(() => window.copiedText);
-  expect(url).toBe(new URL("/result/STORYMIN?via=gacha#chemi-gacha", page.url()).href);
+  expect(url).toBe(new URL("/result/STORYMIN?via=map#chemi-map", page.url()).href);
 
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.gaEvents
+          .filter(([n]) => n.startsWith("chemi_map_") || n.startsWith("gacha_"))
+          .map(([n, p]) => [n, p.map_owner])
+          .sort(),
+      ),
+    )
+    .toEqual([
+      ["chemi_map_share", "own"],
+      ["chemi_map_view", "own"],
+    ]);
   const receiver = await page.context().newPage();
   await receiver.setViewportSize({ width: 375, height: 667 });
   await receiver.goto(url);
@@ -1133,7 +1155,7 @@ test("공유 GA는 장난감 지도 초대 위치와 시스템 공유 취소를 
   const events = await page.evaluate(() => window.gaEvents);
   expect(events.map(([n]) => n)).toContain("share_system_cancel");
   expect(events.map(([n]) => n)).not.toContain("share_system_complete");
-  expect(events.find(([n]) => n === "chemi_test_open")[1].event_label).toBe("케미뽑기통");
+  expect(events.find(([n]) => n === "chemi_test_open")[1].event_label).toBe("케미지도");
   const receiver = await page.context().newPage();
   await page.evaluate(() => localStorage.removeItem("pakit-result-code"));
   await recordAnalytics(receiver);
@@ -1144,7 +1166,7 @@ test("공유 GA는 장난감 지도 초대 위치와 시스템 공유 취소를 
         () => window.gaEvents.find(([n]) => n === "invite_landing")?.[1].source_detail,
       ),
     )
-    .toBe("gacha_invite");
+    .toBe("map_invite");
   await receiver.close();
 });
 
@@ -1159,6 +1181,8 @@ test("공유 GA는 새 링크의 출처를 구분하고 새로고침과 내부 �
       "compatibility_share_landing",
       "compatibility_share",
     ],
+    ["/result/STORYMIN?via=map#chemi-map", "chemi_map_landing", "map_share"],
+    ["/?friend=STORYMIN&via=map", "chemi_map_invite_landing", "map_invite"],
     ["/result/STORYMIN?via=gacha#chemi-gacha", "gacha_landing", "gacha_share"],
   ]) {
     await page.goto(path);

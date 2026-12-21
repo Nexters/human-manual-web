@@ -17,6 +17,10 @@ export function useChemiShareModal(
     if (!mine) return;
     const url = new URL("/", window.location.origin);
     url.searchParams.set("friend", mine.code);
+    if (place === "케미지도") {
+      url.searchParams.set("via", "map");
+      trackEvent({ ...GA_EVENTS.MAP.INVITE, mapOwner: "own" });
+    }
     if (place === "케미뽑기통") url.searchParams.set("via", "gacha");
     trackEvent({ ...GA_EVENTS.CHEMI_SHARE.OPEN, label: place });
     open({

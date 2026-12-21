@@ -58,3 +58,15 @@ GA4 관리 → 맞춤 정의에서 아래 이벤트 범위 측정기준의 등�
 - 뽑기통 공유 버튼은 gacha_share, 뽑기통에서 친구를 초대하는 버튼은 chemi_test_open의 케미뽑기통 라벨로 본다. 기존 결과지의 케미 도전장 보내기는 결과지 라벨을 유지한다.
 - share_copy_success와 share_copy_fail은 클립보드 결과다. share_system_complete, share_system_cancel, share_system_fail은 시스템 공유 API의 처리 결과다. 취소는 AbortError 기준이다. 복사 후 공유창을 여는 버튼에서는 두 결과가 모두 기록될 수 있어 합산하지 않는다.
 - 발신과 수신은 서로 다른 사용자의 행동이다. 링크에 발송별 식별자가 없으므로 같은 사용자 퍼널로 연결하거나 실제 메시지 전송 건수로 해석하지 않는다.
+
+## 케미 지도 배포 이후
+
+- 지도 이용률은 chemi_map_view (event_label이 ready인 사용자) → chemi_map_friend_open (장난감 선택) 또는 chemi_map_area_open (구역 목록) → chemi_map_friend_click (케미 상세 이동)으로 본다. 배치 가능한 친구가 없으면 empty다. chemi_map_shortcut은 상단 바로가기다. map_owner는 own 또는 other다.
+- chemi_map_share는 지도 공유 시도다. share_copy_success 또는 share_system_complete의 map 라벨로 처리 여부를 보고 chemi_map_landing (source_detail=map_share)으로 유입을 확인한다.
+- chemi_map_invite는 초대창 열기다. chemi_share의 케미지도 접두 라벨과 chemi_map_invite_landing (source_detail=map_invite)으로 초대 공유와 유입을 본다. 이전 뽑기통 링크 유입은 gacha_landing으로 유지한다.
+
+## 구매 소개 우선 흐름
+
+- relationship_guide_intro_view → relationship_guide_intro_click → relationship_guide_gender_complete → relationship_guide_checkout_view → relationship_guide_pay_click → purchase 순으로 본다. 이전 입력 우선 흐름과 분리한다.
+- 로그인이 필요한 경우에만 입력 이후 relationship_guide_login_start → relationship_guide_login_complete가 추가된다. 완료는 같은 탭에서 30분 내 같은 조합 결제 화면으로 돌아와 인증이 확인된 경우다. 로그인 단계는 전체 구매 경로의 필수 단계로 지정하지 않는다.
+- 입력 완료부터 결제 버튼까지 event_label은 friend_0, romantic_21-50 같은 관계와 고민 구간 조합이다. GA4에서 개별 분석하려면 이벤트 범위 맞춤 측정기준으로 relationship_kind (friend, romantic), concern_written (yes, no), concern_length_bucket (0, 1-20, 21-50, 51+), map_owner를 등록한다. 고민은 앞뒤 공백을 제외하고 구간만 전송한다.

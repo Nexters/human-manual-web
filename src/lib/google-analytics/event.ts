@@ -7,6 +7,18 @@
 // - 문항은 question_view / question_complete와 고정 question_id로 비교한다.
 // - 결제 완료는 GA4 기본 이벤트라 trackPurchase 로 보낸다.
 export const GA_EVENTS = {
+  MAP: {
+    VIEW: { action: "chemi_map_view", category: "chemi_map", label: "ready" },
+    EMPTY_VIEW: { action: "chemi_map_view", category: "chemi_map", label: "empty" },
+    SHORTCUT: { action: "chemi_map_shortcut", category: "chemi_map" },
+    AREA_OPEN: { action: "chemi_map_area_open", category: "chemi_map" },
+    FRIEND_OPEN: { action: "chemi_map_friend_open", category: "chemi_map" },
+    FRIEND_CLICK: { action: "chemi_map_friend_click", category: "chemi_map" },
+    SHARE: { action: "chemi_map_share", category: "chemi_map" },
+    LANDING: { action: "chemi_map_landing", category: "chemi_map" },
+    INVITE: { action: "chemi_map_invite", category: "chemi_map" },
+    INVITE_LANDING: { action: "chemi_map_invite_landing", category: "chemi_map" },
+  },
   GACHA: {
     VIEW: { action: "gacha_view", category: "gacha", label: "ready" },
     EMPTY_VIEW: { action: "gacha_view", category: "gacha", label: "empty" },
@@ -158,6 +170,22 @@ export const GA_EVENTS = {
       label: "관계설명서_예시보기",
     },
     // 설명서 소개 페이지의 결제 버튼. 누르면 성별 바텀시트가 열린다.
+    RELATIONSHIP_GUIDE_INTRO_VIEW: {
+      action: "relationship_guide_intro_view",
+      category: "compatibility",
+    },
+    RELATIONSHIP_GUIDE_LOGIN_START: {
+      action: "relationship_guide_login_start",
+      category: "compatibility",
+    },
+    RELATIONSHIP_GUIDE_LOGIN_COMPLETE: {
+      action: "relationship_guide_login_complete",
+      category: "compatibility",
+    },
+    RELATIONSHIP_GUIDE_CHECKOUT_VIEW: {
+      action: "relationship_guide_checkout_view",
+      category: "compatibility",
+    },
     RELATIONSHIP_GUIDE_INTRO_CLICK: {
       action: "relationship_guide_intro_click",
       category: "compatibility",

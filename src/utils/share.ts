@@ -1,7 +1,10 @@
 import { trackEvent, type GaEvent } from "@/lib/google-analytics";
 import { GA_EVENTS } from "@/lib/google-analytics/event";
 
-type ShareContext = Pick<GaEvent, "label" | "gachaOwner" | "missionId" | "messageVariant">;
+type ShareContext = Pick<
+  GaEvent,
+  "label" | "mapOwner" | "gachaOwner" | "missionId" | "messageVariant"
+>;
 
 export async function copyForShare(
   text: string,
