@@ -225,10 +225,17 @@ export default function ProductSpec({
               >
                 구성품
               </Typography>
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
                 {parts.map((part) => (
                   <span key={part.name} className="flex items-center gap-1">
-                    <img src={part.imageUrl} alt="" className="size-6 object-contain" />
+                    <span className="size-6">
+                      <img
+                        data-capture-draw
+                        src={part.imageUrl}
+                        alt=""
+                        className="size-full object-contain"
+                      />
+                    </span>
                     <Typography variant="me4" as="span" className="font-semibold text-gray-08">
                       {part.name}
                     </Typography>

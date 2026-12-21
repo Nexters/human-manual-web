@@ -209,10 +209,11 @@
   filter: drop-shadow(1.6px 0 white) drop-shadow(-1.6px 0 white) drop-shadow(0 -1.6px white)
     drop-shadow(0 1.6px white) drop-shadow(0 2px 1.5px #3c25432e);
 }
-.friend img {
-  aspect-ratio: 1;
+.friend img,
+.me img {
+  width: 100%;
+  height: 100%;
   object-fit: contain;
-  margin: auto;
 }
 .friend strong {
   position: relative;
@@ -245,11 +246,7 @@
   justify-content: center;
   background: radial-gradient(closest-side, #fff 92%, transparent);
 }
-.me img {
-  width: 76%;
-  height: 76%;
-  object-fit: contain;
-}
+
 .me b {
   position: relative;
   max-width: 84%;

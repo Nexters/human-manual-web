@@ -1,18 +1,64 @@
-import { toBlob } from "html-to-image";
+import { toBlob, toCanvas } from "html-to-image";
 
-/** 캡처 대상 DOM을 벗어나지 않도록, 실제 렌더 너비만큼만 잘라낸다. */
+// WebKit은 SVG foreignObject 안의 PNG를 디코딩하기 전에 캔버스를 그릴 수 있다.
+// 부모가 자리를 유지하는 이미지들만 따로 읽어 같은 위치에 직접 합성한다.
+async function loadImage(src: string) {
+  const image = new Image();
+  const url = new URL(src);
+  if (url.origin !== location.origin && /^https?:$/.test(url.protocol)) {
+    image.crossOrigin = "anonymous";
+    url.searchParams.set("capture", String(Date.now()));
+  }
+  image.src = url.href;
+  await image.decode();
+  return image;
+}
+
 async function captureElement(element: HTMLElement, backgroundColor: string) {
-  return toBlob(element, {
-    // 저장 버튼이나 안내 아이콘처럼 화면에서만 쓰는 요소는 그림에서 뺀다.
-    // SVGElement는 HTMLElement도 dataset도 아니라, 속성으로 직접 본다.
-    filter: (node) => !(node instanceof Element) || !node.hasAttribute("data-capture-hide"),
-    // 원격 캐릭터 이미지가 캐시된 채로 CORS 없이 그려지는 걸 막는다.
+  const webkit =
+    /AppleWebKit/.test(navigator.userAgent) && !/Chrome|Chromium/.test(navigator.userAgent);
+  const options = {
+    filter: (node: Node) =>
+      !(node instanceof Element) ||
+      (!node.hasAttribute("data-capture-hide") &&
+        !(webkit && node.hasAttribute("data-capture-draw"))),
     cacheBust: true,
     pixelRatio: Math.min(window.devicePixelRatio || 1, 2),
     backgroundColor,
     width: element.scrollWidth,
     height: element.scrollHeight,
-  });
+  };
+  if (!webkit) return toBlob(element, options);
+
+  const frame = element.getBoundingClientRect();
+  const sources = new Map<string, Promise<HTMLImageElement>>();
+  const layers = Array.from(
+    element.querySelectorAll<HTMLImageElement>("img[data-capture-draw]"),
+    (img) => {
+      const src = img.currentSrc || img.src;
+      const image = sources.get(src) ?? loadImage(src);
+      sources.set(src, image);
+      const rect = img.getBoundingClientRect();
+      return image.then((bitmap) => ({ bitmap, rect }));
+    },
+  );
+  const [canvas, images] = await Promise.all([toCanvas(element, options), Promise.all(layers)]);
+  const context = canvas.getContext("2d")!;
+  context.imageSmoothingQuality = "high";
+  context.scale(canvas.width / options.width, canvas.height / options.height);
+  for (const { bitmap, rect } of images) {
+    const scale = Math.min(rect.width / bitmap.naturalWidth, rect.height / bitmap.naturalHeight);
+    const w = bitmap.naturalWidth * scale,
+      h = bitmap.naturalHeight * scale;
+    context.drawImage(
+      bitmap,
+      rect.left - frame.left + (rect.width - w) / 2,
+      rect.top - frame.top + (rect.height - h) / 2,
+      w,
+      h,
+    );
+  }
+  return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve));
 }
 
 /**

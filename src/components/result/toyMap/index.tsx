@@ -1,3 +1,4 @@
+import FriendCard from "./FriendCard";
 import ShareNodesIcon from "@/components/shared/icons/ShareNodesIcon";
 import { useEffect, useRef, useState, useMemo } from "react";
 import DownloadIcon from "@/components/shared/icons/DownloadIcon";
@@ -123,35 +124,22 @@ export default function ToyMap({
     trackEvent({ ...GA_EVENTS.MAP.FRIEND_OPEN, mapOwner, label: area });
     const style = AREAS[area];
     open({
+      cardClassName: "p-0 max-w-[360px]",
+      ariaLabelledBy: "map-friend-title",
       contents: (
-        <div className="flex w-full flex-col items-center text-center">
-          <div className="flex items-center gap-1.5">
-            <img src={ownerImageUrl} alt="" className="size-[84px] object-contain" />
-            <span className="text-gray-04 font-bold">×</span>
-            <img src={friend.image_url} alt="" className="size-[84px] object-contain" />
-          </div>
-          <span
-            className="mt-3 inline-flex items-center gap-1 rounded-[5px] py-0.5 pr-2 pl-1"
-            style={{ backgroundColor: style.background, color: style.ink }}
-          >
-            <img src={style.icon} alt="" className="size-[22px] object-contain" />
-            <Typography variant="me3" as="span">
-              {style.name}
-            </Typography>
-          </span>
-          <Typography variant="h2" className="mt-2 text-gray-09 break-keep">
-            {nameOf(friend)}님은 {owner}의 {style.name}
-          </Typography>
-          <Typography variant="me2" className="mt-1 text-gray-07 break-keep">
-            {style.description}
-          </Typography>
-        </div>
+        <FriendCard
+          owner={owner}
+          ownerImage={ownerImageUrl}
+          friend={friend}
+          name={nameOf(friend)}
+          area={style}
+          onClose={close}
+          onDetail={() => {
+            close();
+            selectFriend(friend, "capsule");
+          }}
+        />
       ),
-      confirmLabel: "둘의 케미 자세히 보기",
-      onConfirm: () => {
-        close();
-        selectFriend(friend, "capsule");
-      },
     });
   }
 
@@ -233,6 +221,14 @@ export default function ToyMap({
                 ? "가까울수록, 선이 굵을수록 케미가 좋아요"
                 : "친구와 케미를 보면 이곳에 하나씩 모여요"}
             </p>
+            {placed.length > 0 && !saving && (
+              <p
+                data-capture-hide
+                className="mt-0.5 text-center text-sm font-semibold text-gray-07"
+              >
+                친구를 눌러 케미 카드를 열어보세요
+              </p>
+            )}
           </div>
           <div
             className={styles.map}
@@ -310,13 +306,12 @@ export default function ToyMap({
                       index >= 0 ? { animationDelay: Math.min(5, index) * 85 + "ms" } : undefined
                     }
                   >
-                    <img
-                      src={friend.image_url}
-                      alt=""
-                      style={{
-                        width: (size / width) * 100 + "%",
-                      }}
-                    />
+                    <span
+                      className="mx-auto aspect-square"
+                      style={{ width: (size / width) * 100 + "%" }}
+                    >
+                      <img data-capture-draw src={friend.image_url} alt="" />
+                    </span>
                     <strong style={{ fontSize: size < 27 ? "2.7cqw" : undefined }}>{name}</strong>
                   </span>
                 </button>
@@ -337,12 +332,16 @@ export default function ToyMap({
                 ),
             )}
             <div className={styles.me}>
-              <img src={ownerImageUrl} alt="" />
+              <div className="size-[76%]">
+                <img data-capture-draw src={ownerImageUrl} alt="" />
+              </div>
               <b title={nickname}>{nickname || (own ? "나" : "주인")}</b>
             </div>
           </div>
           <div className={styles.tools}>
-            <img className={styles.logo} src={logo} alt="Pakit" />
+            <span className={styles.logo}>
+              <img data-capture-draw src={logo} alt="Pakit" />
+            </span>
             <span>
               친구 <b>{placed.length}명</b>
             </span>

@@ -339,6 +339,7 @@ test("케미 이력이 없는 내 결과에도 빈 장난감 지도와 초대 �
     page.getByText("친구와 케미를 보면 이곳에 하나씩 모여요", { exact: true }),
   ).toBeVisible();
   const map = page.getByRole("region", { name: "장난감 지도" });
+  await expect(map.getByText("친구를 눌러 케미 카드를 열어보세요")).toHaveCount(0);
   const invite = page.getByRole("button", { name: "친구에게 케미 테스트 공유하기", exact: true });
   await expect(invite).toBeVisible();
   expect((await invite.boundingBox()).y).toBeLessThan((await map.boundingBox()).y);
@@ -723,12 +724,25 @@ test("장난감 지도는 친구를 가장 잘 맞는 구역에 모으고 상세
     map.getByRole("heading", { name: "지은님의 장난감 지도", exact: true }),
   ).toBeVisible();
   await expect(map.getByText("친구 3명")).toBeVisible();
+  await expect(map.getByText("친구를 눌러 케미 카드를 열어보세요")).toBeVisible();
   await expect(map.getByText("가까울수록, 선이 굵을수록 케미가 좋아요")).toBeVisible();
   await expect(map.getByRole("button", { name: /, 안전지대$/ })).toHaveCount(2);
   await expect(map.getByRole("button", { name: "친구2, 도파민 메이트" })).toBeVisible();
   await map.getByRole("button", { name: "선우, 안전지대" }).click();
   const detail = page.getByRole("dialog");
-  await expect(detail.getByText("선우님은 지은님의 안전지대")).toBeVisible();
+  await expect(detail.getByRole("heading", { name: "선우님은 지은님의 안전지대" })).toBeVisible();
+  await expect(detail.getByText("88점", { exact: true })).toBeVisible();
+  await detail.getByRole("button", { name: "뒤집어서 질문 보기" }).click();
+  const question = detail.locator('[aria-live="polite"]');
+  await expect(question).toBeVisible();
+  const first = await question.innerText();
+  await detail.getByRole("button", { name: "다른 질문 뽑기" }).click();
+  await expect(question).not.toHaveText(first);
+  await detail.getByRole("button", { name: "앞면으로 돌아가기" }).click();
+  await expect(detail.getByText("88점", { exact: true })).toBeVisible();
+  await detail.getByRole("button", { name: "닫기" }).click();
+  await expect(detail).toHaveCount(0);
+  await map.getByRole("button", { name: "선우, 안전지대" }).click();
   expect(
     await page.evaluate(() => window.gaEvents.some(([n]) => n === "chemi_map_friend_open")),
   ).toBe(true);
@@ -774,14 +788,12 @@ test("내 스티커북은 새 친구만 붙이고 지도 이미지를 저장한�
     [91, "distance"],
     [81, "care"],
   ]);
-  await expect(map.getByRole("button", { name: "친구1, 내 편" }).locator("span")).not.toHaveCSS(
-    "animation-name",
-    "none",
-  );
-  await expect(map.getByRole("button", { name: "선우, 안전지대" }).locator("span")).toHaveCSS(
-    "animation-name",
-    "none",
-  );
+  await expect(
+    map.getByRole("button", { name: "친구1, 내 편" }).locator(":scope > span"),
+  ).not.toHaveCSS("animation-name", "none");
+  await expect(
+    map.getByRole("button", { name: "선우, 안전지대" }).locator(":scope > span"),
+  ).toHaveCSS("animation-name", "none");
   const download = page.waitForEvent("download");
   await map.getByRole("button", { name: "장난감 지도 이미지로 저장" }).click();
   expect((await download).suggestedFilename()).toBe("pakit-stickerbook.png");
@@ -790,6 +802,59 @@ test("내 스티커북은 새 친구만 붙이고 지도 이미지를 저장한�
       page.evaluate(() => window.gaEvents.filter(([n]) => n === "chemi_map_image_save").length),
     )
     .toBe(1);
+});
+
+test("저장한 지도와 사용설명서 PNG에 장난감이 들어간다", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "canShare", { value: () => true });
+    Object.defineProperty(navigator, "share", {
+      value: async ({ files }) => {
+        const png = new Image();
+        png.src = URL.createObjectURL(files[0]);
+        await png.decode();
+        URL.revokeObjectURL(png.src);
+        const canvas = document.createElement("canvas");
+        canvas.width = png.width;
+        canvas.height = png.height;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(png, 0, 0);
+        const frame =
+          files[0].name === "pakit-stickerbook.png"
+            ? document.querySelector("#chemi-map [data-saving]")
+            : document.querySelector('[aria-label="사용설명서 이미지로 저장"]').closest("section")
+                .firstElementChild;
+        const bounds = frame.getBoundingClientRect();
+        const ratio = png.width / bounds.width;
+        // 연한 바탕과 구분되는 색이 각 장난감과 로고 자리에 있어야 한다.
+        window.savedPixels = Array.from(frame.querySelectorAll("img[data-capture-draw]"), (img) => {
+          const rect = img.getBoundingClientRect();
+          const { data } = ctx.getImageData(
+            (rect.left - bounds.left) * ratio,
+            (rect.top - bounds.top) * ratio,
+            rect.width * ratio,
+            rect.height * ratio,
+          );
+          return data.some((value, i) => i % 4 !== 3 && value < 140);
+        });
+      },
+    });
+  });
+  await openMap(page, [
+    [91, "distance"],
+    [81, "care"],
+  ]);
+  for (const [name, count] of [
+    ["장난감 지도", 4],
+    ["사용설명서", 3],
+  ]) {
+    await page.evaluate(() => {
+      window.savedPixels = null;
+    });
+    await page.getByRole("button", { name: name + " 이미지로 저장" }).click();
+    await expect
+      .poll(() => page.evaluate(() => window.savedPixels))
+      .toEqual(Array(count).fill(true));
+  }
 });
 
 test("스티커북 파일 공유 취소는 저장으로 집계하지 않는다", async ({ page }) => {

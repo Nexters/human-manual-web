@@ -1,0 +1,125 @@
+.card {
+  width: 100%;
+  padding: 12px;
+  text-align: center;
+  color: var(--color-gray-09);
+  container-type: inline-size;
+}
+.paper {
+  position: relative;
+  border-radius: 12px;
+  background-image:
+    linear-gradient(#ffffff60 1px, transparent 1px),
+    linear-gradient(90deg, #ffffff60 1px, transparent 1px);
+  background-size: 6cqw 6cqw;
+  background-position: center;
+  overflow: hidden;
+}
+.brand {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  width: 44px;
+}
+.close {
+  position: absolute;
+  right: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  z-index: 1;
+  color: var(--color-gray-08);
+}
+.toys,
+.question {
+  min-height: 66cqw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.toys img {
+  width: 44%;
+  aspect-ratio: 1;
+  object-fit: contain;
+  rotate: -12deg;
+  filter: drop-shadow(2px 0 white) drop-shadow(-2px 0 white) drop-shadow(0 2px white)
+    drop-shadow(0 -2px white) drop-shadow(0 4px 2px #28153928);
+}
+.toys img + img {
+  rotate: 12deg;
+  margin-left: -3%;
+}
+.stamp {
+  position: absolute;
+  bottom: 6%;
+  right: 5%;
+  rotate: -9deg;
+  font-size: 5cqw;
+  font-weight: 850;
+  line-height: 1.2;
+  padding: 3px 7px;
+  border: 2px solid;
+  border-radius: 4px;
+  outline: 1px solid;
+  outline-offset: 2px;
+  background: #ffffffed;
+}
+.card h2 {
+  margin: 22px 5px 4px;
+  font-size: clamp(18px, 6.6cqw, 22px);
+  font-weight: 800;
+  line-height: 1.3;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.card > p {
+  font-size: 15px;
+  color: var(--color-gray-06);
+  word-break: keep-all;
+}
+.turn,
+.question button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 44px;
+  font-weight: 700;
+  font-size: 15px;
+}
+.turn {
+  margin: 8px auto;
+  color: var(--color-main);
+}
+.question {
+  flex-direction: column;
+  padding: 44px 7% 6px;
+}
+.question p {
+  font-size: clamp(17px, 6.4cqw, 21px);
+  font-weight: 750;
+  line-height: 1.42;
+  word-break: keep-all;
+  text-wrap: balance;
+  flex: 1;
+  align-content: center;
+  color: var(--color-gray-09);
+}
+.question button {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  font-size: 14px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .toys,
+  .question {
+    animation: turn 0.3s ease-out;
+  }
+  @keyframes turn {
+    from {
+      transform: perspective(700px) rotateY(80deg);
+      opacity: 0;
+    }
+  }
+}
