@@ -36,7 +36,7 @@ async function seedLoggedInMine(page) {
 test("결과지 코드 UI를 제거해도 결과 공유와 케미 초대 링크는 복사한다", async ({ page }) => {
   await seedMine(page);
   await page.goto("/result/STORYMIN");
-  await page.getByRole("button", { name: "결과지 공유", exact: true }).click();
+  await page.getByRole("button", { name: "↗ 내 결과지 공유", exact: true }).click();
   await expect
     .poll(() => page.evaluate(() => window.copiedText))
     .toBe("http://127.0.0.1:4173/result/STORYMIN?via=result");
@@ -164,7 +164,7 @@ for (const viewer of [
 
     await expect(page.getByText("선우님", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("지은님", { exact: true }).first()).toBeVisible();
-    await page.getByRole("button", { name: "결과지 공유", exact: true }).click();
+    await page.getByRole("button", { name: "↗ 이 결과지 공유", exact: true }).click();
     await expect
       .poll(() => page.evaluate(() => window.copiedText))
       .toBe("http://127.0.0.1:4173/result/STORYFRI?via=result");
@@ -214,7 +214,7 @@ test("초대 미리보기에서 친구 결과지를 구경한 뒤 테스트해�
   await expect(
     page.getByRole("button", { name: "친구에게 케미 테스트 공유하기", exact: true }),
   ).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "결과지 공유", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "↗ 이 결과지 공유", exact: true })).toBeVisible();
   await start.click();
   await expect(page).toHaveURL("/?friend=STORYFRI&start=1");
   await expect(page.getByText("선우님이 함께 케미를 보고 싶어 해요")).toHaveCount(0);
@@ -228,7 +228,7 @@ test("내 결과 없이 기본 친구 결과지를 열면 친구 기준의 케�
   await expect(
     page.getByRole("button", { name: "나도 테스트하고 케미 보기", exact: true }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "결과지 공유", exact: true }).click();
+  await page.getByRole("button", { name: "↗ 이 결과지 공유", exact: true }).click();
   await expect
     .poll(() => page.evaluate(() => window.copiedText))
     .toBe("http://127.0.0.1:4173/result/STORYFRI?via=result");

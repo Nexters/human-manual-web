@@ -1,7 +1,12 @@
+import { useParams } from "react-router-dom";
 import Typography from "@/components/shared/Typography";
 import Spinner from "@/components/shared/Spinner";
+import { useToast } from "@/hooks/useToast";
 import { useFriendNavigate } from "@/hooks/useFriendNavigate";
 import { useTestStore } from "@/stores/testStore";
+import { copyForShare } from "@/utils/share";
+import { trackEvent } from "@/lib/google-analytics";
+import { GA_EVENTS } from "@/lib/google-analytics/event";
 import { entryState } from "@/lib/google-analytics/entry";
 import friendBear from "@/assets/img/result/share/bear.png";
 import questionMark from "@/assets/img/result/share/question.png";
@@ -9,6 +14,8 @@ import questionMark from "@/assets/img/result/share/question.png";
 interface ShareResultProps {
   /** 이 결과지 주인의 닉네임. 프로필 대결 왼쪽 라벨에 쓴다. */
   nickname: string;
+  /** 내가 만든 결과인지. GA 에서 결과지 링크 복사를 나눠 본다. */
+  isMyResult?: boolean;
   /** 초대받은 사람이 초대한 친구의 결과지를 구경 중인 경우. */
   invitation?: { hasMyResult: boolean; onStart: () => void };
   /** 이 결과지 주인의 장난감 이미지. 프로필 대결 왼쪽 자리에 들어간다. */
@@ -52,6 +59,7 @@ function SectionHeading({ title, subtitle }: { title: string; subtitle: string }
 export default function ShareResult({
   nickname,
   invitation,
+  isMyResult = false,
   imageUrl,
   friendNickname,
   friendImageUrl,
@@ -59,6 +67,9 @@ export default function ShareResult({
   onSendChemiTest,
   onViewChemi,
 }: ShareResultProps) {
+  const { id } = useParams<{ id: string }>();
+  const inviteCode = id ?? "";
+  const { open: openToast } = useToast();
   const navigate = useFriendNavigate();
   const resetTest = useTestStore((state) => state.reset);
 
@@ -74,6 +85,21 @@ export default function ShareResult({
     : friendNickname
       ? `${friendNickname}님`
       : null;
+
+  const handleCopyLink = async () => {
+    // 결과 코드가 경로에 담긴 실제 결과지 링크를 복사한다.
+    const url = new URL(`/result/${inviteCode}`, window.location.origin);
+
+    url.searchParams.set("via", "result");
+    trackEvent({ ...GA_EVENTS.RESULT.LINK_COPY, label: isMyResult ? "내결과" : "남의결과" });
+    try {
+      await copyForShare(url.toString(), { label: "result" }, "copy_link");
+    } catch {
+      openToast("결과지 링크를 복사하지 못했어요");
+      return;
+    }
+    openToast("결과지 링크를 복사했어요");
+  };
 
   const handleRetry = () => {
     resetTest();
@@ -164,14 +190,38 @@ export default function ShareResult({
           </button>
         )}
 
-        {invitation?.hasMyResult && (
+        {/* 결과가 이미 있는 사람에게만 다시 테스트하는 길을 옆에 둔다. Figma 폭 비율 129:210 ≈ 37:63.
+            결과가 없는 사람은 위 버튼이 이미 테스트로 보내므로 같은 곳으로 가는 버튼을 또 두지 않는다.
+            내 결과지: 이미 테스트를 마쳤으니 "테스트 하기" 없이 공유만 둔다. */}
+        {invitation?.hasMyResult ? (
+          <div className="flex w-full gap-3">
+            <button
+              type="button"
+              onClick={handleRetry}
+              className="border-gray-04 text-gray-06 flex h-[54px] flex-[37] items-center justify-center rounded-[10px] border-[1.5px] bg-white transition-opacity hover:opacity-90 active:opacity-80"
+            >
+              <Typography variant="h2" as="span">
+                테스트 하기
+              </Typography>
+            </button>
+            <button
+              type="button"
+              onClick={handleCopyLink}
+              className="border-main-light text-main flex h-[54px] flex-[63] items-center justify-center rounded-[10px] border-[1.5px] bg-white transition-opacity hover:opacity-90 active:opacity-80"
+            >
+              <Typography variant="h2" as="span">
+                ↗ 이 결과지 공유
+              </Typography>
+            </button>
+          </div>
+        ) : (
           <button
             type="button"
-            onClick={handleRetry}
-            className="mx-auto min-h-11 px-4 text-gray-06 hover:underline"
+            onClick={handleCopyLink}
+            className="border-main-light text-main flex h-[54px] w-full items-center justify-center rounded-[10px] border-[1.5px] bg-white transition-opacity hover:opacity-90 active:opacity-80"
           >
-            <Typography variant="sb3" as="span">
-              테스트 하기
+            <Typography variant="h2" as="span">
+              {invitation ? "↗ 이 결과지 공유" : "↗ 내 결과지 공유"}
             </Typography>
           </button>
         )}

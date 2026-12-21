@@ -1,5 +1,3 @@
-import ShareNodesIcon from "@/components/shared/icons/ShareNodesIcon";
-import { copyForShare } from "@/utils/share";
 import { useRef, useState } from "react";
 import Typography from "@/components/shared/Typography";
 import IconInfo from "@/components/shared/icons/IconInfo";
@@ -25,7 +23,6 @@ interface ProductSpecProps {
   canDo: string[];
   warnings: string[];
   resultCode: string;
-  isMyResult: boolean;
 }
 
 /**
@@ -114,7 +111,6 @@ export default function ProductSpec({
   canDo,
   warnings,
   resultCode,
-  isMyResult,
 }: ProductSpecProps) {
   // 등급 기준은 카드를 캡처할 때 같이 찍히면 안 되니 평소엔 접어두고, 눌렀을 때만 종이 위에
   // 덮어서 띄운다.
@@ -122,20 +118,6 @@ export default function ProductSpec({
   const [isSaving, setSaving] = useState(false);
   const frameRef = useRef<HTMLDivElement>(null);
   const { open: openToast } = useToast();
-  const handleCopyLink = async () => {
-    // 결과 코드가 경로에 담긴 실제 결과지 링크를 복사한다.
-    const url = new URL(`/result/${resultCode}`, window.location.origin);
-
-    url.searchParams.set("via", "result");
-    trackEvent({ ...GA_EVENTS.RESULT.LINK_COPY, label: isMyResult ? "내결과" : "남의결과" });
-    try {
-      await copyForShare(url.toString(), { label: "result" }, "copy_link");
-    } catch {
-      openToast("결과지 링크를 복사하지 못했어요");
-      return;
-    }
-    openToast("결과지 링크를 복사했어요");
-  };
 
   // 카드만 이미지로 떨궈 바로 공유할 수 있게 한다. 화면에서만 쓰는 버튼과 안내 아이콘은
   // data-capture-hide로 표시해 두어 그림에는 찍히지 않는다.
@@ -191,26 +173,16 @@ export default function ProductSpec({
               {nickname} 사용설명서
             </Typography>
 
-            <div data-capture-hide className="-mt-2 -mr-2 flex shrink-0 text-gray-06">
-              <button
-                type="button"
-                onClick={handleSave}
-                disabled={isSaving}
-                aria-label="사용설명서 이미지로 저장"
-                className="grid size-11 place-items-center rounded-full hover:bg-gray-01 disabled:opacity-40"
-              >
-                <DownloadIcon className="size-5" />
-              </button>
-              <button
-                type="button"
-                onClick={handleCopyLink}
-                aria-label="결과지 공유"
-                title="결과지 링크 복사"
-                className="grid size-11 place-items-center rounded-full hover:bg-gray-01 active:text-main"
-              >
-                <ShareNodesIcon aria-hidden className="size-5" />
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={isSaving}
+              data-capture-hide
+              aria-label="사용설명서 이미지로 저장"
+              className="-mr-1 shrink-0 rounded-lg p-1.5 text-gray-05 transition-opacity hover:opacity-70 disabled:opacity-40"
+            >
+              <DownloadIcon className="size-5" />
+            </button>
           </div>
 
           {/* ----- 모델명 · 구성품 ----- */}
