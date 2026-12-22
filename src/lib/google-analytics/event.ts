@@ -113,7 +113,6 @@ export const GA_EVENTS = {
 
   // 친구에게 케미 테스트 보내기. label 은 호출부에서 위치와 방법으로 덮어쓴다.
   CHEMI_SHARE: {
-    CHANGE: { action: "chemi_message_change", category: "share" },
     OPEN: {
       action: "chemi_test_open",
       category: "share",

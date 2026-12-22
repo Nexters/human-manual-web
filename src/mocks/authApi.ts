@@ -160,7 +160,14 @@ const adapter: AxiosAdapter = async (config) => {
         "pakit-auth-mock-ranking:" + code,
         [],
       );
-      return ok({ result_code: code, total: rankings.length, rankings });
+      return ok({
+        result_code: code,
+        total: rankings.length,
+        rankings: rankings.map((friend) => ({
+          preview: friend.best_area ? mapStrength[friend.best_area] : null,
+          ...friend,
+        })),
+      });
     }
     return ok({
       ...mockAssessmentResult,
@@ -241,6 +248,13 @@ const adapter: AxiosAdapter = async (config) => {
     });
   }
   return fail(404);
+};
+
+const mapStrength = {
+  distance: "원하는 연락 정도가 비슷해서, 답장을 기다리며 애태울 일이 거의 없어요.",
+  conflict: "서운함을 푸는 방식이 비슷해서, 다투고 나서도 금방 원래대로 돌아와요.",
+  care: "원하는 위로와 챙겨주는 방식이 잘 맞아서, 힘든 날 굳이 말하지 않아도 위로가 닿아요.",
+  pace: '노는 방식이 비슷해서, "어디 갈래?" 한마디면 바로 약속이 잡혀요.',
 };
 
 export function installAuthMock() {

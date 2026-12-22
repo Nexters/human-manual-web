@@ -10,7 +10,7 @@ GA4 관리 → 맞춤 정의에서 아래 이벤트 범위 측정기준의 등�
 | question_order | 화면 번호 |
 | question_order_version | 표시 순서 버전. v2 첫 화면은 step2.q03 |
 | entry_type | 기존 문항 이벤트의 친구 문맥. 광고도 친구 코드가 없으면 standard |
-| message_variant | 문구 변경 후 또는 공유 시 선택된 문구 ID |
+| message_variant | 케미 초대 문구 공유 시 고정 ID `chicken` |
 | share_method | copy_text, copy_link, system |
 
 ## 탐색에서 확인할 순서
@@ -21,7 +21,7 @@ GA4 관리 → 맞춤 정의에서 아래 이벤트 범위 측정기준의 등�
 - 일반과 광고는 home_view → test_start. 시작 링크로 바로 진입하면 home_view를 거치지 않는다.
 - 공통은 test_start → intro_view → name_input_view → name_input_complete → question_view(1) → test_submit_complete. test_submit_fail은 재시도 성공 여부와 함께 본다.
 - 문항 이탈은 동일 버전과 ID의 question_view → question_complete → 다음 번호 question_view를 본다. 마지막 mbti 완료는 제출 성공 시점이다.
-- 초대 완료자의 재공유는 funnel_source가 invite인 test_submit_complete → compatibility_view → chemi_test_open → chemi_share 순으로 본다. 결과지에서 바로 공유하는 경로는 compatibility_view 조건을 제외한다. chemi_message_change는 선택 사항이다.
+- 초대 완료자의 재공유는 funnel_source가 invite인 test_submit_complete → compatibility_view → chemi_test_open → chemi_share 순으로 본다. 결과지에서 바로 공유하는 경로는 compatibility_view 조건을 제외한다. `chemi_message_change`는 문구 고정 이전에만 수집했다.
 - chemi_share는 링크나 문구 복사 성공 또는 시스템 공유 시도다. 시스템 시트 취소가 포함될 수 있다. 개인별 실제 전송, 특정 문구를 받은 사람의 방문 또는 세대별 바이럴 계수는 이 이벤트만으로 확정할 수 없다.
 
 ## 분류 기준

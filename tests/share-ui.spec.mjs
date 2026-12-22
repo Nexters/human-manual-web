@@ -51,7 +51,6 @@ test("결과지 코드 UI를 제거해도 결과 공유와 케미 초대 링크�
   await expect(page.getByRole("textbox", { name: "친구에게 보낼 문구" })).toHaveValue(
     /friend=STORYMIN/,
   );
-  await page.getByRole("button", { name: "멘트 바꾸기" }).click();
   await page.getByRole("button", { name: "링크만 복사하기", exact: true }).click();
   await expect
     .poll(() => page.evaluate(() => window.copiedText))
@@ -611,9 +610,7 @@ test("성향 분석은 친밀 점수 50부터 오른쪽을 강조한다", async 
   }
 });
 
-test("멘트 바꾸기는 일곱 문구를 순환하고 선택한 문구와 초대 링크를 그대로 공유한다", async ({
-  page,
-}) => {
+test("케미 초대는 고정 문구와 초대 링크를 그대로 공유한다", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await recordAnalytics(page);
   await seedMine(page);
@@ -629,32 +626,20 @@ test("멘트 바꾸기는 일곱 문구를 순환하고 선택한 문구와 초�
   await page.getByRole("button", { name: "친구에게 케미 테스트 공유하기" }).first().click();
   const preview = page.getByRole("textbox", { name: "친구에게 보낼 문구" });
   await expect(page.getByRole("dialog", { name: "케미 테스트", exact: true })).toBeVisible();
-  const change = page.getByRole("button", { name: "멘트 바꾸기" });
-  await expect(change).toBeInViewport();
-  const first = await preview.inputValue();
-  const seen = new Set();
-  for (let i = 0; i < 7; i++) {
-    const text = await preview.inputValue();
-    expect(text.split("\n").slice(1)).toEqual(["http://127.0.0.1:4173/?friend=STORYMIN"]);
-    expect(text.split("\n")[0]).toMatch(/\p{Extended_Pictographic}/u);
-    seen.add(text);
-    await change.click();
-  }
-  expect(seen.size).toBe(7);
-  await expect(preview).toHaveValue(first);
-  await change.click();
-  const selected = await preview.inputValue();
-  expect(selected).not.toBe(first);
+  await expect(page.getByRole("button", { name: "멘트 바꾸기" })).toHaveCount(0);
+  const selected =
+    "진짜 신박한 테스트 찾았다. 케미 80점 넘으면 치킨 콜? 🍗\nhttp://127.0.0.1:4173/?friend=STORYMIN";
+  await expect(preview).toHaveValue(selected);
   await page.getByRole("button", { name: "복사 후 친구에게 공유" }).click();
   await expect.poll(() => page.evaluate(() => window.sharedData)).toEqual({ text: selected });
   expect(await page.evaluate(() => window.copiedText)).toBe(selected);
   const events = await page.evaluate(() => window.gaEvents);
-  expect(events.filter(([name]) => name === "chemi_message_change")).toHaveLength(8);
+  expect(events.filter(([name]) => name === "chemi_message_change")).toHaveLength(0);
   expect(events.filter(([name]) => name === "chemi_share")).toEqual([
     [
       "chemi_share",
       expect.objectContaining({
-        message_variant: "casual",
+        message_variant: "chicken",
         share_method: "system",
         funnel_source: "standard",
       }),
@@ -701,6 +686,8 @@ async function openMap(page, friends, own = true) {
       image_url: "/src/assets/img/compatibility-spinning-top.png",
       tested_at: "2026-01-01T00:00:00Z",
       best_area: area,
+      preview:
+        i === 0 ? "원하는 연락 정도가 비슷해서, 답장을 기다리며 애태울 일이 거의 없어요." : null,
     }));
     localStorage.setItem("pakit-auth-mock-ranking:STORYMIN", JSON.stringify(rankings));
   }, friends);
@@ -732,14 +719,10 @@ test("장난감 지도는 친구를 가장 잘 맞는 구역에 모으고 상세
   const detail = page.getByRole("dialog");
   await expect(detail.getByRole("heading", { name: "선우님은 지은님의 안전지대" })).toBeVisible();
   await expect(detail.getByText("88점", { exact: true })).toBeVisible();
-  await detail.getByRole("button", { name: "뒤집어서 질문 보기" }).click();
-  const question = detail.locator('[aria-live="polite"]');
-  await expect(question).toBeVisible();
-  const first = await question.innerText();
-  await detail.getByRole("button", { name: "다른 질문 뽑기" }).click();
-  await expect(question).not.toHaveText(first);
-  await detail.getByRole("button", { name: "앞면으로 돌아가기" }).click();
-  await expect(detail.getByText("88점", { exact: true })).toBeVisible();
+  await expect(
+    detail.getByText("원하는 연락 정도가 비슷해서, 답장을 기다리며 애태울 일이 거의 없어요."),
+  ).toBeVisible();
+  await expect(detail.getByRole("button")).toHaveCount(2);
   await detail.getByRole("button", { name: "닫기" }).click();
   await expect(detail).toHaveCount(0);
   await map.getByRole("button", { name: "선우, 안전지대" }).click();

@@ -28,9 +28,6 @@ export function useChemiShareModal(
       contents: (
         <FriendChemiTestModal
           url={url.toString()}
-          onVariantChange={(variant) =>
-            trackEvent({ ...GA_EVENTS.CHEMI_SHARE.CHANGE, label: place, messageVariant: variant })
-          }
           onShare={async (message, variant) => {
             try {
               await copyForShare(message, { label: place, messageVariant: variant }, "copy_text");
