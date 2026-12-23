@@ -164,7 +164,7 @@ const adapter: AxiosAdapter = async (config) => {
         result_code: code,
         total: rankings.length,
         rankings: rankings.map((friend) => ({
-          preview: friend.best_area ? mapStrength[friend.best_area] : null,
+          ...mockMapCopy(friend.score),
           ...friend,
         })),
       });
@@ -250,12 +250,24 @@ const adapter: AxiosAdapter = async (config) => {
   return fail(404);
 };
 
-const mapStrength = {
-  distance: "원하는 연락 정도가 비슷해서, 답장을 기다리며 애태울 일이 거의 없어요.",
-  conflict: "서운함을 푸는 방식이 비슷해서, 다투고 나서도 금방 원래대로 돌아와요.",
-  care: "원하는 위로와 챙겨주는 방식이 잘 맞아서, 힘든 날 굳이 말하지 않아도 위로가 닿아요.",
-  pace: '노는 방식이 비슷해서, "어디 갈래?" 한마디면 바로 약속이 잡혀요.',
-};
+function mockMapCopy(score: number) {
+  if (score >= 88)
+    return {
+      headline: "한정판 환상의 장난감",
+      preview: "설명 안 해도 알아들어요. 이런 조합 흔치 않습니다.",
+    };
+  if (score >= 76)
+    return { headline: mockCompatibility.headline, preview: mockCompatibility.description };
+  if (score >= 64)
+    return {
+      headline: "설명서 필독 장난감",
+      preview: "사용법만 알면 잘 굴러가요. 모르고 쓰면 자꾸 멈춥니다.",
+    };
+  return {
+    headline: "취급주의 환장의 장난감",
+    preview: "편한 방식이 많이 달라요. 막 다루면 바로 티가 납니다.",
+  };
+}
 
 export function installAuthMock() {
   apiClient.defaults.adapter = adapter;

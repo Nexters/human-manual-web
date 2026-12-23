@@ -686,8 +686,6 @@ async function openMap(page, friends, own = true) {
       image_url: "/src/assets/img/compatibility-spinning-top.png",
       tested_at: "2026-01-01T00:00:00Z",
       best_area: area,
-      preview:
-        i === 0 ? "원하는 연락 정도가 비슷해서, 답장을 기다리며 애태울 일이 거의 없어요." : null,
     }));
     localStorage.setItem("pakit-auth-mock-ranking:STORYMIN", JSON.stringify(rankings));
   }, friends);
@@ -718,10 +716,12 @@ test("장난감 지도는 친구를 가장 잘 맞는 구역에 모으고 상세
   await map.getByRole("button", { name: "선우, 안전지대" }).click();
   const detail = page.getByRole("dialog");
   await expect(detail.getByRole("heading", { name: "선우님은 지은님의 안전지대" })).toBeVisible();
-  await expect(detail.getByText("88점", { exact: true })).toBeVisible();
-  await expect(
-    detail.getByText("원하는 연락 정도가 비슷해서, 답장을 기다리며 애태울 일이 거의 없어요."),
-  ).toBeVisible();
+  await expect(detail.getByRole("heading", { name: "한정판 환상의 장난감" })).toBeVisible();
+  await expect(detail.getByRole("meter", { name: "케미 점수" })).toHaveAttribute(
+    "aria-valuenow",
+    "88",
+  );
+  await expect(detail.getByText("설명 안 해도 알아들어요. 이런 조합 흔치 않습니다.")).toBeVisible();
   await expect(detail.getByRole("button")).toHaveCount(2);
   await detail.getByRole("button", { name: "닫기" }).click();
   await expect(detail).toHaveCount(0);
@@ -731,6 +731,20 @@ test("장난감 지도는 친구를 가장 잘 맞는 구역에 모으고 상세
   ).toBe(true);
   await detail.getByRole("button", { name: "둘의 케미 자세히 보기" }).click();
   await expect(page).toHaveURL("/compatibility?mine=STORYMIN&friend=STORYFRI");
+});
+
+test("케미 카드는 점수와 상세 페이지의 조합 이름과 설명을 함께 보여준다", async ({ page }) => {
+  const map = await openMap(page, [[62, "conflict"]]);
+  await map.getByRole("button", { name: "선우, 대나무숲" }).click();
+  const card = page.getByRole("dialog");
+  await expect(card.getByRole("meter", { name: "케미 점수" })).toHaveAttribute(
+    "aria-valuenow",
+    "62",
+  );
+  await expect(card.getByRole("heading", { name: "취급주의 환장의 장난감" })).toBeVisible();
+  await expect(
+    card.getByText("편한 방식이 많이 달라요. 막 다루면 바로 티가 납니다."),
+  ).toBeVisible();
 });
 
 test("장난감 지도 한 구역에 몰린 친구도 모두 올리고, 고른 스티커를 맨 앞으로 꺼낸다", async ({

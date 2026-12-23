@@ -1,91 +1,24 @@
-.card {
-  width: 100%;
-  padding: 12px;
-  text-align: center;
-  color: var(--color-gray-09);
+.stage {
   container-type: inline-size;
+  background-image: linear-gradient(transparent 15%, white 100%);
 }
-.paper {
-  position: relative;
-  border-radius: 12px;
-  background-image:
-    linear-gradient(#ffffff60 1px, transparent 1px),
-    linear-gradient(90deg, #ffffff60 1px, transparent 1px);
-  background-size: 6cqw 6cqw;
-  background-position: center;
-  overflow: hidden;
-}
-.brand {
-  position: absolute;
-  top: 16px;
-  left: 16px;
-  width: 44px;
-}
-.close {
-  position: absolute;
-  right: 0;
-  top: 0;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  z-index: 1;
-  color: var(--color-gray-08);
-}
-.toys {
-  min-height: 66cqw;
+.pair {
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 13cqw 0 5cqw;
 }
-.toys img {
-  width: 44%;
+.toy {
+  display: grid;
+  place-items: center;
+  width: 34cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 4px 15px rgb(0 0 0 / 6%);
+}
+.toy img {
+  width: 79%;
   aspect-ratio: 1;
   object-fit: contain;
-  rotate: -12deg;
-  filter: drop-shadow(2px 0 white) drop-shadow(-2px 0 white) drop-shadow(0 2px white)
-    drop-shadow(0 -2px white) drop-shadow(0 4px 2px #28153928);
-}
-.toys img + img {
-  rotate: 12deg;
-  margin-left: -3%;
-}
-.stamp {
-  position: absolute;
-  bottom: 6%;
-  right: 5%;
-  rotate: -9deg;
-  font-size: 5cqw;
-  font-weight: 850;
-  line-height: 1.2;
-  padding: 3px 7px;
-  border: 2px solid;
-  border-radius: 4px;
-  outline: 1px solid;
-  outline-offset: 2px;
-  background: #ffffffed;
-}
-.card h2 {
-  margin: 22px 5px 4px;
-  font-size: clamp(18px, 6.6cqw, 22px);
-  font-weight: 800;
-  line-height: 1.3;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-}
-.card > p {
-  font-size: 15px;
-  color: var(--color-gray-06);
-  word-break: keep-all;
-}
-.preview {
-  margin: 16px 8px 0;
-  padding: 15px 4px 0;
-  border-top: 1px solid var(--color-gray-02);
-  font-size: 16px;
-  font-weight: 600;
-  line-height: 1.55;
-  word-break: keep-all;
-  overflow-wrap: anywhere;
-  text-wrap: balance;
 }
