@@ -131,7 +131,7 @@ export default function RelationshipGuideIntroPage() {
             </button>
             <SampleReportLink />
             <Typography variant="me4" className="mt-3 text-center text-gray-05 break-keep">
-              🔒 결제한 나만 볼 수 있고, 상대에게는 공개되지 않아요
+              🔒 기본은 나만 보기 · 원하는 부분만 골라 공유할 수 있어요
             </Typography>
           </section>
         ) : (

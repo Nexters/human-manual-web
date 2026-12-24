@@ -7,6 +7,14 @@
 // - 문항은 question_view / question_complete와 고정 question_id로 비교한다.
 // - 결제 완료는 GA4 기본 이벤트라 trackPurchase 로 보낸다.
 export const GA_EVENTS = {
+  REPORT_SHARE: {
+    OPEN: { action: "report_share_open", category: "report_share" },
+    UPDATE: { action: "report_share_update", category: "report_share" },
+    CREATE: { action: "report_share_create", category: "report_share" },
+    SEND: { action: "report_share_send", category: "report_share" },
+    REVOKE: { action: "report_share_revoke", category: "report_share" },
+    VIEW: { action: "report_share_view", category: "report_share" },
+  },
   MAP: {
     IMAGE_SAVE: { action: "chemi_map_image_save", category: "chemi_map" },
     VIEW: { action: "chemi_map_view", category: "chemi_map", label: "ready" },

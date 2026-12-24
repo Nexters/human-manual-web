@@ -8,6 +8,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Pakit | 나만의 장난감 캐릭터 진단</title>
 
+    <script>
+      // Remove private report keys from the URL before analytics scripts load.
+      if (location.pathname === "/s/report" && /^#[A-Za-z0-9_-]{43}$/.test(location.hash)) {
+        history.replaceState({ ...history.state, reportKey: location.hash.slice(1) }, "", location.pathname);
+      }
+    </script>
     <!-- production-analytics:start -->
     <!-- Google Analytics -->
     <script

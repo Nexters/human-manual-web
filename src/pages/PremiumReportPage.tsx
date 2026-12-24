@@ -5,6 +5,7 @@ import { isUnauthorized } from "@/api/auth";
 import { getCompatibility } from "@/api/compatibility";
 import { generatePaidRomanticReport, getMyPayments, isReportInProgress } from "@/api/payment";
 import ReportLoading from "@/components/relationshipReport/ReportLoading";
+import ReportShare from "@/components/relationshipReport/ReportShare";
 import ReportView from "@/components/relationshipReport/ReportView";
 import { parseReport } from "@/components/relationshipReport/parseReport";
 import Button from "@/components/shared/Button";
@@ -94,7 +95,8 @@ export default function PremiumReportPage() {
           mine={pair.data.people.mine}
           friend={pair.data.people.friend}
           footer={
-            <div className="px-5 pb-10">
+            <div className="px-5 pb-24">
+              <ReportShare />
               <Link to="/my/premium" className="pakit-start-link">
                 프리미엄 결과 목록으로
               </Link>

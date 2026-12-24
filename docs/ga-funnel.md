@@ -71,3 +71,7 @@ GA4 관리 → 맞춤 정의에서 아래 이벤트 범위 측정기준의 등�
 - 공통 단계는 relationship_guide_input_open → relationship_guide_gender_complete → relationship_guide_checkout_view → relationship_guide_pay_click → purchase 순으로 본다. 이전 입력 우선 흐름과 분리한다.
 - 로그인이 필요한 경우에만 입력 이후 relationship_guide_login_start → relationship_guide_login_complete가 추가된다. 완료는 같은 탭에서 30분 내 같은 조합 결제 화면으로 돌아와 인증이 확인된 경우다. 로그인 단계는 전체 구매 경로의 필수 단계로 지정하지 않는다.
 - 입력 완료부터 결제 버튼까지 event_label은 friend_0, romantic_21-50 같은 관계와 고민 구간 조합이다. GA4에서 개별 분석하려면 이벤트 범위 맞춤 측정기준으로 relationship_kind (friend, romantic), concern_written (yes, no), concern_length_bucket (0, 1-20, 21-50, 51+), map_owner를 등록한다. 고민은 앞뒤 공백을 제외하고 구간만 전송한다.
+
+### 유료 관계 설명서 선택 공유
+
+구매자가 선택 창을 열면 `report_share_open`, 링크를 만들면 `report_share_create`(event_label에 선택 개수), 기존 링크의 범위 저장에 성공하면 `report_share_update`(event_label에 선택 개수), 복사나 시스템 공유가 성공하면 `report_share_send`(share_method는 copy_link 또는 system), 삭제하면 `report_share_revoke`를 기록한다. `report_share_view`는 공개 페이지의 본문 로드 성공이며 본인 열람과 재열람도 포함한다. 상대에게 전달됐는지는 공유 동작만으로 판정하지 않는다. 토큰, 이름, 본문은 이벤트에 포함하지 않는다.

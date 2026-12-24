@@ -18,13 +18,17 @@ import AuthCompletePage from "@/pages/AuthCompletePage";
 import SupportPage from "@/pages/SupportPage";
 import MyArchivePage from "@/pages/MyArchivePage";
 import PaymentHistoryPage from "@/pages/PaymentHistoryPage";
+import { ReportSharePage } from "@/components/relationshipReport/ReportShare";
+import SharedReportPage from "@/pages/SharedReportPage";
 import PremiumReportPage from "@/pages/PremiumReportPage";
 import { devRoutes } from "./devRoutes";
 
 export const router = createBrowserRouter([
+  { path: "/my/premium/:orderId/share", element: <ReportSharePage /> },
   {
     element: <AppLayout />,
     children: [
+      { path: "/s/report", element: <SharedReportPage /> },
       { path: "/support", element: <SupportPage /> },
       { path: "/auth/complete", element: <AuthCompletePage /> },
       { path: "/load", element: <Navigate to="/my/results" replace /> },

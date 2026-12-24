@@ -237,6 +237,42 @@ const adapter: AxiosAdapter = async (config) => {
     }
     return fail(500);
   }
+  if (path.startsWith("/api/relationship-reports/") && scenario === "sharing") {
+    const { SAMPLE_REPORT_MARKDOWN: content } =
+      await import("@/components/relationshipReport/sampleReport");
+    const sections = content
+      .split(/^## /m)
+      .slice(1)
+      .map((chunk, i) => {
+        const [title, ...rest] = chunk.split("\n");
+        return {
+          number: i + 1,
+          title: title.replace(/^\d+\.\s*/, ""),
+          body: rest.join("\n").trim(),
+        };
+      });
+    const key = "mock-report-link";
+    const share = JSON.parse(localStorage.getItem(key) ?? "null");
+    if (path.endsWith("/shared"))
+      return share && share.token === body.token
+        ? ok({ sections: sections.filter((s) => share.selected.includes(s.number)) })
+        : fail(404);
+    if (!isLoggedIn()) return fail(401);
+    if (!path.endsWith("/share"))
+      return ok({ content, report_code: "REPORT01", created_at: CREATED_AT });
+    if (method === "GET") return ok({ sections, share });
+    if (method === "DELETE") {
+      localStorage.removeItem(key);
+      return ok(undefined, 204);
+    }
+    if (method === "PUT" && (!share || body.token !== share.token)) return fail(404);
+    if (method === "POST" && share) return fail(409);
+    const token =
+      share?.token ?? crypto.randomUUID().replaceAll("-", "") + crypto.randomUUID().slice(0, 11);
+    const link = { token, selected: body.selected };
+    localStorage.setItem(key, JSON.stringify(link));
+    return ok(link, method === "PUT" ? 200 : 201);
+  }
   if (path.startsWith("/api/relationship-reports/romantic/orders/") && method === "POST") {
     if (!isLoggedIn() || !config.withCredentials) return fail(401);
     if (scenario === "premium-failure") return fail(502);
