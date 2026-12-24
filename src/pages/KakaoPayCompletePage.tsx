@@ -1,3 +1,4 @@
+import { personalParams, personalOutcome, personalProduct } from "@/lib/google-analytics/personal";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import TopBar from "@/components/shared/TopBar";
@@ -39,17 +40,26 @@ export default function KakaoPayCompletePage() {
       : "주문 정보를 찾을 수 없어요. 결제 페이지에서 다시 시도해주세요.",
   );
   useEffect(() => {
-    if (redirectStatus === "canceled" || redirectStatus === "failed" || started.current) return;
+    if (redirectStatus === "canceled" || redirectStatus === "failed") {
+      personalOutcome(
+        orderId,
+        redirectStatus === "canceled" ? "personal_pay_canceled" : "personal_pay_failed",
+      );
+      return;
+    }
+    if (started.current) return;
     if (!orderId) return;
 
     started.current = true;
     void getPaymentOrder(orderId)
       .then((order) => {
         if (order.status === "CANCELED") {
+          personalOutcome(orderId, "personal_pay_canceled");
           setState("canceled");
           return null;
         }
         if (order.status !== "APPROVED") {
+          personalOutcome(orderId, "personal_pay_failed");
           setFailureMessage("카카오페이 결제 승인이 확인되지 않았어요.");
           setState("failed");
           return null;
@@ -57,13 +67,23 @@ export default function KakaoPayCompletePage() {
         // 승인된 주문에서만, 새로고침해도 한 번만 보낸다. 금액을 실어야 광고 관리자에서
         // 광고비 대비 매출(ROAS)이 바로 보인다.
         if (isPaymentReturn && firstInSession(`purchase:${order.order_id}`)) {
-          trackPurchase(order);
+          void trackPurchase(
+            order,
+            order.product_code === personalProduct ? personalParams(order.mine_result_code) : {},
+          );
           trackMetaEvent("Purchase", {
             value: order.amount,
             currency: order.currency,
             content_name: order.product_name,
+            content_ids: [order.product_code],
+            content_type: "product",
           });
         }
+        if (order.product_code === "personal-report-v1") {
+          navigate("/my/personal/" + encodeURIComponent(orderId), { replace: true });
+          return null;
+        }
+        if (!order.partner_result_code) throw new Error("Missing partner");
         setOrder(order);
         // 두 사람 정보는 로딩 화면을 채울 뿐이라, 실패해도 생성을 막지 않는다.
         void getCompatibility(order.mine_result_code, order.partner_result_code)
@@ -83,6 +103,7 @@ export default function KakaoPayCompletePage() {
           navigate(`/my/premium/${encodeURIComponent(orderId)}`, { replace: true });
           return;
         }
+        personalOutcome(orderId, "personal_verify_error");
         setFailureMessage("결제 확인 또는 설명서 생성에 실패했어요. 잠시 후 다시 시도해주세요.");
         setState("failed");
       });
@@ -93,7 +114,7 @@ export default function KakaoPayCompletePage() {
     ? order.relationship_kind === "friend"
       ? "친구 관계 설명서"
       : "연인 관계 설명서"
-    : "관계 설명서";
+    : "결제 확인";
   const topBar = <TopBar title={title} className="bg-[#f8f9fc]/95 backdrop-blur" />;
 
   if (state === "loading") {
@@ -127,6 +148,9 @@ export default function KakaoPayCompletePage() {
         )}
         <Link to="/" className="rounded-[12px] bg-gray-09 px-5 py-3 text-white">
           홈으로 돌아가기
+        </Link>
+        <Link to="/my/premium" className="underline">
+          구매한 설명서 확인하기
         </Link>
       </div>
     </div>

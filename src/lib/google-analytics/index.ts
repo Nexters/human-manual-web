@@ -10,6 +10,11 @@ declare global {
 
 const isProduction = import.meta.env.MODE === "production";
 
+const returning =
+  /^\/(auth\/complete|payments\/kakaopay\/complete|result\/[^/]+\/secret|my\/personal\/[^/]+|personal\/sample)$/.test(
+    location.pathname,
+  ) && !new URLSearchParams(location.search).has("utm_source");
+
 // 문서 진입 시 한 번 판정한다. SPA 이동 중 /compatibility의 friend는 유입 정보가 아니다.
 function resolveSource() {
   const { pathname, search } = window.location;
@@ -27,7 +32,7 @@ function resolveSource() {
     if (
       !invited &&
       !paid &&
-      (reload || pathname.startsWith("/test/") || params.get("restore") === "1") &&
+      (returning || reload || pathname.startsWith("/test/") || params.get("restore") === "1") &&
       (previous === "paid" || previous === "invite")
     )
       return previous;
@@ -85,6 +90,7 @@ let landingPending = isProduction && (navigationType ?? "navigate") === "navigat
 function resolveDetail() {
   const key = "pakit:source-detail";
   const resume =
+    returning ||
     navigationType === "reload" ||
     window.location.pathname.startsWith("/test/") ||
     new URLSearchParams(window.location.search).get("restore") === "1";
@@ -115,17 +121,35 @@ function resolveDetail() {
 
 const sourceDetail = isProduction ? resolveDetail() : "standard";
 
-function send(action: string, params: Record<string, unknown>) {
-  if (isProduction)
+function safePath(path: string) {
+  const clean = path.split(/[?#]/)[0];
+  if (clean.startsWith("/result/"))
+    return clean.endsWith("/secret") ? "/result/:code/secret" : "/result/:code";
+  if (clean.startsWith("/my/personal/")) return "/my/personal/:order";
+  if (clean === "/auth/complete" || clean === "/payments/kakaopay/complete") return clean;
+  return path;
+}
+
+export function send(action: string, params: Record<string, unknown>) {
+  if (!isProduction) return;
+  const path = location.pathname + location.search + location.hash;
+  try {
     window.gtag?.("event", action, {
       funnel_source: funnelSource,
       source_detail: sourceDetail,
       ...params,
+      ...(safePath(path) !== path && { page_location: location.origin + safePath(path) }),
+      ...(document.referrer.startsWith(location.origin + "/") && {
+        page_referrer: location.origin + "/",
+      }),
     });
+  } catch {
+    /* GA 차단 시에도 결제를 계속한다. */
+  }
 }
 
 export const trackPageView = (path: string) => {
-  send("page_view", { page_path: path });
+  send("page_view", { page_path: safePath(path) });
   if (landingPending && landing.event) {
     landingPending = false;
     trackEvent(landing.event);
@@ -187,17 +211,41 @@ export const trackEvent = (params: GaEvent) => {
 };
 
 // GA4 기본 구매 이벤트. 같은 transaction_id 는 GA 가 한 건으로 합쳐 새로고침해도 중복되지 않는다.
-export const trackPurchase = (order: {
-  order_id: string;
-  product_name: string;
-  amount: number;
-  currency: string;
-}) => {
+export const trackPurchase = async (
+  order: {
+    product_code: string;
+    order_id: string;
+    product_name: string;
+    amount: number;
+    currency: string;
+  },
+  context: Record<string, unknown> = {},
+) => {
   if (!isProduction) return;
+  let transaction_id = order.order_id;
+  if (order.product_code === "personal-report-v1") {
+    try {
+      const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(order.order_id));
+      transaction_id = Array.from(new Uint8Array(bytes), (b) =>
+        b.toString(16).padStart(2, "0"),
+      ).join("");
+    } catch {
+      return;
+    }
+  }
   send("purchase", {
-    transaction_id: order.order_id,
+    ...context,
+    product_code: order.product_code,
+    transaction_id,
     value: order.amount,
     currency: order.currency,
-    items: [{ item_name: order.product_name, price: order.amount, quantity: 1 }],
+    items: [
+      {
+        item_id: order.product_code,
+        item_name: order.product_name,
+        price: order.amount,
+        quantity: 1,
+      },
+    ],
   });
 };

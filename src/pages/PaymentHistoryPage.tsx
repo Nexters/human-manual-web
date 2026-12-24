@@ -1,3 +1,4 @@
+import { useAssessmentResult } from "@/hooks/useAssessment";
 import { entryState } from "@/lib/google-analytics/entry";
 import KakaoLoginButton from "@/components/auth/KakaoLoginButton";
 import { useQuery } from "@tanstack/react-query";
@@ -76,8 +77,27 @@ function CompatibilityCandidates({ items }: { items: AccountCompatibility[] }) {
   );
 }
 
+function PersonalParticipant({ code }: { code: string }) {
+  const { data } = useAssessmentResult(code);
+  return (
+    <div className="my-5 flex items-center justify-center gap-3">
+      {data?.overview.image_url && (
+        <img src={data.overview.image_url} className="size-14 object-contain" alt="" />
+      )}
+      <p className="text-left text-sm text-gray-06">
+        {data && (
+          <strong className="block text-base text-gray-09">
+            {withHonorific(data.participant.nickname)}
+          </strong>
+        )}
+        개인 심층 분석 · 11장
+      </p>
+    </div>
+  );
+}
+
 function PurchaseParticipants({ order }: { order: MyPaymentOrder }) {
-  const pair = useCompatibility(order.mine_result_code, order.partner_result_code);
+  const pair = useCompatibility(order.mine_result_code, order.partner_result_code ?? "");
   return (
     <div className="pakit-premium-people">
       <div className="pakit-premium-pair">
@@ -273,10 +293,14 @@ export default function PaymentHistoryPage({
                   </h2>
                   {premium ? (
                     <>
-                      <PurchaseParticipants order={order} />
+                      {order.product_code === "personal-report-v1" ? (
+                        <PersonalParticipant code={order.mine_result_code} />
+                      ) : (
+                        <PurchaseParticipants order={order} />
+                      )}
                       <Link
                         className="pakit-premium-open"
-                        to={`/my/premium/${encodeURIComponent(order.order_id)}`}
+                        to={`/my/${order.product_code === "personal-report-v1" ? "personal" : "premium"}/${encodeURIComponent(order.order_id)}`}
                       >
                         {order.fulfillment_reference ? "리포트 다시 보기" : "설명서 만들기"}
                         <svg

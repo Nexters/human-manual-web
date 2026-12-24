@@ -84,3 +84,26 @@ export function selectKakaoPayRedirectUrl(payment: KakaoPayReadyOutput): string 
   const isMobile = /Android|iPhone|iPad|iPod/i.test(window.navigator.userAgent);
   return isMobile ? payment.redirect_url.mobile : payment.redirect_url.pc;
 }
+
+export async function preparePersonalPayment(code: string) {
+  return (
+    await apiClient.post<KakaoPayReadyOutput>("/api/payments/kakaopay/personal/ready", {
+      mine_result_code: code,
+    })
+  ).data;
+}
+
+export interface PersonalReportOutput {
+  nickname: string;
+  content: string;
+  created_at: string;
+}
+
+export async function fetchPersonalReport(orderId: string, poll: boolean) {
+  const response = await apiClient.post<PersonalReportOutput>(
+    "/api/personal-reports/orders/" + encodeURIComponent(orderId),
+    undefined,
+    { params: { poll } },
+  );
+  return response.status === 202 ? null : response.data;
+}

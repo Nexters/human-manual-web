@@ -7,12 +7,18 @@ interface KeyFeaturesProps {
   features: FeatureOutput[];
   storyTitle: string;
   storyDescription: string;
+  emotionContinuation?: React.ReactNode;
 }
 
 const DEFAULT_TAG = "열정";
 
 // ------- KeyFeatures UI ------
-export default function KeyFeatures({ features, storyTitle, storyDescription }: KeyFeaturesProps) {
+export default function KeyFeatures({
+  features,
+  storyTitle,
+  storyDescription,
+  emotionContinuation,
+}: KeyFeaturesProps) {
   return (
     <div className="flex flex-col gap-6 px-5 py-8">
       {/* ----- 상단 타이틀 섹션 ----- */}
@@ -52,6 +58,8 @@ export default function KeyFeatures({ features, storyTitle, storyDescription }: 
                 <Typography variant="me3" className="text-gray-07 break-keep">
                   {feature.description}
                 </Typography>
+                {/* 세 번째 특징은 감정 처리 방식이다. */}
+                {index === 2 && emotionContinuation}
               </div>
             </div>
           );

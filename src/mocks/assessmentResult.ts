@@ -78,7 +78,7 @@ export const mockAssessmentResult: AssessmentSubmissionOutput = {
   warnings: [
     "똑같은 일만 반복시켜요",
     "선택을 지나치게 제한해요",
-    "재미없는 분위기를 오래 끌어요",
+    "나를 못 믿겠다는 듯 계속 확인하면, 협조 모드가 반항 모드로 바뀌어요",
     "아이디어를 시작부터 막아버려요",
   ],
   charging: {

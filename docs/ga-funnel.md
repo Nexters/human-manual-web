@@ -75,3 +75,30 @@ GA4 관리 → 맞춤 정의에서 아래 이벤트 범위 측정기준의 등�
 ### 유료 관계 설명서 선택 공유
 
 구매자가 선택 창을 열면 `report_share_open`, 링크를 만들면 `report_share_create`(event_label에 선택 개수), 기존 링크의 범위 저장에 성공하면 `report_share_update`(event_label에 선택 개수), 복사나 시스템 공유가 성공하면 `report_share_send`(share_method는 copy_link 또는 system), 삭제하면 `report_share_revoke`를 기록한다. `report_share_view`는 공개 페이지의 본문 로드 성공이며 본인 열람과 재열람도 포함한다. 상대에게 전달됐는지는 공유 동작만으로 판정하지 않는다. 토큰, 이름, 본문은 이벤트에 포함하지 않는다.
+
+## 개인 비밀 사용 설명서 (990원)
+
+GA4에서 상품 ID `personal-report-v1`로 케미 주문과 분리한다. 아래 매개변수는 이벤트 범위 맞춤 측정기준으로 등록한다.
+
+- `product_code` 상품 구분, `offer_variant` 연말(year_end) / 기본(standard)
+- `teaser_area` 마음(mind) / 주의사항(warning). 노출과 클릭은 해당 영역, 이후 이벤트는 마지막 클릭 영역이다.
+- `sample_seen` 예시 열람 여부, `purchase_entry` 마지막 구매 버튼 위치(card / sample)
+- `reader_type` 예시(sample) / 구매본(paid), `chapter_number` 직접 펼친 번호. 기본 펼침과 전체 펼치기는 제외한다.
+
+광고 링크 예시 `https://pakit.kr/?utm_source=instagram&utm_medium=paid_social&utm_campaign=personal_winter&utm_content=reel_01`. 소재마다 content를 바꾸고 개인 식별값은 넣지 않는다. 세션 소스/매체, 세션 캠페인, 세션 수동 광고 콘텐츠와 기기별로 분해한다. 카카오 로그인·결제 도메인이 새 추천 유입으로 잡히는지도 확인한다.
+
+| 구간 | 이벤트 순서 |
+| --- | --- |
+| 무료 결과에서 관심 | personal_teaser_view → personal_teaser_click → view_item (판매 카드가 화면에 들어옴) |
+| 예시 경유 (선택) | personal_sample_click → personal_sample_view → personal_chapter_open |
+| 구매 의향 | personal_buy_click → begin_checkout (주문 가능 화면) → personal_agree_complete |
+| 비로그인만 | personal_login_start → personal_login_complete |
+| 승인과 열람 | personal_pay_click → add_payment_info (카카오페이 준비 성공) → purchase (서버 승인 확인) → personal_report_view |
+| 이탈 원인 | personal_ready_error, personal_pay_canceled, personal_pay_failed, personal_verify_error, personal_report_error |
+
+같은 세션에서 순서대로 도달한 사용자 수로 나눈다. 카드로 바로 이동하거나 예시에서 되돌아올 수 있어 선택 경로는 필수 단계에서 뺀다. 노출·주문 화면·동의·열람은 탭에서 결과 또는 주문별로 한 번, 클릭은 매번 기록한다. 유입 버튼과 예시 열람 맥락은 같은 탭에서 마지막 활동 후 30분간 유지한다. 예시 열람자와 미열람자의 차이는 선택 편향이 있을 수 있다.
+
+- 영역 클릭률 = 영역 클릭 사용자 / 영역 노출 사용자. 카드 구매 전환율 = 카드 노출 후 구매 사용자 / 카드 노출 사용자.
+- 결제 완료율 = 승인 사용자 / 결제창 준비 성공 사용자. 결과 도달률 = 승인 후 열람 사용자 / 승인 사용자.
+- 매출은 purchase만 합산한다. 거래 ID는 개인 주문번호의 SHA-256이다. Meta Purchase와 GA 매출은 합치지 않는다. 브라우저 차단, 이탈, 탭 변경으로 누락될 수 있어 서버 승인 내역과 대조한다.
+- 광고 CTR = 클릭 / 노출, CPC = 광고비 / 클릭, CPA = 광고비 / 귀속 승인 건수, CAC = 광고비 / 신규 구매자 수, ROAS = 귀속 매출 / 광고비 × 100. 광고비·노출·클릭은 광고 플랫폼, 신규 여부와 환불은 주문 데이터가 필요하다. 집계 기간과 귀속 기준을 맞춘다.

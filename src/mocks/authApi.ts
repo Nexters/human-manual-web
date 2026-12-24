@@ -1,3 +1,4 @@
+import { chapters } from "@/lib/personalPreview";
 import type { CompatibilityRankingItemOutput } from "@/types/compatibility";
 import { AxiosError, AxiosHeaders } from "axios";
 import type { AxiosAdapter, InternalAxiosRequestConfig } from "axios";
@@ -183,6 +184,63 @@ const adapter: AxiosAdapter = async (config) => {
   }
   if (path === "/api/compatibility/report-purchase-click" && method === "POST") {
     return ok(null, 204);
+  }
+  if (
+    scenario === "personal" &&
+    (path.startsWith("/api/payments/") || path.startsWith("/api/personal-reports/"))
+  ) {
+    if (!isLoggedIn()) return fail(401);
+    const id = "personal_order_0001";
+    const order = {
+      order_id: id,
+      product_code: "personal-report-v1",
+      product_name: "Pakit 비밀 사용 설명서",
+      mine_result_code: "STORYMIN",
+      partner_result_code: null,
+      status: "APPROVED",
+      currency: "KRW",
+      amount: 990,
+      created_at: CREATED_AT,
+      approved_at: CREATED_AT,
+      fulfillment_reference: "personal1",
+    };
+    const paid = sessionStorage.getItem("mock-personal-paid");
+    if (path === "/api/payments/kakaopay/personal/ready" && method === "POST") {
+      if (body.mine_result_code !== "STORYMIN" || paid) return fail(409);
+      sessionStorage.setItem("mock-personal-paid", "1");
+      const redirect = "/payments/kakaopay/complete?status=approved&order_id=" + id;
+      return ok({
+        ...order,
+        status: "READY",
+        redirect_url: { mobile: redirect, pc: redirect, app: redirect },
+      });
+    }
+    if (path === "/api/payments/kakaopay")
+      return ok({ total: paid ? 1 : 0, items: paid ? [order] : [] });
+    if (!paid) return fail(403);
+    if (path === "/api/payments/kakaopay/" + id) return ok(order);
+    if (path === "/api/personal-reports/orders/" + id) {
+      if (!config.params?.poll && !sessionStorage.getItem("mock-personal-generated")) {
+        return ok({ status: "GENERATING" }, 202);
+      }
+      sessionStorage.setItem("mock-personal-generated", "1");
+      return ok({
+        nickname: "송송",
+        created_at: CREATED_AT,
+        content: chapters
+          .map((title, i) => {
+            const body =
+              i === 0
+                ? "송송님은 친구들 사이에서 “늘 먼저 나서는 사람”으로 통할 때가 많아요. 다들 눈치만 보고 있을 때 먼저 한마디 꺼내는 사람이니까요. 그런데 그때 송송님이 보고 있던 건 자기 얘기를 꺼낼 타이밍을 놓친 친구의 표정이었을지도 몰라요. 내가 말을 시작하면 그 친구도 편하게 끼어들 수 있을 테니까요."
+                : i === 1
+                  ? "누군가 먼저 약속을 잡아 주면 유독 반가운 날이 있어요. 나도 누군가가 먼저 떠올리는 사람이고 싶은 거예요."
+                  : "내가 **나답게** 느껴지는 순간을 떠올려 봐요.";
+            return `## ${i === 10 ? "💌 " : ""}${i + 1}. ${title}\n\n${body}`;
+          })
+          .join("\n\n"),
+      });
+    }
+    return fail(404);
   }
   if (path === "/api/payments/kakaopay" && method === "GET") {
     if (!isLoggedIn() || !config.withCredentials || scenario === "payments-expired")

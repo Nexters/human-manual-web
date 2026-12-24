@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import SaveResultPrompt from "@/components/auth/SaveResultPrompt";
+import { PersonalContinuation, SecretCard } from "@/pages/PersonalReport";
 import Hero from "@/components/result/hero";
 import UnboxingKit from "@/components/result/unboxingKit";
 import ProductSpec from "@/components/result/productSpec";
@@ -65,6 +66,7 @@ export default function ResultPage() {
   const openChemiTestModal = useChemiShareModal(inviter, "결과지");
   const openMapInvite = useChemiShareModal(inviter, "케미지도");
   const { open: openToast } = useToast();
+  const [cardVisible, setCardVisible] = useState(false);
   const [checkingChemi, setCheckingChemi] = useState(false);
   const fontsReady = useFontsReady(RESULT_PAGE_FONT_SPECS);
 
@@ -130,7 +132,7 @@ export default function ResultPage() {
   // 친구 초대로 들어와 방금 테스트를 마친 사람. 링크를 누른 이유가 그 친구와의 케미라,
   // 내 결과를 읽는 동안에도 첫 화면부터 케미 버튼을 띄워 둔다.
   const invitedAndTested = !viewingSomeoneElse && Boolean(friendNickname);
-  const floatingVisible = (isPastHero || invitedAndTested) && !reachedChemiSection;
+  const floatingVisible = (isPastHero || invitedAndTested) && !reachedChemiSection && !cardVisible;
   const chemiMine = viewingSomeoneElse ? myResultCode : id;
   const chemiFriend = viewingSomeoneElse ? id : friendCode;
 
@@ -177,6 +179,9 @@ export default function ResultPage() {
       ? { count: mapFriends.length, images: mapFriends.map((friend) => friend.image_url) }
       : undefined;
 
+  const continuation = (chapter: 1 | 7) =>
+    isMyResult && id ? <PersonalContinuation result={data} chapter={chapter} /> : null;
+
   const toyMap = rankingData && (
     <TrackOnView event={mapViewEvent} onceKey={`map:${id}:${hasRankings}`} key={id}>
       <ToyMap
@@ -217,6 +222,7 @@ export default function ResultPage() {
         features={features}
         storyTitle={character_story.title}
         storyDescription={character_story.description}
+        emotionContinuation={continuation(1)}
       />
 
       {/* ------- 언박싱 키트(성향 슬라이더) UI ------ */}
@@ -226,10 +232,12 @@ export default function ResultPage() {
       <WhatItCanDo can_do={can_do} nickname={resultNickname} />
 
       {/* ------- 이렇게 하면 고장나요 UI ------ */}
-      <Warning warnings={warnings} nickname={resultNickname} />
+      <Warning warnings={warnings} nickname={resultNickname} angerContinuation={continuation(7)} />
 
       {/* ------- 충전 방법 UI ------ */}
       <Charging charging={charging} nickname={resultNickname} />
+
+      {isMyResult && id && <SecretCard result={data} onVisibility={setCardVisible} />}
 
       {/* ------- 제품 사양(한 장 요약) UI ------
           본문을 다 읽은 뒤에 한 장으로 가져가는 자리다. 심쿵버튼·AS 방법·주의사항이

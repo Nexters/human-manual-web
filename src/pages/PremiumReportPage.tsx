@@ -26,7 +26,7 @@ export default function PremiumReportPage() {
       // 서버가 보관한 구매 대상 코드로 복원하므로 브라우저의 결제 세션이 없어도 열린다.
       const payments = await getMyPayments();
       const order = payments.items.find((item) => item.order_id === orderId);
-      if (!order) throw new Error("구매한 결과를 찾을 수 없어요.");
+      if (!order?.partner_result_code) throw new Error("구매한 결과를 찾을 수 없어요.");
       const people = await getCompatibility(order.mine_result_code, order.partner_result_code);
       return { order, people };
     },

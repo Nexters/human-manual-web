@@ -538,3 +538,191 @@ test("유료 설명서 선택 공유, 비로그인 열람과 링크 삭제", asy
   await other.reload();
   await expect(other.getByText("설명서를 열 수 없어요")).toBeVisible();
 });
+
+test("개인 설명서 시즌별 카드 제목", async ({ page }) => {
+  await seed(page, { codes: ["STORYMIN"], scenario: "personal" });
+  for (const [season, title, emphasis] of [
+    ["xmas", "2026년도 다 끝나가는데,", "정작 나를 얼마나 알고 있나요?"],
+    ["off", "다들 아는데 나만 모르는", "내 매력은 뭘까?"],
+  ]) {
+    await page.goto("/result/STORYMIN?season=" + season);
+    const dismiss = page.getByRole("button", { name: "나중에 할게요" });
+    const heading = page.getByRole("heading", { name: title });
+    await expect(heading).toContainText(emphasis);
+    if (season === "xmas" || (await dismiss.isVisible())) await dismiss.click();
+    for (const width of [320, 390]) {
+      await page.setViewportSize({ width, height: 844 });
+      await page.evaluate(() => document.fonts.ready);
+      expect(await heading.locator("span").evaluate((el) => el.getClientRects().length)).toBe(1);
+    }
+    await heading.evaluate((el) =>
+      el.parentElement.parentElement.scrollIntoView({ block: "center", behavior: "instant" }),
+    );
+    await heading.locator("../..").screenshot({ path: "test-results/card-" + season + ".png" });
+  }
+});
+
+test("개인 설명서 구매와 재열람", async ({ page }) => {
+  await recordAnalytics(page);
+  const events = [];
+  await page.exposeFunction("recordPersonal", (name, data) => events.push([name, data]));
+  await page.addInitScript(() => {
+    window.gtag = (type, name, data) => {
+      if (type === "event") void window.recordPersonal(name, data);
+    };
+  });
+  const hits = (name) => events.filter(([event]) => event === name).map(([, data]) => data);
+  await seed(page, { codes: ["STORYMIN"], scenario: "personal" });
+  await page.goto("/result/STORYMIN?utm_medium=cpc&utm_source=marketing");
+  await page.getByRole("button", { name: "나중에 할게요" }).click();
+  const preview = page.getByRole("button", { name: /내가 괜찮다고 말할 때의 진짜 속마음/ });
+  const anger = page.getByRole("button", { name: /내가 화낼 때 사실은 듣고 싶은 말/ });
+  await expect(preview.locator("../..")).toContainText("혼자 곱씹어요");
+  await expect(anger.locator("../..")).toContainText("협조 모드가 반항 모드로");
+  await preview.locator("../../..").screenshot({ path: "test-results/secret-preview.png" });
+  await anger.locator("../..").screenshot({ path: "test-results/secret-anger.png" });
+  for (const [button, end] of [
+    [preview, "살필 틈이 없었을지도 몰라요."],
+    [anger, "아무 생각 없이 있는 사람이 된 것 같은 기분이 들거든요."],
+  ]) {
+    const explanation = button.locator("..").getByText(end);
+    await expect(explanation).toBeVisible();
+    await expect(explanation).toHaveCSS("filter", "none");
+    await expect(button).not.toContainText(end);
+    await expect(button.locator("span").first()).toHaveCSS("filter", "blur(4px)");
+  }
+  const card = page.getByRole("button", { name: "비밀 사용 설명서 구매하기 · 990원", exact: true });
+  await expect(card.locator("..").locator("xpath=preceding-sibling::*[1]")).toContainText(
+    "충전 방법",
+  );
+  const topics = card.locator("..").getByRole("listitem");
+  await expect(topics).toHaveCount(11);
+  for (const number of [2, 5, 6, 8]) {
+    await expect(
+      topics
+        .nth(number - 1)
+        .locator(":scope > span")
+        .last(),
+    ).toHaveCSS("color", "rgb(188, 23, 101)");
+  }
+  await expect(topics.last()).toContainText("나에게 꼭 해주고 싶은 말 💌");
+  await expect(card.locator("..")).toContainText("총 11가지 주제");
+  await card.locator("..").screenshot({ path: "test-results/secret-card.png" });
+  const proceed = page.getByRole("button", { name: "카카오 로그인 후 결제 계속하기" });
+  const offer = page.getByRole("region", { name: "비밀 사용 설명서 안내" });
+  for (const trigger of [anger, preview]) {
+    await trigger.click();
+    await expect(offer).toBeFocused();
+    await expect
+      .poll(() => offer.evaluate((el) => Math.abs(el.getBoundingClientRect().top - 80)))
+      .toBeLessThan(3);
+    await expect(page).toHaveURL(/result\/STORYMIN(?:\?.*)?$/);
+  }
+  const sample = page.getByRole("link", { name: "설명서 예시 먼저 보기" });
+  await sample.click();
+  await expect(page.getByText(/주연님은 예시를 위해/)).toBeVisible();
+  await expect(page.locator("article")).toHaveCount(11);
+  await expect(page.locator("article button[aria-expanded=true]")).toHaveCount(2);
+  await page.screenshot({ path: "test-results/juyeon.png" });
+  await page.locator("article").last().getByRole("button").click();
+  await expect(
+    page
+      .locator("article")
+      .last()
+      .getByText(/주연님, 주연님은 사람을 소중히/),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "내 비밀 사용 설명서 구매하기 · 990원" }).click();
+  await expect(proceed).toBeDisabled();
+  await page.goBack();
+  await page.getByRole("button", { name: "뒤로가기" }).click();
+  await card.click();
+  await expect(page).toHaveURL(/result\/STORYMIN\/secret$/);
+  await expect(page.getByText("주문 상품")).toBeVisible();
+  await expect(page.getByText("최종 결제 금액")).toBeVisible();
+  await expect(proceed).toBeDisabled();
+  const terms = page.locator("#terms-agreement");
+  const immediate = page.locator("#immediate-provision-agreement");
+  await terms.check();
+  await expect(proceed).toBeDisabled();
+  await immediate.check();
+  await page.screenshot({ path: "test-results/personal-checkout.png", fullPage: true });
+  await proceed.click();
+  const pay = page.getByRole("button", { name: "990원 카카오페이로 결제하기" });
+  await expect(pay).toBeEnabled();
+  await expect(terms).toBeChecked();
+  await expect(immediate).toBeChecked();
+  await expect(page).toHaveURL(/result\/STORYMIN\/secret$/);
+  await page.reload();
+  await expect(terms).not.toBeChecked();
+  await expect(pay).toBeDisabled();
+  await terms.check();
+  await immediate.check();
+  await pay.click();
+  await expect(page).toHaveURL(/my\/personal\/personal_order_0001/);
+  await expect(
+    page.getByRole("status").filter({ hasText: "비밀 사용 설명서를 준비" }),
+  ).toBeVisible();
+  await page.screenshot({ path: "test-results/personal-loading.png", fullPage: true });
+  await expect(page.locator("article")).toHaveCount(11, { timeout: 10000 });
+  await page.screenshot({ path: "test-results/personal-report.png", fullPage: true });
+  for (const event of [
+    "view_item",
+    "personal_sample_click",
+    "personal_sample_view",
+    "begin_checkout",
+    "personal_agree_complete",
+    "personal_login_start",
+    "personal_login_complete",
+    "personal_pay_click",
+    "add_payment_info",
+    "purchase",
+    "personal_report_view",
+  ]) {
+    expect(hits(event), event).toHaveLength(1);
+  }
+  expect(hits("personal_teaser_click").map((e) => e.teaser_area)).toEqual(["warning", "mind"]);
+  expect(hits("personal_buy_click").map((e) => e.purchase_entry)).toEqual(["sample", "card"]);
+  expect(hits("purchase")[0]).toMatchObject({
+    product_code: "personal-report-v1",
+    funnel_source: "paid",
+    value: 990,
+    currency: "KRW",
+    sample_seen: "yes",
+    purchase_entry: "card",
+    teaser_area: "mind",
+    transaction_id: expect.stringMatching(/^[a-f0-9]{64}$/),
+  });
+  expect(JSON.stringify(events)).not.toMatch(/personal_order_0001|STORYMIN|주연/);
+  const headings = page.locator("article h2 button");
+  await expect(page.locator("article button[aria-expanded=true]")).toHaveCount(2);
+  await expect(page.locator("article").first().locator("strong")).toHaveText(
+    "“늘 먼저 나서는 사람”",
+  );
+  await expect(page.locator("article").nth(1).locator("strong")).toContainText(
+    "먼저 떠올리는 사람",
+  );
+  await headings.nth(2).click();
+  await expect(page.locator("article").nth(2).locator("strong")).toHaveText("나답게");
+  await headings.first().click();
+  await expect(headings.first()).toHaveAttribute("aria-expanded", "false");
+  await page.getByRole("button", { name: "전체 펼치기" }).click();
+  await expect(page.locator("article button[aria-expanded=true]")).toHaveCount(11);
+  await page.getByRole("button", { name: "전체 접기" }).click();
+  await expect(page.locator("article p:visible")).toHaveCount(0);
+  await page.screenshot({ path: "test-results/personal-closed.png", fullPage: true });
+  await page.getByRole("link", { name: "프리미엄 결과 목록으로" }).click();
+  await page.getByRole("link", { name: "리포트 다시 보기" }).click();
+  await expect(page.locator("article")).toHaveCount(11);
+  await page.goto("/result/STORYMIN");
+  await expect(page.getByRole("link", { name: "구매한 설명서 열기" })).toBeVisible();
+  await expect(preview).toHaveCount(0);
+  await expect(anger).toHaveCount(0);
+  await expect(card).toHaveCount(0);
+  await expect(sample).toHaveCount(0);
+  await page.goto("/result/STORYFRI");
+  await expect(preview).toHaveCount(0);
+  await expect(anger).toHaveCount(0);
+  await expect(card).toHaveCount(0);
+  await expect(sample).toHaveCount(0);
+  await expect(page.getByText("구매한 설명서 열기")).toHaveCount(0);
+});

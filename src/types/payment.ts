@@ -34,9 +34,9 @@ export interface KakaoPayReadyOutput extends PaymentOrder {
 
 export interface MyPaymentOrder extends PaymentOrder {
   mine_result_code: string;
-  partner_result_code: string;
-  mine_gender?: string;
-  partner_gender?: string;
+  partner_result_code: string | null;
+  mine_gender?: string | null;
+  partner_gender?: string | null;
   /** 관계를 묻기 전에 만들어진 주문에는 없다. */
   relationship_kind?: RelationshipKind | null;
 }

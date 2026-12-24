@@ -4,6 +4,7 @@ import AppLayout from "@/layout/AppLayout";
 import OnboardingPage from "@/pages/OnboardingPage";
 import QuestionPage from "@/pages/QuestionPage";
 import UnboxingPage from "@/pages/UnboxingPage";
+import { PersonalCheckout, PersonalReport } from "@/pages/PersonalReport";
 import ResultPage from "@/pages/ResultPage";
 import CompatibilityPage from "@/pages/CompatibilityPage";
 import RelationshipGuideCheckoutPage from "@/pages/RelationshipGuideCheckoutPage";
@@ -41,6 +42,9 @@ export const router = createBrowserRouter([
       { path: "/", element: <OnboardingPage /> },
       { path: "/test/:number", element: <QuestionPage /> },
       { path: "/unboxing", element: <UnboxingPage /> },
+      { path: "/personal/sample", lazy: () => import("@/pages/PersonalSamplePage") },
+      { path: "/result/:id/secret", element: <PersonalCheckout /> },
+      { path: "/my/personal/:orderId", element: <PersonalReport /> },
       { path: "/result/:id", element: <ResultPage /> },
       { path: "/compatibility", element: <CompatibilityPage /> },
       { path: "/compatibility/checkout", element: <RelationshipGuideCheckoutPage /> },
