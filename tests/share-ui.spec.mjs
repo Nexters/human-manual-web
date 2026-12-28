@@ -1453,7 +1453,22 @@ test("단톡방은 카카오 전송 확인 전에는 잠기고 서버에서 공�
   const calls = await page.evaluate(() => window.sends);
   expect(calls[0].serverCallbackArgs.pakit_result).toBe("STORYMIN");
   expect(calls[0].serverCallbackArgs.pakit_share).not.toBe(calls[1].serverCallbackArgs.pakit_share);
-  expect(calls[0].link.mobileWebUrl).toBe("http://127.0.0.1:4173/?friend=STORYMIN");
+  const url = "http://127.0.0.1:4173/?friend=STORYMIN";
+  const link = { webUrl: url, mobileWebUrl: url };
+  expect(calls[0]).toMatchObject({
+    objectType: "feed",
+    content: {
+      title: "지은님과의 케미, 궁금하지 않아요?",
+      description: "나랑 얼마나 잘 맞을까? 지금 확인해 보세요.",
+      imageUrl: expect.stringMatching(
+        /^http:\/\/127\.0\.0\.1:4173\/api\/og\/invite\?code=STORYMIN&v=3(&theme=xmas)?$/,
+      ),
+      imageWidth: 1200,
+      imageHeight: 630,
+      link,
+    },
+    buttons: [{ title: "우리 케미 확인하기", link }],
+  });
   await expect(chat.getByRole("img")).toHaveCount(3);
   for (let count = 1; count <= 3; count++) {
     if (count > 1) await button.click();

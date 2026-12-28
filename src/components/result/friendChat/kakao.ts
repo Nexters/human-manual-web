@@ -1,12 +1,22 @@
+import { activeSeason } from "@/lib/season";
+
+type ShareLink = { webUrl: string; mobileWebUrl: string };
+
 interface Kakao {
   init(key: string): void;
   isInitialized(): boolean;
   Share: {
     sendDefault(options: {
-      objectType: "text";
-      text: string;
-      link: { webUrl: string; mobileWebUrl: string };
-      buttonTitle: string;
+      objectType: "feed";
+      content: {
+        title: string;
+        description: string;
+        imageUrl: string;
+        imageWidth: number;
+        imageHeight: number;
+        link: ShareLink;
+      };
+      buttons: { title: string; link: ShareLink }[];
       serverCallbackArgs: { pakit_result: string; pakit_share: string };
     }): void;
   };
@@ -40,14 +50,26 @@ export async function loadKakao(key: string) {
   return sdk;
 }
 
-export function invite(sdk: Kakao, resultCode: string) {
+export function invite(sdk: Kakao, resultCode: string, nickname?: string | null) {
   const url = new URL("/", window.location.origin);
   url.searchParams.set("friend", resultCode);
+  const link = { webUrl: url.href, mobileWebUrl: url.href };
+  const image = new URL("/api/og/invite", url.origin);
+  image.searchParams.set("code", resultCode);
+  image.searchParams.set("v", "3");
+  if (activeSeason() === "xmas") image.searchParams.set("theme", "xmas");
+
   sdk.Share.sendDefault({
-    objectType: "text",
-    text: "우리 둘은 얼마나 잘 맞을까? 나랑 케미 테스트 해 보자 👀",
-    link: { webUrl: url.href, mobileWebUrl: url.href },
-    buttonTitle: "케미 테스트 하기",
+    objectType: "feed",
+    content: {
+      title: `${nickname?.trim() || "친구"}님과의 케미, 궁금하지 않아요?`,
+      description: "나랑 얼마나 잘 맞을까? 지금 확인해 보세요.",
+      imageUrl: image.href,
+      imageWidth: 1200,
+      imageHeight: 630,
+      link,
+    },
+    buttons: [{ title: "우리 케미 확인하기", link }],
     serverCallbackArgs: { pakit_result: resultCode, pakit_share: crypto.randomUUID() },
   });
 }

@@ -69,7 +69,7 @@ export default function FriendChat({ nickname, resultCode }: Props) {
       return;
     }
     try {
-      invite(sdk.data, resultCode);
+      invite(sdk.data, resultCode, nickname);
       setFailed(false);
       setAttempt({ count: visible, until: Date.now() + 30000 });
       trackEvent({
