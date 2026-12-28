@@ -24,6 +24,7 @@ export default function TraitSlider({
   rightDescription,
 }: TraitSliderProps) {
   const [isOpen, setIsOpen] = useState(false);
+  const toggle = () => setIsOpen((open) => !open);
   // 50점은 100점 쪽(rightLabel) 성향으로 분류한다.
   const isRightDominant = value >= 50;
   // 우세한 쪽 라벨의 값(50~100)만큼 그 쪽에서부터 채운다.
@@ -52,7 +53,8 @@ export default function TraitSlider({
       <div className="flex items-center justify-between gap-2">
         <button
           type="button"
-          onClick={() => setIsOpen((prev) => !prev)}
+          onClick={toggle}
+          aria-expanded={isOpen}
           className="flex items-center gap-1"
         >
           <Typography
@@ -64,13 +66,15 @@ export default function TraitSlider({
           </Typography>
           <IconInfo className="size-4 text-gray-05" />
         </button>
-        <Typography
-          variant="sb4"
-          as="span"
-          className={isRightDominant ? activeLabelClass : "text-gray-05"}
-        >
-          {rightLabel}
-        </Typography>
+        <button type="button" onClick={toggle} aria-expanded={isOpen} className="flex items-center">
+          <Typography
+            variant="sb4"
+            as="span"
+            className={isRightDominant ? activeLabelClass : "text-gray-05"}
+          >
+            {rightLabel}
+          </Typography>
+        </button>
       </div>
 
       {/* ----- 설명 박스 ----- */}

@@ -588,6 +588,31 @@ test("이전 순서에서 저장한 답은 같은 번호가 아닌 같은 문항
   await expect(first).toHaveAttribute("aria-pressed", "true");
 });
 
+test("성향 분석은 양쪽 이름으로 같은 설명을 열고 닫는다", async ({ page }) => {
+  await seedMine(page);
+  await page.goto("/result/STORYMIN");
+  for (const [left, right] of [
+    ["독립형", "친밀형"],
+    ["신중", "돌직구"],
+    ["도파민", "안정지향"],
+    ["테토", "에겐"],
+  ]) {
+    const first = page.getByRole("button", { name: left, exact: true });
+    const second = page.getByRole("button", { name: right, exact: true });
+    const details = first.locator("../..").getByRole("list");
+    await second.click();
+    await expect(first).toHaveAttribute("aria-expanded", "true");
+    await expect(details).toContainText(left);
+    await expect(details).toContainText(right);
+    await first.click();
+    await expect(details).toHaveCount(0);
+    await first.click();
+    await expect(second).toHaveAttribute("aria-expanded", "true");
+    await second.click();
+    await expect(details).toHaveCount(0);
+  }
+});
+
 test("성향 분석은 친밀 점수 50부터 오른쪽을 강조한다", async ({ page }) => {
   await seedMine(page);
   for (const [score, label, side, width] of [
@@ -1385,4 +1410,61 @@ test.skip("방문자의 뽑기와 미션 공유 GA는 남의 뽑기통으로 구
   ]) {
     expect(events.find(([n]) => n === action)?.[1].gacha_owner, action).toBe("other");
   }
+});
+
+test("단톡방은 카카오 전송 확인 전에는 잠기고 서버에서 공개한 만큼만 열린다", async ({ page }) => {
+  await seedMine(page);
+  await page.addInitScript(() => {
+    window.sends = [];
+    window.Kakao = {
+      init: (key) => (window.key = key),
+      isInitialized: () => !!window.key,
+      Share: { sendDefault: (options) => window.sends.push(options) },
+    };
+  });
+  await page.goto("/result/STORYMIN");
+  const chat = page.locator("#friend-chat");
+  const title = chat.getByRole("heading", { name: /지은님 없는 단톡방,\s*친구들은 뭐라고 할까\?/ });
+  await expect(title).toBeVisible();
+  expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  const button = chat.getByRole("button", { name: /카카오톡으로 공유/ });
+  await expect(chat.getByRole("img")).toHaveCount(3);
+  await button.click();
+  await button.click();
+  const calls = await page.evaluate(() => window.sends);
+  expect(calls[0].serverCallbackArgs.pakit_result).toBe("STORYMIN");
+  expect(calls[0].serverCallbackArgs.pakit_share).not.toBe(calls[1].serverCallbackArgs.pakit_share);
+  expect(calls[0].link.mobileWebUrl).toBe("http://127.0.0.1:4173/?friend=STORYMIN");
+  await expect(chat.getByRole("img")).toHaveCount(3);
+  for (let count = 1; count <= 3; count++) {
+    if (count > 1) await button.click();
+    await page.evaluate(
+      (n) => localStorage.setItem("mock-chat:/api/results/STORYMIN/friend-chat", String(n)),
+      count,
+    );
+    if (count > 1) await chat.getByText("공유 결과 다시 확인").click();
+    await expect(chat.locator("li p")).toHaveCount(count + 1);
+  }
+  await page.reload();
+  await expect(chat.locator("li p")).toHaveCount(4);
+  await expect(chat.getByRole("button")).toHaveCount(0);
+});
+
+test("단톡방 미리보기에서 공유 취소 후에는 그대로, 전송 확인 후 한 줄만 공개", async ({ page }) => {
+  await seedMine(page);
+  await page.goto("/result/STORYMIN");
+  const chat = page.locator("#friend-chat");
+  const button = chat.getByRole("button", { name: /카카오톡으로 공유/ });
+  page.once("dialog", (d) => d.dismiss());
+  await button.click();
+  await chat.getByText("공유 결과 다시 확인").click();
+  await expect(chat.getByRole("img")).toHaveCount(3);
+  page.once("dialog", (d) => d.accept());
+  await button.click();
+  await expect(chat.getByRole("img")).toHaveCount(2);
+});
+
+test("다른 사람의 결과에는 단톡방을 표시하지 않는다", async ({ page }) => {
+  await openMap(page, [[90, "care"]], false);
+  await expect(page.locator("#friend-chat")).toHaveCount(0);
 });

@@ -152,6 +152,17 @@ const adapter: AxiosAdapter = async (config) => {
       localStorage.setItem(LINKED_KEY, JSON.stringify([...new Set([...linkedCodes(), code])]));
     return ok({ ...mockAssessmentResult, result_code: code, participant: { nickname } }, 201);
   }
+  if (path.endsWith("/friend-chat")) {
+    const messages = [
+      "얘 깨울 땐 알람 열 개보다 '네가 보고 싶다던 영화 오늘이 마지막 상영이래'가 더 잘 먹힘ㅋㅋ",
+      "얘 삐졌는지 보려면 ㅋㅋ 개수 보면 됨 평소엔 열 개씩 보내다가 삐지면 '응ㅋㅋ' 옴",
+      "나 복숭아 먹고 싶다고 딱 한 번 말했는데 얘가 양손에 복숭아 들고 우리 집 앞에 서 있어서 좀 설렜잖아ㅋㅋ",
+    ];
+    return ok({
+      javascript_key: "mock",
+      messages: messages.slice(0, readStored<number>("mock-chat:" + path, 0)),
+    });
+  }
   if (path.startsWith("/api/results/")) {
     const code = decodeURIComponent(path.split("/")[3]);
     const result = findResult(code);
@@ -371,4 +382,18 @@ function mockMapCopy(score: number) {
 
 export function installAuthMock() {
   apiClient.defaults.adapter = adapter;
+  window.Kakao ??= {
+    init: () => {},
+    isInitialized: () => true,
+    Share: {
+      sendDefault({ serverCallbackArgs }) {
+        const key = "mock-chat:/api/results/" + serverCallbackArgs.pakit_result + "/friend-chat";
+        if (
+          window.confirm("로컬 미리보기예요. 실제 전송 없이 새 채팅방에 공유한 것으로 처리할까요?")
+        ) {
+          localStorage.setItem(key, String(Math.min(3, readStored<number>(key, 0) + 1)));
+        }
+      },
+    },
+  };
 }

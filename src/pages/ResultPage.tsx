@@ -9,6 +9,7 @@ import ProductSpec from "@/components/result/productSpec";
 import KeyFeatures from "@/components/result/keyFeatures";
 import WhatItCanDo from "@/components/result/whatItCanDo";
 import Warning from "@/components/result/warning";
+import FriendChat from "@/components/result/friendChat";
 import Charging from "@/components/result/charging";
 import ToyMap from "@/components/result/toyMap";
 import ShareResult from "@/components/result/shareResult";
@@ -227,6 +228,10 @@ export default function ResultPage() {
 
       {/* ------- 언박싱 키트(성향 슬라이더) UI ------ */}
       <UnboxingKit unboxingKit={unboxing_kit} />
+
+      {!viewingSomeoneElse && id && (
+        <FriendChat nickname={resultNickname} resultCode={id} key={`chat:${id}`} />
+      )}
 
       {/* ------- 이렇게 다뤄주세요 UI ------ */}
       <WhatItCanDo can_do={can_do} nickname={resultNickname} />
