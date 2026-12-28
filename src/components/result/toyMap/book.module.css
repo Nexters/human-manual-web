@@ -49,7 +49,7 @@
 .tools,
 .zone button,
 .actions,
-.empty div {
+.empty span {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -163,29 +163,24 @@
 }
 .empty {
   position: absolute;
-  top: 31%;
-  width: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+  inset-inline: 4cqw;
   text-align: center;
-  font-size: 3.45cqw;
-  color: var(--color-gray-06);
-  font-weight: 550;
+  white-space: pre-line;
+  text-wrap: balance;
+  word-break: keep-all;
+  font-size: 3.55cqw;
+  line-height: 1.4;
+  color: var(--color-gray-07);
+  font-weight: 650;
 }
-.empty div {
-  position: relative;
-  margin: auto auto 1.7cqw;
-  width: 16cqw;
-}
-.empty img {
-  width: 100%;
-  filter: brightness(0.87);
-  opacity: 0.74;
-}
-.empty b {
-  position: absolute;
-  font-size: 5.5cqw;
-  line-height: 1;
-  color: white;
-  top: 22%;
+.empty span {
+  margin: 0 auto 2cqw;
+  width: 12cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #ffffffbd;
 }
 .lines {
   position: absolute;

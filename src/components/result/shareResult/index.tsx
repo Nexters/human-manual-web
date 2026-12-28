@@ -12,6 +12,7 @@ import friendBear from "@/assets/img/result/share/bear.png";
 import questionMark from "@/assets/img/result/share/question.png";
 
 interface ShareResultProps {
+  friendCount?: number;
   /** 이 결과지 주인의 닉네임. 프로필 대결 왼쪽 라벨에 쓴다. */
   nickname: string;
   /** 내가 만든 결과인지. GA 에서 결과지 링크 복사를 나눠 본다. */
@@ -58,6 +59,7 @@ function SectionHeading({ title, subtitle }: { title: string; subtitle: string }
 // 모았다. 모달이 보내는 링크(/?friend=<내코드>)로 친구가 들어와 테스트를 마치면 그 화면에서 케미가 열린다.
 export default function ShareResult({
   nickname,
+  friendCount = 0,
   invitation,
   isMyResult = false,
   imageUrl,
@@ -86,6 +88,7 @@ export default function ShareResult({
       ? `${friendNickname}님`
       : null;
 
+  const invitingMore = isMyResult && !invitation && !hasFriend && friendCount > 0;
   const handleCopyLink = async () => {
     // 결과 코드가 경로에 담긴 실제 결과지 링크를 복사한다.
     const url = new URL(`/result/${inviteCode}`, window.location.origin);
@@ -107,7 +110,7 @@ export default function ShareResult({
   };
 
   return (
-    <div className="flex flex-col items-center px-5 pt-6 pb-8">
+    <div id="chemi-share" className="flex flex-col items-center px-5 pt-6 pb-8">
       {/* ------- 1. 케미 초대 ------ */}
       <SectionHeading
         title={
@@ -115,19 +118,25 @@ export default function ShareResult({
             ? "두 사람의 케미 분석이 끝났어요!"
             : invitation
               ? `${ownerLabel}과 나의 케미를 알아볼까요?`
-              : "친구와의 진짜 케미를 알아볼까요?"
+              : invitingMore
+                ? "다음 친구와는 몇 점일까요?"
+                : "친구와의 진짜 케미를 알아볼까요?"
         }
         subtitle={
           partnerLabel
             ? "우리 얼마나 잘 맞을까요?"
             : invitation
               ? "테스트를 마치면 둘의 케미가 바로 열려요."
-              : "여기까지 했는데, 나만 보기 아깝잖아요"
+              : invitingMore
+                ? friendCount === 1
+                  ? "친구를 초대해 둘의 케미를 확인해 보세요!"
+                  : "다른 친구도 초대해 케미 점수를 비교해 보세요!"
+                : "여기까지 했는데, 나만 보기 아깝잖아요"
         }
       />
 
       {/* 프로필 대결 — 왼쪽은 이 결과지 주인, 오른쪽은 아직 모르는 친구 자리 */}
-      <div className="mt-14 flex items-start justify-center gap-4">
+      <div className="mt-8 flex items-start justify-center gap-4">
         <div className="flex flex-col items-center gap-2">
           <div className="flex size-[93px] items-center justify-center rounded-full bg-white">
             <img src={imageUrl} alt="" className="size-[72px] object-contain" />
@@ -156,13 +165,19 @@ export default function ShareResult({
             )}
           </div>
           <Typography variant="sb4" className="text-gray-07">
-            {hasFriend && friendNickname ? `${friendNickname}님` : invitation ? "나" : "친구"}
+            {hasFriend && friendNickname
+              ? `${friendNickname}님`
+              : invitation
+                ? "나"
+                : invitingMore
+                  ? "다음 친구"
+                  : "친구"}
           </Typography>
         </div>
       </div>
 
       {/* ------- 2. 행동 버튼 ------ */}
-      <div className="mt-14 flex w-full flex-col gap-3">
+      <div className="mt-8 flex w-full flex-col gap-3">
         {partnerLabel || invitation ? (
           <button
             type="button"

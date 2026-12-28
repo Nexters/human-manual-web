@@ -338,6 +338,12 @@ test("케미 이력이 없는 내 결과에도 빈 장난감 지도와 초대 �
     page.getByText("친구와 케미를 보면 이곳에 하나씩 모여요", { exact: true }),
   ).toBeVisible();
   const map = page.getByRole("region", { name: "장난감 지도" });
+  await expect(map.getByText("케미 컬렉션")).toHaveCount(0);
+  await expect(map.getByText(/반년 만에 연락해도/)).toBeVisible();
+  await expect(map.getByText(/이건 너한테만 말할게/)).toBeVisible();
+  await expect(map.getByText(/목소리만 듣고도/)).toBeVisible();
+  await expect(map.getByText(/밥만 먹고 헤어지자/)).toBeVisible();
+  await expect(map.getByRole("region", { name: "나의 케미 랭킹" })).toHaveCount(0);
   await expect(map.getByText("친구를 눌러 둘의 케미를 확인해 보세요!")).toHaveCount(0);
   const invite = page.getByRole("button", { name: "친구에게 케미 테스트 공유하기", exact: true });
   await expect(invite).toBeVisible();
@@ -695,6 +701,16 @@ async function openMap(page, friends, own = true) {
   await map.scrollIntoViewIfNeeded();
   return map;
 }
+
+test("장난감 지도에서 빈 구역에만 질문을 표시하고 다음 친구를 초대한다", async ({ page }) => {
+  const map = await openMap(page, [[92, "care"]]);
+  const header = page.locator("#chemi-share");
+  await expect(header.getByText("다음 친구", { exact: true })).toBeVisible();
+  await expect(header).not.toContainText(/선우님|92점|순위/);
+  await expect(map.getByText(/목소리만 듣고도/)).toHaveCount(0);
+  await expect(map.getByText(/반년 만에 연락해도/)).toBeVisible();
+  await expect(map).not.toContainText(/케미 컬렉션|TOP 3|랭킹/);
+});
 
 test("장난감 지도는 이전 서버의 빈 구역과 알 수 없는 구역도 지도 안에 배치한다", async ({
   page,

@@ -1,7 +1,7 @@
 import ShareNodesIcon from "@/components/shared/icons/ShareNodesIcon";
 import { useEffect, useRef, useState } from "react";
 import DownloadIcon from "@/components/shared/icons/DownloadIcon";
-import bear from "@/assets/img/result/share/bear.png";
+
 import logo from "@/assets/img/logo.png";
 import { saveElementAsImage } from "@/utils/captureImage";
 import { CX, CY, layout, VISIBLE } from "./layout";
@@ -241,17 +241,21 @@ export default function ToyMap({
                     {style.name}
                   </button>
                   {!count && (
-                    <div className={styles.empty} aria-hidden>
-                      <div>
-                        <img src={bear} alt="" />
-                        <b>?</b>
-                      </div>
-                      {own
-                        ? (area === "care" ? "" : "내 ") +
-                          style.name +
-                          (area === "pace" || area === "distance" ? "는" : "은") +
-                          " 누구일까?"
-                        : "첫 친구를 기다리는 중"}
+                    <div className={styles.empty}>
+                      <span aria-hidden style={{ color: style.ink }}>
+                        <svg
+                          viewBox="0 0 24 24"
+                          width="22"
+                          height="22"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2"
+                        >
+                          <rect x="5" y="10" width="14" height="11" rx="3" />
+                          <path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" />
+                        </svg>
+                      </span>
+                      {own ? style.hint : "첫 친구를 기다리는 중"}
                     </div>
                   )}
                 </div>
