@@ -21,7 +21,6 @@ export const GA_EVENTS = {
     EMPTY_VIEW: { action: "chemi_map_view", category: "chemi_map", label: "empty" },
     SHORTCUT: { action: "chemi_map_shortcut", category: "chemi_map" },
     AREA_OPEN: { action: "chemi_map_area_open", category: "chemi_map" },
-    FRIEND_OPEN: { action: "chemi_map_friend_open", category: "chemi_map" },
     FRIEND_CLICK: { action: "chemi_map_friend_click", category: "chemi_map" },
     SHARE: { action: "chemi_map_share", category: "chemi_map" },
     LANDING: { action: "chemi_map_landing", category: "chemi_map" },

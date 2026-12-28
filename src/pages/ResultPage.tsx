@@ -82,7 +82,7 @@ export default function ResultPage() {
   // 이 브라우저의 결과와 계정에 보관된 결과를 모두 내 것으로 본다.
   const isMyResult =
     id === localResultCode || Boolean(account.data?.items.some((item) => item.result_code === id));
-  const mapFriends = rankingData?.rankings.filter((friend) => friend.best_area) ?? [];
+  const mapFriends = rankingData?.rankings ?? [];
   const hasRankings = mapFriends.length > 0;
   const mapOwner = isMyResult ? "own" : "other";
   const mapViewEvent = useMemo(

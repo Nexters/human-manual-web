@@ -1,6 +1,5 @@
-import FriendCard from "./FriendCard";
 import ShareNodesIcon from "@/components/shared/icons/ShareNodesIcon";
-import { useEffect, useRef, useState, useMemo } from "react";
+import { useEffect, useRef, useState } from "react";
 import DownloadIcon from "@/components/shared/icons/DownloadIcon";
 import bear from "@/assets/img/result/share/bear.png";
 import logo from "@/assets/img/logo.png";
@@ -66,10 +65,17 @@ export default function ToyMap({
 
   const own = Boolean(onInvite);
   const owner = nickname ? nickname + "님" : "나";
-  const placed = useMemo(() => friends.filter((f) => f.best_area), [friends]);
-  const byArea = Object.fromEntries(
-    AREA_ORDER.map((area) => [area, placed.filter((friend) => friend.best_area === area)]),
-  ) as Record<CompatibilityArea, Friend[]>;
+  const byArea: Record<CompatibilityArea, Friend[]> = {
+    distance: [],
+    conflict: [],
+    care: [],
+    pace: [],
+  };
+  for (const friend of friends) {
+    // 이전 서버 응답에는 축 점수가 없어 재계산할 수 없다. 구역이 비면 첫 구역에 표시한다.
+    const area = AREA_ORDER.includes(friend.best_area) ? friend.best_area : AREA_ORDER[0];
+    byArea[area].push(friend);
+  }
   const stickers = AREA_ORDER.flatMap((area) => layout(area, byArea[area]));
 
   // 실제로 펼쳐 본 내 지도만 기억한다. 첫 방문은 기준점으로 삼는다.
@@ -81,7 +87,7 @@ export default function ToyMap({
         if (!entry.isIntersecting) return;
         observer.disconnect();
         const key = "pakit:stickers:" + resultCode;
-        const codes = placed.map((f) => f.result_code);
+        const codes = friends.map((f) => f.result_code);
         try {
           const previous = JSON.parse(localStorage.getItem(key) ?? "null");
           if (Array.isArray(previous)) {
@@ -97,7 +103,7 @@ export default function ToyMap({
     );
     observer.observe(book);
     return () => observer.disconnect();
-  }, [own, placed, resultCode]);
+  }, [own, friends, resultCode]);
 
   async function saveBook() {
     const book = frame.current;
@@ -115,32 +121,16 @@ export default function ToyMap({
     }
   }
 
-  function selectFriend(friend: Friend, label: string) {
+  function selectFriend(friend: Friend, label: "capsule" | "area_list") {
+    // 궁합 프로필이 없는 이전 결과는 상세 조회가 불가능하다.
+    if (friend.headline === null) {
+      toast.open(
+        `이전 테스트 결과는 케미 점수만 볼 수 있어요. 마지막 점수는 ${friend.score}점이에요.`,
+      );
+      return;
+    }
     trackEvent({ mapOwner, ...GA_EVENTS.MAP.FRIEND_CLICK, label });
     onSelectFriend(friend.result_code);
-  }
-
-  function openFriend(friend: Friend, area: CompatibilityArea) {
-    trackEvent({ ...GA_EVENTS.MAP.FRIEND_OPEN, mapOwner, label: area });
-    const style = AREAS[area];
-    open({
-      cardClassName: "p-0 max-w-[360px]",
-      ariaLabelledBy: "map-friend-title",
-      contents: (
-        <FriendCard
-          owner={owner}
-          ownerImage={ownerImageUrl}
-          friend={friend}
-          name={nameOf(friend)}
-          area={style}
-          onClose={close}
-          onDetail={() => {
-            close();
-            selectFriend(friend, "capsule");
-          }}
-        />
-      ),
-    });
   }
 
   function openArea(area: CompatibilityArea) {
@@ -217,23 +207,25 @@ export default function ToyMap({
               장난감 지도
             </h2>
             <p className="mt-1.5 text-center text-sm font-semibold text-gray-06">
-              {placed.length
+              {friends.length
                 ? "가까울수록, 선이 굵을수록 케미가 좋아요"
                 : "친구와 케미를 보면 이곳에 하나씩 모여요"}
             </p>
-            {placed.length > 0 && !saving && (
+            {friends.length > 0 && !saving && (
               <p
                 data-capture-hide
-                className="mt-0.5 text-center text-sm font-semibold text-gray-07"
+                className="mx-auto mt-2 w-fit rounded-full bg-[#eef2ff] px-3 py-2 text-center text-sm font-bold text-main break-keep"
               >
-                친구를 눌러 케미 카드를 열어보세요
+                <span aria-hidden>👇 </span>친구를 눌러 둘의 케미를 확인해 보세요!
               </p>
             )}
           </div>
           <div
             className={styles.map}
             role="group"
-            aria-label={owner + "의 친구 " + placed.length + "명이 가장 잘 맞는 구역에 모여 있어요"}
+            aria-label={
+              owner + "의 친구 " + friends.length + "명이 가장 잘 맞는 구역에 모여 있어요"
+            }
           >
             {AREA_ORDER.map((area) => {
               const style = AREAS[area],
@@ -298,7 +290,7 @@ export default function ToyMap({
                   onBlur={() => setHighlight(undefined)}
                   style={{ ...position(x, y), width: (width / 344) * 100 + "%" }}
                   aria-label={name + ", " + AREAS[area].name}
-                  onClick={() => openFriend(friend, area)}
+                  onClick={() => selectFriend(friend, "capsule")}
                 >
                   <span
                     className={index >= 0 ? styles.fresh : undefined}
@@ -343,7 +335,7 @@ export default function ToyMap({
               <img data-capture-draw src={logo} alt="Pakit" />
             </span>
             <span>
-              친구 <b>{placed.length}명</b>
+              친구 <b>{friends.length}명</b>
             </span>
           </div>
         </div>
@@ -371,7 +363,7 @@ export default function ToyMap({
               </Typography>
             </button>
           )}
-          {own && placed.length > 0 && (
+          {own && friends.length > 0 && (
             <div className={styles.actions}>
               <button
                 type="button"

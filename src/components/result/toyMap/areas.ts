@@ -2,10 +2,6 @@ import type { CompatibilityArea } from "@/types/compatibility";
 
 type AreaStyle = {
   name: string;
-  /** 친구 상세에서 이 구역 친구가 어떤 사람인지 한 줄로 말한다. */
-  description: string;
-  /** 구역 바탕. 결과지 태그 색(constants/tagColors)의 파스텔과 같다. */
-  background: string;
   /** 구역 바탕 위 글자와 선. */
   ink: string;
 };
@@ -15,26 +11,18 @@ type AreaStyle = {
 export const AREAS: Record<CompatibilityArea, AreaStyle> = {
   distance: {
     name: "안전지대",
-    description: "붙어 있든 떨어져 있든 마음 놓이는 사람",
-    background: "#FBE4F0",
     ink: "#B5497F",
   },
   conflict: {
     name: "대나무숲",
-    description: "서운한 말도 편하게 꺼낼 수 있는 사람",
-    background: "#E6F2DE",
     ink: "#3F6A33",
   },
   care: {
     name: "내 편",
-    description: "힘들 때 위로가 닿는 사람",
-    background: "#FCEFD9",
     ink: "#8A5D26",
   },
   pace: {
     name: "도파민 메이트",
-    description: "같이 놀면 제일 신나는 사람",
-    background: "#EAE6FB",
     ink: "#6248B5",
   },
 };

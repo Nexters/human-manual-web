@@ -338,7 +338,7 @@ test("케미 이력이 없는 내 결과에도 빈 장난감 지도와 초대 �
     page.getByText("친구와 케미를 보면 이곳에 하나씩 모여요", { exact: true }),
   ).toBeVisible();
   const map = page.getByRole("region", { name: "장난감 지도" });
-  await expect(map.getByText("친구를 눌러 케미 카드를 열어보세요")).toHaveCount(0);
+  await expect(map.getByText("친구를 눌러 둘의 케미를 확인해 보세요!")).toHaveCount(0);
   const invite = page.getByRole("button", { name: "친구에게 케미 테스트 공유하기", exact: true });
   await expect(invite).toBeVisible();
   expect((await invite.boundingBox()).y).toBeLessThan((await map.boundingBox()).y);
@@ -686,6 +686,7 @@ async function openMap(page, friends, own = true) {
       image_url: "/src/assets/img/compatibility-spinning-top.png",
       tested_at: "2026-01-01T00:00:00Z",
       best_area: area,
+      ...(area === null ? { headline: null, preview: null } : {}),
     }));
     localStorage.setItem("pakit-auth-mock-ranking:STORYMIN", JSON.stringify(rankings));
   }, friends);
@@ -695,7 +696,23 @@ async function openMap(page, friends, own = true) {
   return map;
 }
 
-test("장난감 지도는 친구를 가장 잘 맞는 구역에 모으고 상세에서 케미로 이동한다", async ({
+test("장난감 지도는 이전 서버의 빈 구역과 알 수 없는 구역도 지도 안에 배치한다", async ({
+  page,
+}) => {
+  const map = await openMap(page, [
+    [72, null],
+    [63, "unknown"],
+  ]);
+  await expect(map.getByRole("button", { name: /, 안전지대$/ })).toHaveCount(2);
+  await expect(map.getByText("친구 2명")).toBeVisible();
+  await expect(map.getByText(/구역을 정할 수 없는/)).toHaveCount(0);
+  await map.getByRole("button", { name: "선우, 안전지대" }).click();
+  await expect(page.getByText(/마지막 점수는 72점/)).toBeVisible();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "내 장난감 지도 · 친구 2명" })).toBeVisible();
+});
+
+test("장난감 지도는 친구를 가장 잘 맞는 구역에 모으고 한 번 누르면 바로 케미로 이동한다", async ({
   page,
 }) => {
   await recordAnalytics(page);
@@ -708,43 +725,43 @@ test("장난감 지도는 친구를 가장 잘 맞는 구역에 모으고 상세
   await expect(
     map.getByRole("heading", { name: "지은님의 장난감 지도", exact: true }),
   ).toBeVisible();
-  await expect(map.getByText("친구 3명")).toBeVisible();
-  await expect(map.getByText("친구를 눌러 케미 카드를 열어보세요")).toBeVisible();
+  await expect(map.getByText("친구 4명")).toBeVisible();
+  await expect(map.getByRole("button", { name: "친구3, 안전지대" })).toBeVisible();
+  await expect(map.getByText("친구를 눌러 둘의 케미를 확인해 보세요!")).toBeVisible();
   await expect(map.getByText("가까울수록, 선이 굵을수록 케미가 좋아요")).toBeVisible();
-  await expect(map.getByRole("button", { name: /, 안전지대$/ })).toHaveCount(2);
+  await expect(map.getByRole("button", { name: /, 안전지대$/ })).toHaveCount(3);
   await expect(map.getByRole("button", { name: "친구2, 도파민 메이트" })).toBeVisible();
   await map.getByRole("button", { name: "선우, 안전지대" }).click();
-  const detail = page.getByRole("dialog");
-  await expect(detail.getByRole("heading", { name: "선우님은 지은님의 안전지대" })).toBeVisible();
-  await expect(detail.getByRole("heading", { name: "한정판 환상의 장난감" })).toBeVisible();
-  await expect(detail.getByRole("meter", { name: "케미 점수" })).toHaveAttribute(
-    "aria-valuenow",
-    "88",
-  );
-  await expect(detail.getByText("설명 안 해도 알아들어요. 이런 조합 흔치 않습니다.")).toBeVisible();
-  await expect(detail.getByRole("button")).toHaveCount(2);
-  await detail.getByRole("button", { name: "닫기" }).click();
-  await expect(detail).toHaveCount(0);
-  await map.getByRole("button", { name: "선우, 안전지대" }).click();
-  expect(
-    await page.evaluate(() => window.gaEvents.some(([n]) => n === "chemi_map_friend_open")),
-  ).toBe(true);
-  await detail.getByRole("button", { name: "둘의 케미 자세히 보기" }).click();
   await expect(page).toHaveURL("/compatibility?mine=STORYMIN&friend=STORYFRI");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.gaEvents
+          .filter(([n]) =>
+            ["chemi_map_friend_open", "chemi_map_friend_click", "compatibility_view"].includes(n),
+          )
+          .map(([n, p]) => [n, p.event_label]),
+      ),
+    )
+    .toEqual([
+      ["chemi_map_friend_click", "capsule"],
+      ["compatibility_view", "결과지_관계진열장"],
+    ]);
 });
 
-test("케미 카드는 점수와 상세 페이지의 조합 이름과 설명을 함께 보여준다", async ({ page }) => {
+test("장난감 지도 구역 목록에서 친구를 눌러도 케미로 바로 이동한다", async ({ page }) => {
+  await recordAnalytics(page);
   const map = await openMap(page, [[62, "conflict"]]);
-  await map.getByRole("button", { name: "선우, 대나무숲" }).click();
-  const card = page.getByRole("dialog");
-  await expect(card.getByRole("meter", { name: "케미 점수" })).toHaveAttribute(
-    "aria-valuenow",
-    "62",
-  );
-  await expect(card.getByRole("heading", { name: "취급주의 환장의 장난감" })).toBeVisible();
-  await expect(
-    card.getByText("편한 방식이 많이 달라요. 막 다루면 바로 티가 납니다."),
-  ).toBeVisible();
+  await map.getByRole("button", { name: "대나무숲 1명 모두 보기" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: /선우/ }).click();
+  await expect(page).toHaveURL("/compatibility?mine=STORYMIN&friend=STORYFRI");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  expect(
+    await page.evaluate(() =>
+      window.gaEvents.filter(([n]) => n === "chemi_map_friend_click").map(([, p]) => p.event_label),
+    ),
+  ).toEqual(["area_list"]);
 });
 
 test("장난감 지도 한 구역에 몰린 친구도 모두 올리고, 고른 스티커를 맨 앞으로 꺼낸다", async ({
@@ -761,7 +778,6 @@ test("장난감 지도 한 구역에 몰린 친구도 모두 올리고, 고른 �
   await last.focus();
   await expect(last).toHaveCSS("transform", /^matrix\(/);
   await last.press("Enter");
-  await page.getByRole("dialog").getByRole("button", { name: "둘의 케미 자세히 보기" }).click();
   await expect(page).toHaveURL("/compatibility?mine=STORYMIN&friend=FRI00011");
 });
 
@@ -896,7 +912,7 @@ test("친구가 있는 내 결과지는 첫 화면 아래 화살표가 장난감
   ]);
   await page.evaluate(() => window.scrollTo(0, 0));
   await expect(page.getByText("장난감 설명서 보러가기")).toHaveCount(0);
-  await page.getByRole("button", { name: "내 장난감 지도 · 친구 1명" }).click();
+  await page.getByRole("button", { name: "내 장난감 지도 · 친구 2명" }).click();
   await expect(
     page.getByRole("heading", { name: "지은님의 장난감 지도", exact: true }),
   ).toBeInViewport();

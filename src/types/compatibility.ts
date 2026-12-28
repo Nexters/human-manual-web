@@ -72,7 +72,7 @@ export interface CompatibilityRankingItemOutput {
   score: number;
   tested_at: string;
   /** 두 사람이 가장 잘 맞는 영역. 장난감 지도에서 이 친구가 놓이는 구역이다. */
-  best_area: CompatibilityArea | null;
+  best_area: CompatibilityArea;
   headline?: string | null;
   preview?: string | null;
 }
