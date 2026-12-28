@@ -14,7 +14,6 @@ import DetailAccordionItem from "@/components/compatibility/DetailAccordionItem"
 import { DETAIL_CONTENT, DETAIL_ORDER } from "@/components/compatibility/detailAnalysisContent";
 import LongTermTipCard from "@/components/compatibility/LongTermTipCard";
 import RelationshipGuidePurchaseCard from "@/components/compatibility/RelationshipGuidePurchaseCard";
-import { guessRelationshipKind } from "@/lib/relationshipKind";
 import NextChemiSection from "@/components/compatibility/NextChemiSection";
 import LockedPreview from "@/components/compatibility/LockedPreview";
 import { FROM_CARD, reportPaths } from "@/components/relationshipReport/reportFlow";
@@ -288,8 +287,6 @@ export default function CompatibilityPage() {
         <RelationshipGuidePurchaseCard
           mineNickname={data.mine.nickname}
           friendNickname={data.friend.nickname}
-          weakestDetail={[...data.details].sort((a, b) => a.score - b.score)[0]}
-          relationshipKind={guessRelationshipKind(data.mine.gender, data.friend.gender)}
           hasPurchased={hasPurchasedRelationshipReport}
           mineIsLegacy={data.mine.is_legacy}
           friendIsLegacy={data.friend.is_legacy}
@@ -384,43 +381,6 @@ export default function CompatibilityPage() {
           </button>
         )}
 
-        {/* ------- 함께 있을 때 기억해주세요 (뒷문장은 유료 설명서 미리보기) ------ */}
-        <div className="flex flex-col gap-4">
-          <Typography variant="h2" className="text-gray-08 text-center">
-            함께 있을 때 기억해주세요
-          </Typography>
-
-          {data.tips.map((tip) => (
-            <InfoCard
-              key={tip.target}
-              icon={
-                <img
-                  src={tip.image_url}
-                  alt={`${tip.title} 캐릭터`}
-                  className="size-14 object-contain"
-                />
-              }
-              title={tip.title}
-              description={
-                <>
-                  {tip.description}
-                  <LockedPreview
-                    className="mt-2"
-                    filler={LOCKED_TIP_FILLER}
-                    label="이어서 보기"
-                    ariaLabel="서로에게 해줄 말 이어서 보기"
-                    onClick={() =>
-                      openRelationshipGuideFrom(
-                        GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_TIPS_CLICK,
-                      )
-                    }
-                  />
-                </>
-              }
-            />
-          ))}
-        </div>
-
         {/* ------- 두 사람의 작동 방식 (아코디언) ------ */}
         <div className="flex flex-col gap-4">
           <Typography variant="h2" className="text-gray-08 text-center break-keep">
@@ -468,6 +428,43 @@ export default function CompatibilityPage() {
               );
             })}
           </div>
+        </div>
+
+        {/* ------- 함께 있을 때 기억해주세요 (뒷문장은 유료 설명서 미리보기) ------ */}
+        <div className="flex flex-col gap-4">
+          <Typography variant="h2" className="text-gray-08 text-center">
+            함께 있을 때 기억해주세요
+          </Typography>
+
+          {data.tips.map((tip) => (
+            <InfoCard
+              key={tip.target}
+              icon={
+                <img
+                  src={tip.image_url}
+                  alt={`${tip.title} 캐릭터`}
+                  className="size-14 object-contain"
+                />
+              }
+              title={tip.title}
+              description={
+                <>
+                  {tip.description}
+                  <LockedPreview
+                    className="mt-2"
+                    filler={LOCKED_TIP_FILLER}
+                    label="이어서 보기"
+                    ariaLabel="서로에게 해줄 말 이어서 보기"
+                    onClick={() =>
+                      openRelationshipGuideFrom(
+                        GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_TIPS_CLICK,
+                      )
+                    }
+                  />
+                </>
+              }
+            />
+          ))}
         </div>
 
         <LongTermTipCard

@@ -12,7 +12,6 @@ import { savePaymentFlowContext } from "@/lib/paymentFlow";
 import { trackEvent } from "@/lib/google-analytics";
 import { GA_EVENTS } from "@/lib/google-analytics/event";
 import { FROM_CARD } from "@/components/relationshipReport/reportFlow";
-import { guessRelationshipKind } from "@/lib/relationshipKind";
 import { DISCOUNT_PERCENT, LIST_PRICE, SALE_PRICE } from "@/constants/price";
 
 function CenterMessage({ children }: { children: ReactNode }) {
@@ -138,8 +137,6 @@ export default function RelationshipGuideIntroPage() {
           <RelationshipGuidePurchaseCard
             mineNickname={data.mine.nickname}
             friendNickname={data.friend.nickname}
-            weakestDetail={[...data.details].sort((a, b) => a.score - b.score)[0]}
-            relationshipKind={guessRelationshipKind(data.mine.gender, data.friend.gender)}
             hasPurchased={hasPurchased}
             mineIsLegacy={data.mine.is_legacy}
             friendIsLegacy={data.friend.is_legacy}

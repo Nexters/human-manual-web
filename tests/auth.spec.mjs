@@ -362,11 +362,30 @@ for (const entry of ["card", "intro"]) {
     });
     await recordAnalytics(page);
     await page.goto("/compatibility?mine=STORYMIN&friend=STORYPAL");
+    await expect(page.getByText(/님의 작동 방식$|^함께 있을 때 기억해주세요$/)).toHaveText([
+      "지은님과 선우님의 작동 방식",
+      "함께 있을 때 기억해주세요",
+    ]);
     if (entry === "intro") {
       await page.getByRole("button", { name: "서로에게 해줄 말 이어서 보기" }).first().click();
       await expect(page).toHaveURL(/report\/intro/);
       await expect(page.getByRole("dialog")).toHaveCount(0);
     }
+    const card = page
+      .locator("section")
+      .filter({
+        has: page.getByRole("button", { name: "맞춤 관계 설명서 열기" }),
+      })
+      .last();
+    for (const question of [
+      "왜 같은 상황을 서로 다르게 받아들일까요?",
+      "서운함이 반복될 때 어디서 멈춰야 할까요?",
+      "서로에게 어떤 말과 행동이 가장 잘 닿을까요?",
+    ]) {
+      await expect(card.getByText(question, { exact: true })).toBeVisible();
+    }
+    await expect(card.getByText("990원", { exact: true })).toBeVisible();
+    await expect(card.getByText(/오픈 특가|이런 상황이 종종/)).toHaveCount(0);
     await page.getByRole("button", { name: "맞춤 관계 설명서 열기" }).click();
     await expect(page).toHaveURL(entry === "card" ? /compatibility\?mine=/ : /report\/intro/);
     const sheet = page.getByRole("dialog", { name: "두 분에 대해 알려주세요" });
