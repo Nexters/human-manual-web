@@ -82,6 +82,12 @@ export default function OnboardingPage() {
     if (new URLSearchParams(location.search).get("restore") === "1") return;
     // 보내기 전에 자기 링크를 열어본 경우는 초대가 아니다.
     if (useMyResultStore.getState().resultCode === friendCode) return;
+    if (
+      new URLSearchParams(location.search).get("via") === "friend_chat" &&
+      firstInSession(`chat-invite:${friendCode}`)
+    ) {
+      trackEvent({ action: "friend_chat_invite_landing", category: "onboarding" });
+    }
     if (firstInSession(`invite:${friendCode}`)) trackEvent(GA_EVENTS.ONBOARDING.INVITE_LANDING);
   }, [friendCode, location.key, location.search]);
 

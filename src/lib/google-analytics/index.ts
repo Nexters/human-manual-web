@@ -11,7 +11,7 @@ declare global {
 const isProduction = import.meta.env.MODE === "production";
 
 const returning =
-  /^\/(auth\/complete|payments\/kakaopay\/complete|result\/[^/]+\/secret|my\/personal\/[^/]+|personal\/sample)$/.test(
+  /^\/(auth\/complete|payments\/kakaopay\/complete|result\/[^/]+\/secret|my\/(personal|premium)\/[^/]+|compatibility\/checkout|personal\/sample)$/.test(
     location.pathname,
   ) && !new URLSearchParams(location.search).has("utm_source");
 
@@ -76,6 +76,8 @@ function resolveLanding() {
         event: GA_EVENTS.SHARE.RESULT_LANDING,
       };
   }
+  if (pathname === "/" && takeResultCode(params.get("friend")) && via === "friend_chat")
+    return { detail: "friend_chat_invite" };
   if (funnelSource === "invite" && via === "map")
     return { detail: "map_invite", event: GA_EVENTS.MAP.INVITE_LANDING };
   return { detail: funnelSource === "invite" && via === "gacha" ? "gacha_invite" : funnelSource };
@@ -99,10 +101,12 @@ function resolveDetail() {
     if (
       resume &&
       !landing.event &&
+      landing.detail !== "friend_chat_invite" &&
       previous &&
       [
         "map_share",
         "map_invite",
+        "friend_chat_invite",
         "gacha_share",
         "gacha_invite",
         "mission_share",
@@ -126,19 +130,29 @@ function safePath(path: string) {
   if (clean.startsWith("/result/"))
     return clean.endsWith("/secret") ? "/result/:code/secret" : "/result/:code";
   if (clean.startsWith("/my/personal/")) return "/my/personal/:order";
+  if (clean.startsWith("/my/premium/"))
+    return clean.endsWith("/share") ? "/my/premium/:order/share" : "/my/premium/:order";
   if (clean === "/auth/complete" || clean === "/payments/kakaopay/complete") return clean;
-  return path;
+  const query = new URLSearchParams(path.split("#")[0].split("?")[1] ?? "");
+  for (const key of ["friend", "mine", "order_id", "from", "code", "state", "token", "report_code"])
+    query.delete(key);
+  return clean + (query.size ? "?" + query.toString() : "");
 }
 
 export function send(action: string, params: Record<string, unknown>) {
   if (!isProduction) return;
   const path = location.pathname + location.search + location.hash;
   try {
+    const locationPath = safePath(path);
+    const context = {
+      ...(action.startsWith("relationship_guide_") && { product_code: "romantic-report-v1" }),
+    };
     window.gtag?.("event", action, {
+      ...context,
       funnel_source: funnelSource,
       source_detail: sourceDetail,
+      ...(locationPath !== path && { page_location: location.origin + locationPath }),
       ...params,
-      ...(safePath(path) !== path && { page_location: location.origin + safePath(path) }),
       ...(document.referrer.startsWith(location.origin + "/") && {
         page_referrer: location.origin + "/",
       }),
@@ -197,6 +211,12 @@ export type GaEvent = {
 
 export const trackEvent = (params: GaEvent) => {
   if (!isProduction) return;
+  if (
+    sourceDetail === "friend_chat_invite" &&
+    takeResultCode(new URLSearchParams(location.search).get("friend")) &&
+    params.action === GA_EVENTS.QUESTION.SUBMIT_COMPLETE.action
+  )
+    send("friend_chat_invite_complete", { event_category: "onboarding" });
   send(params.action, {
     event_category: params.category,
     event_label: params.label,
@@ -222,16 +242,14 @@ export const trackPurchase = async (
   context: Record<string, unknown> = {},
 ) => {
   if (!isProduction) return;
-  let transaction_id = order.order_id;
-  if (order.product_code === "personal-report-v1") {
-    try {
-      const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(order.order_id));
-      transaction_id = Array.from(new Uint8Array(bytes), (b) =>
-        b.toString(16).padStart(2, "0"),
-      ).join("");
-    } catch {
-      return;
-    }
+  let transaction_id: string;
+  try {
+    const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(order.order_id));
+    transaction_id = Array.from(new Uint8Array(bytes), (b) => b.toString(16).padStart(2, "0")).join(
+      "",
+    );
+  } catch {
+    return;
   }
   send("purchase", {
     ...context,

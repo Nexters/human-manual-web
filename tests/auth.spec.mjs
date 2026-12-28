@@ -433,6 +433,22 @@ for (const entry of ["card", "intro"]) {
         ["relationship_guide_gender_complete", "0", entry],
         ["relationship_guide_checkout_view", "0", entry],
       ]);
+    const steps = await page.evaluate(() =>
+      window.gaEvents.filter(([name]) => name === "begin_checkout"),
+    );
+    expect(steps).toEqual([
+      [
+        "begin_checkout",
+        expect.objectContaining({
+          product_code: "romantic-report-v1",
+          value: 990,
+          relationship_kind: "romantic",
+        }),
+      ],
+    ]);
+    expect(JSON.stringify(await page.evaluate(() => window.gaEvents))).not.toMatch(
+      /STORYMIN|STORYPAL/,
+    );
     expect(
       await page.evaluate(() => sessionStorage.getItem("pakit:gender-selection:STORYMIN:STORYPAL")),
     ).toBe(

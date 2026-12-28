@@ -1,3 +1,5 @@
+import { useEffect } from "react";
+import { guideOutcome } from "@/lib/google-analytics/guide";
 import KakaoLoginButton from "@/components/auth/KakaoLoginButton";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -51,6 +53,12 @@ export default function PremiumReportPage() {
     (!auth.isPending && !auth.isError && !auth.data) ||
     isUnauthorized(result.error) ||
     isUnauthorized(pair.error);
+
+  useEffect(() => {
+    if (!enabled || loginRequired) return;
+    if (result.isError || pair.isError) guideOutcome(orderId, "report_error");
+    else if (result.data && pair.data) guideOutcome(orderId, "report_view");
+  }, [enabled, loginRequired, orderId, result.isError, pair.isError, result.data, pair.data]);
 
   return (
     <div className="min-h-dvh bg-[#f8f9fc]">

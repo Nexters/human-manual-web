@@ -1,4 +1,4 @@
-import { startGuideLogin } from "@/lib/google-analytics/guide";
+import { guideCommerce, startGuideLogin } from "@/lib/google-analytics/guide";
 import { useState } from "react";
 import axios from "axios";
 import {
@@ -43,7 +43,9 @@ export function useKakaoPayCheckout({
         ...(concern.trim() ? { concern: concern.trim() } : {}),
       });
       savePaymentFlowContext(payment.order_id, { mine, friend });
-      window.location.assign(selectKakaoPayRedirectUrl(payment));
+      const url = selectKakaoPayRedirectUrl(payment);
+      guideCommerce("add_payment_info", relationshipKind);
+      window.location.assign(url);
     } catch (error) {
       if (axios.isAxiosError(error) && error.response?.status === 401) {
         startGuideLogin(mine, friend);

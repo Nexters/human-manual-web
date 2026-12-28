@@ -241,7 +241,17 @@ export default function ToyMap({
                         ? style.name + " 친구 초대하기"
                         : style.name + " " + count + "명 모두 보기"
                     }
-                    onClick={count ? () => openArea(area) : onInvite}
+                    onClick={() => {
+                      if (count) return openArea(area);
+                      if (!onInvite) return;
+                      trackEvent({
+                        action: "chemi_map_empty_invite",
+                        category: "chemi_map",
+                        mapOwner,
+                        label: area,
+                      });
+                      onInvite();
+                    }}
                   >
                     {style.name}
                   </button>
@@ -355,7 +365,10 @@ export default function ToyMap({
             <button
               type="button"
               className="flex h-[54px] flex-1 items-center justify-center gap-2 rounded-[10px] bg-main text-white transition-opacity hover:opacity-90 active:opacity-80"
-              onClick={onInvite}
+              onClick={() => {
+                trackEvent({ action: "chemi_map_button_invite", category: "chemi_map", mapOwner });
+                onInvite();
+              }}
             >
               <svg
                 aria-hidden

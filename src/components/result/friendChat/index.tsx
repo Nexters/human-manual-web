@@ -2,12 +2,19 @@ import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiClient } from "@/api/client";
 import kakaoSymbol from "@/assets/svgs/auth/kakao-symbol.svg";
-import { trackEvent } from "@/lib/google-analytics";
+import {
+  chatStep,
+  observeChatCredits,
+  pendingHeaders,
+  rememberChatAttempt,
+} from "@/lib/google-analytics/friendChat";
+import { firstInSession } from "@/lib/google-analytics/firstInSession";
 import { invite, loadKakao } from "./kakao";
 
 interface Chat {
   javascript_key: string;
   messages: string[];
+  confirmed?: string[];
 }
 
 interface Props {
@@ -32,7 +39,11 @@ export default function FriendChat({ nickname, resultCode }: Props) {
   const chat = useQuery({
     queryKey: ["friend-chat", resultCode],
     queryFn: async () =>
-      (await apiClient.get<Chat | null>(`/api/results/${resultCode}/friend-chat`)).data,
+      (
+        await apiClient.get<Chat | null>(`/api/results/${resultCode}/friend-chat`, {
+          headers: pendingHeaders(resultCode),
+        })
+      ).data,
     refetchOnWindowFocus: "always",
     retry: 1,
     refetchInterval: ({ state }) =>
@@ -50,39 +61,56 @@ export default function FriendChat({ nickname, resultCode }: Props) {
     retry: false,
   });
   const previous = useRef<number | undefined>(undefined);
+  const section = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const node = section.current;
+    if (!node || !chat.data) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting || entry.intersectionRatio < 0.25) return;
+        if (firstInSession(`friend-chat:${resultCode}`)) chatStep("friend_chat_view", visible);
+        observer.disconnect();
+      },
+      { threshold: 0.25 },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [chat.data, resultCode, visible]);
+
+  useEffect(() => {
+    if (sdk.isError && firstInSession(`chat-sdk-error:${resultCode}`))
+      chatStep("friend_chat_sdk_error", visible);
+  }, [sdk.isError, resultCode, visible]);
+
   useEffect(() => {
     if (!chat.data) return;
+    observeChatCredits(resultCode, visible, chat.data.confirmed ?? []);
     if (previous.current !== undefined && visible > previous.current)
-      trackEvent({
-        action: "friend_chat_unlock_view",
-        category: "friend_chat",
-        label: String(visible),
-      });
+      chatStep("friend_chat_unlock_view", visible);
     previous.current = visible;
-  }, [chat.data, visible]);
+  }, [chat.data, resultCode, visible]);
 
   if (!chat.data) return null;
   const lines = [opening(nickname), ...Array.from({ length: 3 }, (_, i) => chat.data?.messages[i])];
   function share() {
     if (!sdk.data) {
+      chatStep("friend_chat_sdk_retry", visible);
       void sdk.refetch();
       return;
     }
     try {
-      invite(sdk.data, resultCode, nickname);
+      const shareId = invite(sdk.data, resultCode, nickname);
       setFailed(false);
       setAttempt({ count: visible, until: Date.now() + 30000 });
-      trackEvent({
-        action: "friend_chat_kakao_attempt",
-        category: "friend_chat",
-        label: String(visible + 1),
-      });
+      rememberChatAttempt(resultCode, visible, shareId);
     } catch {
+      chatStep("friend_chat_kakao_error", visible + 1);
       setFailed(true);
     }
   }
   return (
     <section
+      ref={section}
       aria-labelledby="friend-chat-title"
       id="friend-chat"
       className="mx-5 my-6 scroll-mt-20 rounded-[24px] bg-[#eaf1ff] p-5"
@@ -156,7 +184,10 @@ export default function FriendChat({ nickname, resultCode }: Props) {
                   type="button"
                   className="ml-1 underline"
                   disabled={chat.isFetching}
-                  onClick={() => void chat.refetch()}
+                  onClick={() => {
+                    chatStep("friend_chat_recheck", visible + 1);
+                    void chat.refetch();
+                  }}
                 >
                   {chat.isFetching ? "확인 중…" : "공유 결과 다시 확인"}
                 </button>

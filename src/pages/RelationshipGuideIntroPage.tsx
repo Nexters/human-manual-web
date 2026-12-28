@@ -1,3 +1,5 @@
+import { guideCommerce } from "@/lib/google-analytics/guide";
+import { firstInSession } from "@/lib/google-analytics/firstInSession";
 import { useRef, useEffect, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import TopBar from "@/components/shared/TopBar";
@@ -43,6 +45,7 @@ export default function RelationshipGuideIntroPage() {
     const key = mine + ":" + friend;
     if (!mine || !friend || !data || isError || hasPurchased || viewed.current === key) return;
     viewed.current = key;
+    if (firstInSession(`guide-item:${mine}:${friend}`)) guideCommerce("view_item");
     trackEvent(GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_INTRO_VIEW);
   }, [data, isError, mine, friend, hasPurchased]);
 

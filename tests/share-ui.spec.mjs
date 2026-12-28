@@ -728,6 +728,7 @@ async function openMap(page, friends, own = true) {
 }
 
 test("내 장난감 지도의 빈 구역 배경과 잠금 표시에서 케미 초대 팝업이 열린다", async ({ page }) => {
+  await recordAnalytics(page);
   const map = await openMap(page, []);
   await expect(map.getByRole("button", { name: /친구 초대하기$/ })).toHaveCount(4);
   const zone = map.locator('[data-area="distance"]');
@@ -736,6 +737,11 @@ test("내 장난감 지도의 빈 구역 배경과 잠금 표시에서 케미 �
   await expect(page.getByRole("textbox", { name: "친구에게 보낼 문구" })).toHaveValue(
     /friend=STORYMIN&via=map/,
   );
+  expect(
+    await page.evaluate(() =>
+      window.gaEvents.filter(([n]) => n === "chemi_map_empty_invite").map(([, p]) => p.event_label),
+    ),
+  ).toEqual(["distance"]);
   await page.reload();
   const next = map.locator('[data-area="care"]');
   await next.scrollIntoViewIfNeeded();
@@ -1433,6 +1439,7 @@ test.skip("방문자의 뽑기와 미션 공유 GA는 남의 뽑기통으로 구
 
 test("단톡방은 카카오 전송 확인 전에는 잠기고 서버에서 공개한 만큼만 열린다", async ({ page }) => {
   await seedMine(page);
+  await recordAnalytics(page);
   await page.addInitScript(() => {
     window.sends = [];
     window.Kakao = {
@@ -1453,7 +1460,7 @@ test("단톡방은 카카오 전송 확인 전에는 잠기고 서버에서 공�
   const calls = await page.evaluate(() => window.sends);
   expect(calls[0].serverCallbackArgs.pakit_result).toBe("STORYMIN");
   expect(calls[0].serverCallbackArgs.pakit_share).not.toBe(calls[1].serverCallbackArgs.pakit_share);
-  const url = "http://127.0.0.1:4173/?friend=STORYMIN";
+  const url = "http://127.0.0.1:4173/?friend=STORYMIN&via=friend_chat";
   const link = { webUrl: url, mobileWebUrl: url };
   expect(calls[0]).toMatchObject({
     objectType: "feed",
@@ -1472,20 +1479,33 @@ test("단톡방은 카카오 전송 확인 전에는 잠기고 서버에서 공�
   await expect(chat.getByRole("img")).toHaveCount(3);
   for (let count = 1; count <= 3; count++) {
     if (count > 1) await button.click();
-    await page.evaluate(
-      (n) => localStorage.setItem("mock-chat:/api/results/STORYMIN/friend-chat", String(n)),
-      count,
-    );
+    await page.evaluate((n) => {
+      localStorage.setItem(
+        "mock-credited:" + window.sends.at(-1).serverCallbackArgs.pakit_share,
+        "1",
+      );
+      localStorage.setItem("mock-chat:/api/results/STORYMIN/friend-chat", String(n));
+    }, count);
     if (count > 1) await chat.getByText("공유 결과 다시 확인").click();
     await expect(chat.locator("li p")).toHaveCount(count + 1);
   }
+  const names = await page.evaluate(() => window.gaEvents.map(([n]) => n));
+  expect(names.filter((n) => n === "friend_chat_view")).toHaveLength(1);
+  expect(names.filter((n) => n === "friend_chat_kakao_attempt")).toHaveLength(4);
+  expect(names.filter((n) => n === "friend_chat_kakao_success")).toHaveLength(3);
+  expect(names.filter((n) => n === "share")).toHaveLength(3);
+  expect(names.filter((n) => n === "friend_chat_complete")).toHaveLength(1);
   await page.reload();
   await expect(chat.locator("li p")).toHaveCount(4);
   await expect(chat.getByRole("button")).toHaveCount(0);
+  expect(
+    await page.evaluate(() => window.gaEvents.some(([n]) => n === "friend_chat_kakao_success")),
+  ).toBe(false);
 });
 
 test("단톡방 미리보기에서 공유 취소 후에는 그대로, 전송 확인 후 한 줄만 공개", async ({ page }) => {
   await seedMine(page);
+  await recordAnalytics(page);
   await page.goto("/result/STORYMIN");
   const chat = page.locator("#friend-chat");
   const button = chat.getByRole("button", { name: /카카오톡으로 공유/ });
@@ -1493,6 +1513,9 @@ test("단톡방 미리보기에서 공유 취소 후에는 그대로, 전송 확
   await button.click();
   await chat.getByText("공유 결과 다시 확인").click();
   await expect(chat.getByRole("img")).toHaveCount(3);
+  expect(
+    await page.evaluate(() => window.gaEvents.some(([n]) => n === "friend_chat_kakao_success")),
+  ).toBe(false);
   page.once("dialog", (d) => d.accept());
   await button.click();
   await expect(chat.getByRole("img")).toHaveCount(2);
@@ -1501,4 +1524,78 @@ test("단톡방 미리보기에서 공유 취소 후에는 그대로, 전송 확
 test("다른 사람의 결과에는 단톡방을 표시하지 않는다", async ({ page }) => {
   await openMap(page, [[90, "care"]], false);
   await expect(page.locator("#friend-chat")).toHaveCount(0);
+});
+
+test("카카오 단톡방 GA는 초대 유입과 시작을 구분하고 로그인 복귀에도 유지한다", async ({
+  page,
+}) => {
+  await recordAnalytics(page);
+  await page.goto("/?friend=STORYFRI&via=friend_chat");
+  await page.getByRole("button", { name: "테스트하고 케미 보기", exact: true }).click();
+  await expectIntroPreview(page);
+  const events = await page.evaluate(() => window.gaEvents);
+  for (const event of ["invite_landing", "friend_chat_invite_landing", "test_start"]) {
+    expect(events.filter(([n]) => n === event)).toEqual([
+      [
+        event,
+        expect.objectContaining({ funnel_source: "invite", source_detail: "friend_chat_invite" }),
+      ],
+    ]);
+  }
+  expect(JSON.stringify(events)).not.toContain("STORYFRI");
+  await page.evaluate(async () => {
+    const { trackEvent } = await import("/src/lib/google-analytics/index.ts");
+    const { GA_EVENTS } = await import("/src/lib/google-analytics/event.ts");
+    trackEvent(GA_EVENTS.QUESTION.SUBMIT_COMPLETE);
+  });
+  expect(
+    await page.evaluate(() => window.gaEvents.filter(([n]) => n === "friend_chat_invite_complete")),
+  ).toHaveLength(1);
+  await page.goto("/?friend=STORYFRI&restore=1");
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.gaEvents.find(([n]) => n === "page_view")?.[1].source_detail),
+    )
+    .toBe("friend_chat_invite");
+  expect(
+    await page.evaluate(() => window.gaEvents.some(([n]) => n === "friend_chat_invite_landing")),
+  ).toBe(false);
+});
+
+test("카카오 단톡방 GA는 앱 전환 후 재접속 시 서버가 인정한 해제만 한 번 센다", async ({
+  page,
+}) => {
+  await seedMine(page);
+  await recordAnalytics(page);
+  await page.goto("/result/STORYMIN");
+  const chat = page.locator("#friend-chat");
+  page.once("dialog", (d) => d.dismiss());
+  await chat.getByRole("button", { name: /카카오톡으로 공유/ }).click();
+  await page.evaluate(() =>
+    localStorage.setItem("mock-chat:/api/results/STORYMIN/friend-chat", "1"),
+  );
+  await page.reload();
+  await expect(chat.getByRole("img")).toHaveCount(2);
+  expect(
+    await page.evaluate(() => window.gaEvents.some(([n]) => n === "friend_chat_kakao_success")),
+  ).toBe(false);
+  await page.evaluate(() => {
+    const id = localStorage.getItem("pakit:chat-pending:STORYMIN").split(":")[1];
+    localStorage.setItem("mock-credited:" + id, "1");
+  });
+  await page.reload();
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        window.gaEvents
+          .filter(([n]) => n === "friend_chat_kakao_success")
+          .map(([, p]) => p.event_label),
+      ),
+    )
+    .toEqual(["1"]);
+  await page.reload();
+  await expect(chat.getByRole("img")).toHaveCount(2);
+  expect(
+    await page.evaluate(() => window.gaEvents.some(([n]) => n === "friend_chat_kakao_success")),
+  ).toBe(false);
 });

@@ -53,12 +53,14 @@ export async function loadKakao(key: string) {
 export function invite(sdk: Kakao, resultCode: string, nickname?: string | null) {
   const url = new URL("/", window.location.origin);
   url.searchParams.set("friend", resultCode);
+  url.searchParams.set("via", "friend_chat");
   const link = { webUrl: url.href, mobileWebUrl: url.href };
   const image = new URL("/api/og/invite", url.origin);
   image.searchParams.set("code", resultCode);
   image.searchParams.set("v", "3");
   if (activeSeason() === "xmas") image.searchParams.set("theme", "xmas");
 
+  const shareId = crypto.randomUUID();
   sdk.Share.sendDefault({
     objectType: "feed",
     content: {
@@ -70,6 +72,7 @@ export function invite(sdk: Kakao, resultCode: string, nickname?: string | null)
       link,
     },
     buttons: [{ title: "우리 케미 확인하기", link }],
-    serverCallbackArgs: { pakit_result: resultCode, pakit_share: crypto.randomUUID() },
+    serverCallbackArgs: { pakit_result: resultCode, pakit_share: shareId },
   });
+  return shareId;
 }

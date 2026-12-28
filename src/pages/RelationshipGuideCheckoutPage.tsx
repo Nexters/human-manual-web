@@ -1,3 +1,4 @@
+import { firstInSession } from "@/lib/google-analytics/firstInSession";
 import PaymentAgreements from "@/components/shared/PaymentAgreements";
 import { useRef, useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -11,7 +12,12 @@ import { takeResultCode } from "@/lib/resultCode";
 import { getPendingGenderSelection } from "@/lib/paymentFlow";
 import { SALE_PRICE } from "@/constants/price";
 import { startKakaoLogin } from "@/lib/auth";
-import { trackGuide, startGuideLogin, completeGuideLogin } from "@/lib/google-analytics/guide";
+import {
+  guideCommerce,
+  trackGuide,
+  startGuideLogin,
+  completeGuideLogin,
+} from "@/lib/google-analytics/guide";
 import { GA_EVENTS } from "@/lib/google-analytics/event";
 import { reportPaths } from "@/components/relationshipReport/reportFlow";
 import { getPaymentResultErrorMessage } from "@/api/payment";
@@ -66,8 +72,22 @@ export default function RelationshipGuideCheckoutPage() {
     const key = mine + ":" + friend;
     if (!data || isError || !genderSelection || purchasedOrderId || viewed.current === key) return;
     viewed.current = key;
+    if (firstInSession(`guide-checkout:${mine}:${friend}`))
+      guideCommerce("begin_checkout", genderSelection.relationshipKind);
     trackGuide(GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_CHECKOUT_VIEW, genderSelection);
   }, [auth.data, auth.isError, mine, friend, data, isError, genderSelection, purchasedOrderId]);
+
+  useEffect(() => {
+    if (
+      isTermsAgreed &&
+      isImmediateProvisionAgreed &&
+      firstInSession(`guide-agree:${mine}:${friend}`)
+    )
+      trackGuide(
+        { action: "relationship_guide_agree_complete", category: "compatibility" },
+        genderSelection,
+      );
+  }, [isTermsAgreed, isImmediateProvisionAgreed, mine, friend, genderSelection]);
 
   const handleBack = () => {
     navigate(reportPaths.intro(mine, friend));
@@ -76,6 +96,10 @@ export default function RelationshipGuideCheckoutPage() {
   const handlePayment = () => {
     trackGuide(GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_PAY_CLICK, genderSelection);
     void pay().catch((error: unknown) => {
+      trackGuide(
+        { action: "relationship_guide_ready_error", category: "compatibility" },
+        genderSelection,
+      );
       openToast(
         getPaymentResultErrorMessage(error) ??
           "결제를 시작하지 못했어요. 잠시 후 다시 시도해주세요",

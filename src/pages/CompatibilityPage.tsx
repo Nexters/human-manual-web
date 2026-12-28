@@ -1,3 +1,4 @@
+import { guideCommerce } from "@/lib/google-analytics/guide";
 import friendBear from "@/assets/img/result/share/bear.png";
 import questionMark from "@/assets/img/result/share/question.png";
 import { useEffect, useRef, useState } from "react";
@@ -282,6 +283,9 @@ export default function CompatibilityPage() {
         key={`${mine}:${friend}`}
         onceKey={`guide-card:${mine}:${friend}`}
         event={GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_CARD_VIEW}
+        onView={() => {
+          if (firstInSession(`guide-item:${mine}:${friend}`)) guideCommerce("view_item");
+        }}
         enabled={!hasPurchasedRelationshipReport && !data.mine.is_legacy && !data.friend.is_legacy}
       >
         <RelationshipGuidePurchaseCard

@@ -160,6 +160,9 @@ const adapter: AxiosAdapter = async (config) => {
     ];
     return ok({
       javascript_key: "mock",
+      confirmed: String(config.headers.get("X-Pakit-Share-Ids") || "")
+        .split(",")
+        .filter((id) => id && localStorage.getItem("mock-credited:" + id)),
       messages: messages.slice(0, readStored<number>("mock-chat:" + path, 0)),
     });
   }
@@ -391,6 +394,7 @@ export function installAuthMock() {
         if (
           window.confirm("로컬 미리보기예요. 실제 전송 없이 새 채팅방에 공유한 것으로 처리할까요?")
         ) {
+          localStorage.setItem("mock-credited:" + serverCallbackArgs.pakit_share, "1");
           localStorage.setItem(key, String(Math.min(3, readStored<number>(key, 0) + 1)));
         }
       },

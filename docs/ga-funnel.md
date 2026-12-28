@@ -102,3 +102,26 @@ GA4에서 상품 ID `personal-report-v1`로 케미 주문과 분리한다. 아�
 - 결제 완료율 = 승인 사용자 / 결제창 준비 성공 사용자. 결과 도달률 = 승인 후 열람 사용자 / 승인 사용자.
 - 매출은 purchase만 합산한다. 거래 ID는 개인 주문번호의 SHA-256이다. Meta Purchase와 GA 매출은 합치지 않는다. 브라우저 차단, 이탈, 탭 변경으로 누락될 수 있어 서버 승인 내역과 대조한다.
 - 광고 CTR = 클릭 / 노출, CPC = 광고비 / 클릭, CPA = 광고비 / 귀속 승인 건수, CAC = 광고비 / 신규 구매자 수, ROAS = 귀속 매출 / 광고비 × 100. 광고비·노출·클릭은 광고 플랫폼, 신규 여부와 환불은 주문 데이터가 필요하다. 집계 기간과 귀속 기준을 맞춘다.
+
+## 광고와 친구 초대 성과 확인
+
+광고 링크 예시로 `/?utm_source=instagram&utm_medium=paid_social&utm_campaign=winter&utm_content=video_a`를 사용한다.
+소재마다 utm_content를 바꾸고 광고 관리자 지출과 같은 기간·캠페인·소재로 맞춘다.
+GA4의 세션 소스/매체·캠페인으로 광고를 구분한다. 앱의 funnel_source는 paid, standard, invite로 구분하며 fbclid만으로 유료라고 판단하지 않는다.
+GA 탐색에서 세분화하려면 이벤트 범위 맞춤 측정기준에 funnel_source, source_detail, product_code, relationship_kind, share_method, event_label 등록 여부를 확인한다.
+
+| 확인할 것 | 순서와 집계 기준 |
+| --- | --- |
+| 테스트 | test_start → question_view / question_complete → test_submit_complete. 문항별로 question_order와 question_order_version을 함께 본다. |
+| 지도 | chemi_map_view → chemi_map_empty_invite 또는 chemi_map_button_invite. 두 위치 모두 chemi_map_invite에도 기록되므로 합산하지 않는다. 친구 상세 클릭은 chemi_map_friend_click이다. |
+| 단톡방 | friend_chat_view → friend_chat_kakao_attempt → friend_chat_kakao_success → friend_chat_complete. 마지막은 세 번째 해제다. 성공은 share에도 찍히므로 합산하지 않는다. |
+| 카카오 수신자 | friend_chat_invite_landing → test_start → friend_chat_invite_complete. source_detail은 friend_chat_invite다. 일반 invite_landing과 test_submit_complete에도 포함된다. |
+| 결제 | view_item → begin_checkout → add_payment_info → purchase. product_code가 personal-report-v1이면 개인, romantic-report-v1이면 케미다. 결제 버튼은 personal_pay_click과 relationship_guide_pay_click으로 구분한다. |
+| 결과 열람 | personal_report_view, relationship_guide_report_view. 결제 승인과 생성 성공은 별도로 본다. |
+
+전환율은 같은 기간에 순서대로 단계를 통과한 사용자 기준으로 계산한다.
+공유 성공 건수는 이 브라우저의 최근 24시간 이내 마지막 10개 시도 중 서버가 새로 인정한 요청만 센다.
+같은 방 중복과 취소는 성공에 포함하지 않는다. 성공은 결과별 최대 3건이며 수신자 수를 의미하지 않는다.
+앱 전환 후 돌아오지 않거나 추적이 차단되면 누락될 수 있다. 수신자와 발신자를 개인 단위로 연결하지 않는다.
+구매는 결제 복귀 시 승인 확인 후 전송한다. 매출은 어드민 결제 내역의 승인·취소와 대조한다.
+케미 상품도 이번 변경부터 주문번호를 SHA-256으로 변환해 transaction_id로 사용한다. 배포 전후 동일 주문의 결제 복귀가 반복되면 별도 거래로 집계될 수 있다.

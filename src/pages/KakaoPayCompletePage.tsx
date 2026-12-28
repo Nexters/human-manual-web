@@ -1,3 +1,5 @@
+import { getPaymentFlowContext } from "@/lib/paymentFlow";
+import { guideOutcome, guideProduct } from "@/lib/google-analytics/guide";
 import { personalParams, personalOutcome, personalProduct } from "@/lib/google-analytics/personal";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
@@ -40,7 +42,11 @@ export default function KakaoPayCompletePage() {
       : "주문 정보를 찾을 수 없어요. 결제 페이지에서 다시 시도해주세요.",
   );
   useEffect(() => {
+    let guide = !!getPaymentFlowContext(orderId);
+    let generating = false;
     if (redirectStatus === "canceled" || redirectStatus === "failed") {
+      if (guide)
+        guideOutcome(orderId, redirectStatus === "canceled" ? "pay_canceled" : "pay_failed");
       personalOutcome(
         orderId,
         redirectStatus === "canceled" ? "personal_pay_canceled" : "personal_pay_failed",
@@ -53,12 +59,15 @@ export default function KakaoPayCompletePage() {
     started.current = true;
     void getPaymentOrder(orderId)
       .then((order) => {
+        guide = order.product_code === guideProduct || !!order.partner_result_code;
         if (order.status === "CANCELED") {
+          if (guide) guideOutcome(orderId, "pay_canceled");
           personalOutcome(orderId, "personal_pay_canceled");
           setState("canceled");
           return null;
         }
         if (order.status !== "APPROVED") {
+          if (guide) guideOutcome(orderId, "pay_failed");
           personalOutcome(orderId, "personal_pay_failed");
           setFailureMessage("카카오페이 결제 승인이 확인되지 않았어요.");
           setState("failed");
@@ -69,7 +78,9 @@ export default function KakaoPayCompletePage() {
         if (isPaymentReturn && firstInSession(`purchase:${order.order_id}`)) {
           void trackPurchase(
             order,
-            order.product_code === personalProduct ? personalParams(order.mine_result_code) : {},
+            order.product_code === personalProduct
+              ? personalParams(order.mine_result_code)
+              : { relationship_kind: order.relationship_kind },
           );
           trackMetaEvent("Purchase", {
             value: order.amount,
@@ -89,6 +100,7 @@ export default function KakaoPayCompletePage() {
         void getCompatibility(order.mine_result_code, order.partner_result_code)
           .then(setPair)
           .catch(() => undefined);
+        generating = true;
         return generatePaidRomanticReport(orderId);
       })
       .then((generated) => {
@@ -103,7 +115,8 @@ export default function KakaoPayCompletePage() {
           navigate(`/my/premium/${encodeURIComponent(orderId)}`, { replace: true });
           return;
         }
-        personalOutcome(orderId, "personal_verify_error");
+        if (guide) guideOutcome(orderId, generating ? "report_error" : "verify_error");
+        else personalOutcome(orderId, "personal_verify_error");
         setFailureMessage("결제 확인 또는 설명서 생성에 실패했어요. 잠시 후 다시 시도해주세요.");
         setState("failed");
       });

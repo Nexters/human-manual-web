@@ -8,6 +8,7 @@ type TrackOnViewProps = {
   /** 탭마다 이 값으로 한 번만 센다. */
   onceKey: string;
   enabled?: boolean;
+  onView?: () => void;
   children: ReactNode;
 };
 
@@ -17,6 +18,7 @@ export default function TrackOnView({
   event,
   onceKey,
   enabled = true,
+  onView,
   children,
 }: TrackOnViewProps) {
   const ref = useRef<HTMLDivElement>(null);
@@ -27,14 +29,17 @@ export default function TrackOnView({
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return;
-        if (firstInSession(onceKey)) trackEvent(event);
+        if (firstInSession(onceKey)) {
+          trackEvent(event);
+          onView?.();
+        }
         observer.disconnect();
       },
       { rootMargin: "0px 0px -50% 0px" },
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [event, onceKey, enabled]);
+  }, [event, onceKey, enabled, onView]);
 
   return <div ref={ref}>{children}</div>;
 }

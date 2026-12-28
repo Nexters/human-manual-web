@@ -1,5 +1,7 @@
+import { SALE_PRICE } from "@/constants/price";
+import { firstInSession } from "./firstInSession";
 import { getPendingGenderSelection, type GenderSelection } from "@/lib/paymentFlow";
-import { trackEvent, type GaEvent } from "./index";
+import { send, trackEvent, type GaEvent } from "./index";
 import { GA_EVENTS } from "./event";
 
 export function trackGuide(event: GaEvent, selection: GenderSelection | null) {
@@ -47,4 +49,35 @@ export function completeGuideLogin(mine: string, friend: string) {
     GA_EVENTS.COMPATIBILITY.RELATIONSHIP_GUIDE_LOGIN_COMPLETE,
     getPendingGenderSelection(mine, friend),
   );
+}
+
+export const guideProduct = "romantic-report-v1";
+
+export function guideCommerce(
+  step: "view_item" | "begin_checkout" | "add_payment_info",
+  kind?: GenderSelection["relationshipKind"],
+) {
+  const name =
+    kind === "friend"
+      ? "Pakit 친구 관계 설명서"
+      : kind === "romantic"
+        ? "Pakit 연인 관계 설명서"
+        : "Pakit 관계 설명서";
+  send(step, {
+    product_code: guideProduct,
+    currency: "KRW",
+    value: SALE_PRICE,
+    items: [{ item_id: guideProduct, item_name: name, price: SALE_PRICE, quantity: 1 }],
+    ...(kind && { relationship_kind: kind }),
+    ...(step === "add_payment_info" && { payment_type: "KakaoPay" }),
+  });
+}
+
+export function guideOutcome(
+  orderId: string,
+  outcome: "pay_canceled" | "pay_failed" | "verify_error" | "report_error" | "report_view",
+) {
+  const action = "relationship_guide_" + outcome;
+  if (orderId && firstInSession(action + ":" + orderId))
+    send(action, { product_code: guideProduct });
 }
