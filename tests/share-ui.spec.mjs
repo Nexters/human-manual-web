@@ -33,6 +33,16 @@ async function seedLoggedInMine(page) {
   });
 }
 
+async function expectChemiPreview(page) {
+  const preview = page.getByRole("list", { name: "친구와의 케미 미리보기" });
+  await expect(preview.getByRole("listitem")).toHaveText([
+    "🧸우리는 환상의 장난감? 환장의 장난감?",
+    "💭우리 사이에 서운함이 생기는 이유",
+    "💌서로에게 꼭 필요한 한마디",
+    "🤝우리가 잘 지내려면 꼭 알아야 할 것",
+  ]);
+}
+
 test("결과지 코드 UI를 제거해도 결과 공유와 케미 초대 링크는 복사한다", async ({ page }) => {
   await seedMine(page);
   await page.goto("/result/STORYMIN");
@@ -47,13 +57,7 @@ test("결과지 코드 UI를 제거해도 결과 공유와 케미 초대 링크�
     .toBe("http://127.0.0.1:4173/result/STORYMIN?via=result");
   await expect(page.locator("body")).not.toContainText("코드");
   await expect(page.getByRole("textbox")).toHaveCount(0);
-  const preview = page.getByRole("list", { name: "친구와의 케미 미리보기" });
-  await expect(preview.getByRole("listitem")).toHaveText([
-    "🧸우리는 환상의 장난감? 환장의 장난감?",
-    "💭우리 사이에 서운함이 생기는 이유",
-    "💌서로에게 꼭 필요한 한마디",
-    "🤝우리가 잘 지내려면 꼭 알아야 할 것",
-  ]);
+  await expectChemiPreview(page);
   await page
     .getByRole("button", { name: "친구에게 케미 테스트 공유하기", exact: true })
     .first()
@@ -193,6 +197,7 @@ for (const viewer of [
 
     await expect(page.getByText("선우님", { exact: true }).first()).toBeVisible();
     await expect(page.getByText("지은님", { exact: true }).first()).toBeVisible();
+    await expectChemiPreview(page);
     await page.getByRole("button", { name: "↗ 이 결과지 공유", exact: true }).click();
     await expect
       .poll(() => page.evaluate(() => window.copiedText))
@@ -254,7 +259,7 @@ test("내 결과 없이 기본 친구 결과지를 열면 친구 기준의 케�
 }) => {
   await page.goto("/result/STORYFRI");
   await expect(page.getByText("선우님과 나의 케미를 알아볼까요?", { exact: true })).toBeVisible();
-  await expect(page.getByRole("list", { name: "친구와의 케미 미리보기" })).toHaveCount(0);
+  await expectChemiPreview(page);
   await expect(
     page.getByRole("button", { name: "나도 테스트하고 케미 보기", exact: true }),
   ).toBeVisible();
@@ -313,14 +318,17 @@ test("초대받아 테스트를 마친 내 결과지에서는 기존 케미 확�
   await expect(page).toHaveURL("/compatibility?mine=STORYMIN&friend=STORYFRI");
 });
 
-test("내 결과가 있어도 초대한 친구의 결과지에서 다시 테스트하면 초대를 유지한다", async ({
+test("내 결과가 있는 친구 결과지에는 미리보기 아래 케미 확인과 공유만 표시한다", async ({
   page,
 }) => {
   await seedMine(page);
   await page.goto("/result/STORYFRI?friend=STORYFRI");
-  await page.getByRole("button", { name: "테스트 하기", exact: true }).click();
-  await expect(page).toHaveURL("/?start=1&friend=STORYFRI");
-  await expect(page.getByText("배달원 토키")).toBeVisible();
+  await expectChemiPreview(page);
+  const section = page.locator("#chemi-share");
+  const buttons = section.getByRole("button");
+  await expect(buttons).toHaveText(["💞 선우님과 케미 확인하기", "↗ 이 결과지 공유"]);
+  const card = await section.getByRole("list").boundingBox();
+  expect(card.y + card.height).toBeLessThan((await buttons.first().boundingBox()).y);
 });
 
 test("이미 테스트했다면 로그인 후 다른 기기에 보관한 결과로 바로 케미를 연다", async ({ page }) => {

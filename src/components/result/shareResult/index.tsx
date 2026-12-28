@@ -2,12 +2,9 @@ import { useParams } from "react-router-dom";
 import Typography from "@/components/shared/Typography";
 import Spinner from "@/components/shared/Spinner";
 import { useToast } from "@/hooks/useToast";
-import { useFriendNavigate } from "@/hooks/useFriendNavigate";
-import { useTestStore } from "@/stores/testStore";
 import { copyForShare } from "@/utils/share";
 import { trackEvent } from "@/lib/google-analytics";
 import { GA_EVENTS } from "@/lib/google-analytics/event";
-import { entryState } from "@/lib/google-analytics/entry";
 import friendBear from "@/assets/img/result/share/bear.png";
 import questionMark from "@/assets/img/result/share/question.png";
 
@@ -78,14 +75,14 @@ export default function ShareResult({
   const { id } = useParams<{ id: string }>();
   const inviteCode = id ?? "";
   const { open: openToast } = useToast();
-  const navigate = useFriendNavigate();
-  const resetTest = useTestStore((state) => state.reset);
 
   // 남의 결과지를 열었을 수도 있으므로 "내 것" 이라고 부르지 않는다. 주인 이름을 붙여 둔다.
   const ownerLabel = nickname ? `${nickname}님` : "나";
   // 친구 링크로 들어와 테스트를 마친 경우: 첫 버튼이 케미 페이지로 바로 넘기는 버튼이 된다.
   const hasFriend = Boolean(friendNickname);
-  const showInvitePreview = !invitation && !hasFriend;
+  const shareAbove = !invitation && !hasFriend;
+  // 초대를 받아 테스트를 마친 내 결과지에서만 미리보기 없이 바로 케미로 연결한다.
+  const showChemiPreview = Boolean(invitation) || !hasFriend;
   // 상대 결과지에서는 주인이, 내 결과지에서는 초대한 친구가 케미 상대다.
   const partnerLabel = invitation
     ? invitation.hasMyResult
@@ -110,11 +107,6 @@ export default function ShareResult({
     openToast("결과지 링크를 복사했어요");
   };
 
-  const handleRetry = () => {
-    resetTest();
-    navigate("/?start=1", { state: entryState("결과지") });
-  };
-
   const resultShareButton = (
     <button
       type="button"
@@ -130,13 +122,13 @@ export default function ShareResult({
   return (
     <div
       id="chemi-share"
-      className={`flex flex-col items-center px-5 pb-8 ${showInvitePreview ? "-mt-5" : "pt-6"}`}
+      className={`flex flex-col items-center px-5 pb-8 ${shareAbove ? "-mt-5" : "pt-6"}`}
     >
-      {showInvitePreview && <div className="mb-12 w-full">{resultShareButton}</div>}
+      {shareAbove && <div className="mb-12 w-full">{resultShareButton}</div>}
 
       {/* ------- 1. 케미 초대 ------ */}
       <SectionHeading
-        compact={showInvitePreview}
+        compact={showChemiPreview}
         title={
           partnerLabel
             ? "두 사람의 케미 분석이 끝났어요!"
@@ -155,7 +147,7 @@ export default function ShareResult({
 
       {/* 프로필 대결 — 왼쪽은 이 결과지 주인, 오른쪽은 아직 모르는 친구 자리 */}
       <div
-        className={`flex items-start justify-center gap-4 ${showInvitePreview ? "mt-6" : "mt-8"}`}
+        className={`flex items-start justify-center gap-4 ${showChemiPreview ? "mt-6" : "mt-8"}`}
       >
         <div className="flex flex-col items-center gap-2">
           <div className="flex size-[93px] items-center justify-center rounded-full bg-white">
@@ -190,7 +182,7 @@ export default function ShareResult({
         </div>
       </div>
 
-      {showInvitePreview && (
+      {showChemiPreview && (
         <ul
           aria-label="친구와의 케미 미리보기"
           className="text-gray-08 mt-6 flex w-full flex-col gap-3 rounded-2xl bg-white p-5 text-base leading-[1.4] font-medium tracking-[-0.04em] break-keep shadow-[0_4px_16px_rgba(24,41,101,0.05)] max-[380px]:px-3 max-[380px]:text-[15px] max-[359px]:text-sm [&>li]:flex [&>li]:items-center [&>li]:gap-2.5"
@@ -212,7 +204,7 @@ export default function ShareResult({
       )}
 
       {/* ------- 2. 행동 버튼 ------ */}
-      <div className={`flex w-full flex-col gap-3 ${showInvitePreview ? "mt-6" : "mt-8"}`}>
+      <div className={`flex w-full flex-col gap-3 ${showChemiPreview ? "mt-6" : "mt-8"}`}>
         {partnerLabel || invitation ? (
           <button
             type="button"
@@ -240,33 +232,7 @@ export default function ShareResult({
           </button>
         )}
 
-        {/* 결과가 이미 있는 사람에게만 다시 테스트하는 길을 옆에 둔다. Figma 폭 비율 129:210 ≈ 37:63.
-            결과가 없는 사람은 위 버튼이 이미 테스트로 보내므로 같은 곳으로 가는 버튼을 또 두지 않는다.
-            내 결과지: 이미 테스트를 마쳤으니 "테스트 하기" 없이 공유만 둔다. */}
-        {invitation?.hasMyResult ? (
-          <div className="flex w-full gap-3">
-            <button
-              type="button"
-              onClick={handleRetry}
-              className="border-gray-04 text-gray-06 flex h-[54px] flex-[37] items-center justify-center rounded-[10px] border-[1.5px] bg-white transition-opacity hover:opacity-90 active:opacity-80"
-            >
-              <Typography variant="h2" as="span">
-                테스트 하기
-              </Typography>
-            </button>
-            <button
-              type="button"
-              onClick={handleCopyLink}
-              className="border-main-light text-main flex h-[54px] flex-[63] items-center justify-center rounded-[10px] border-[1.5px] bg-white transition-opacity hover:opacity-90 active:opacity-80"
-            >
-              <Typography variant="h2" as="span">
-                ↗ 이 결과지 공유
-              </Typography>
-            </button>
-          </div>
-        ) : (
-          !showInvitePreview && resultShareButton
-        )}
+        {!shareAbove && resultShareButton}
       </div>
     </div>
   );
