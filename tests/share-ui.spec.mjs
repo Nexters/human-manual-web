@@ -82,7 +82,7 @@ test("좁은 초대 화면에서도 시작 버튼과 친구 이름을 넣은 다
   const guide = page.getByRole("region", { name: "테스트하면 이런 걸 알 수 있어요" });
   await expect(guide.getByRole("img", { name: "케미 점수 미공개" })).toBeVisible();
   await expect(guide.getByRole("listitem").locator("span:not([aria-hidden])")).toHaveText([
-    "나를 닮은 장난감은?",
+    "나를 닮은 장난감과 ‘나 사용 설명서’",
     "선우님과 케미 몇 점?",
     "우리는 환상의 장난감? 환장의 장난감?",
     "우리 사이에 서운함이 생기는 이유",
