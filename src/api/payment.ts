@@ -9,6 +9,15 @@ import type {
   RomanticReportOutput,
 } from "@/types/payment";
 
+// 기록 실패나 응답 지연이 주문 화면 이동을 막지 않게 한다.
+export async function recordPersonalPurchaseClick(code: string) {
+  try {
+    await apiClient.post("/api/personal-reports/purchase-click", { mine_result_code: code });
+  } catch {
+    // 결제와 독립적인 통계 요청이다.
+  }
+}
+
 interface ResultSyncOutput {
   synced: string[];
   already_synced: string[];

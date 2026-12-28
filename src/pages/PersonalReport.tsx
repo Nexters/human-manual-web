@@ -17,6 +17,7 @@ import {
   fetchPersonalReport,
   getMyPayments,
   preparePersonalPayment,
+  recordPersonalPurchaseClick,
   selectKakaoPayRedirectUrl,
   syncMyResult,
 } from "@/api/payment";
@@ -137,6 +138,7 @@ export function SecretCard({
             type="button"
             onClick={() => {
               personalStep("personal_buy_click", code, { purchase_entry: "card" });
+              void recordPersonalPurchaseClick(code);
               checkout();
             }}
             className="mt-5 block w-full rounded-2xl bg-gray-09 py-4 text-center font-bold text-white"

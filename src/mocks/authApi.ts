@@ -182,6 +182,12 @@ const adapter: AxiosAdapter = async (config) => {
     const friend = findResult(config.params?.friend ?? url.searchParams.get("friend") ?? "");
     return mine && friend ? ok({ ...mockCompatibility, mine, friend }) : fail(404);
   }
+  if (path === "/api/personal-reports/purchase-click" && method === "POST") {
+    if (!findResult(body.mine_result_code)) return fail(404);
+    const key = "mock-personal-clicks";
+    sessionStorage.setItem(key, String(Number(sessionStorage.getItem(key)) + 1));
+    return ok(null, 204);
+  }
   if (path === "/api/compatibility/report-purchase-click" && method === "POST") {
     return ok(null, 204);
   }

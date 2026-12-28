@@ -1,3 +1,4 @@
+import { recordPersonalPurchaseClick } from "@/api/payment";
 import { personalStep } from "@/lib/google-analytics/personal";
 import { useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -30,7 +31,10 @@ export function Component() {
       <div className="sticky bottom-0 bg-linear-to-b from-transparent to-[#faf8fc] to-35% px-5 pt-8 pb-[calc(env(safe-area-inset-bottom)+16px)]">
         {from ? (
           <Link
-            onClick={() => personalStep("personal_buy_click", from, { purchase_entry: "sample" })}
+            onClick={() => {
+              personalStep("personal_buy_click", from, { purchase_entry: "sample" });
+              void recordPersonalPurchaseClick(from);
+            }}
             to={"/result/" + encodeURIComponent(from) + "/secret"}
             className="block rounded-2xl bg-gray-09 py-4 font-bold text-white"
           >

@@ -618,6 +618,8 @@ test("개인 설명서 구매와 재열람", async ({ page }) => {
       .toBeLessThan(3);
     await expect(page).toHaveURL(/result\/STORYMIN(?:\?.*)?$/);
   }
+  const clicks = () => page.evaluate(() => Number(sessionStorage.getItem("mock-personal-clicks")));
+  expect(await clicks()).toBe(0);
   const sample = page.getByRole("link", { name: "설명서 예시 먼저 보기" });
   await sample.click();
   await expect(page.getByText(/주연님은 예시를 위해/)).toBeVisible();
@@ -633,6 +635,7 @@ test("개인 설명서 구매와 재열람", async ({ page }) => {
   ).toBeVisible();
   await page.getByRole("link", { name: "내 비밀 사용 설명서 구매하기 · 990원" }).click();
   await expect(proceed).toBeDisabled();
+  await expect.poll(clicks).toBe(1);
   await page.goBack();
   await page.getByRole("button", { name: "뒤로가기" }).click();
   await card.click();
@@ -692,6 +695,7 @@ test("개인 설명서 구매와 재열람", async ({ page }) => {
     teaser_area: "mind",
     transaction_id: expect.stringMatching(/^[a-f0-9]{64}$/),
   });
+  expect(await clicks()).toBe(2);
   expect(JSON.stringify(events)).not.toMatch(/personal_order_0001|STORYMIN|주연/);
   const headings = page.locator("article h2 button");
   await expect(page.locator("article button[aria-expanded=true]")).toHaveCount(2);
