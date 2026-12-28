@@ -727,9 +727,27 @@ async function openMap(page, friends, own = true) {
   return map;
 }
 
+test("내 장난감 지도의 빈 구역 배경과 잠금 표시에서 케미 초대 팝업이 열린다", async ({ page }) => {
+  const map = await openMap(page, []);
+  await expect(map.getByRole("button", { name: /친구 초대하기$/ })).toHaveCount(4);
+  const zone = map.locator('[data-area="distance"]');
+  const box = await zone.boundingBox();
+  await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.5);
+  await expect(page.getByRole("textbox", { name: "친구에게 보낼 문구" })).toHaveValue(
+    /friend=STORYMIN&via=map/,
+  );
+  await page.reload();
+  const next = map.locator('[data-area="care"]');
+  await next.scrollIntoViewIfNeeded();
+  const corner = await next.boundingBox();
+  await page.mouse.click(corner.x + corner.width * 0.85, corner.y + corner.height * 0.3);
+  await expect(page.getByRole("textbox", { name: "친구에게 보낼 문구" })).toBeVisible();
+});
+
 test("장난감 지도에서 빈 구역에만 질문을 표시하고 다음 친구를 초대한다", async ({ page }) => {
   const map = await openMap(page, [[92, "care"]]);
   const header = page.locator("#chemi-share");
+  await expect(map.getByRole("button", { name: /친구 초대하기$/ })).toHaveCount(3);
   await expect(header.getByText("다음 친구", { exact: true })).toBeVisible();
   await expect(header).not.toContainText(/선우님|92점|순위/);
   await expect(map.getByText(/목소리만 듣고도/)).toHaveCount(0);
@@ -936,6 +954,7 @@ test("남의 장난감 지도에도 친구 이름을 보여주고 데려오기·
   page,
 }) => {
   const map = await openMap(page, [[82, "conflict"]], false);
+  await expect(map.getByRole("button", { name: /친구 초대하기$/ })).toHaveCount(0);
   await expect(map.getByRole("button", { name: "장난감 지도 이미지로 저장" })).toHaveCount(0);
   await expect(map.getByRole("button", { name: "선우, 대나무숲" })).toBeVisible();
   await expect(map.getByText("가까울수록, 선이 굵을수록 케미가 좋아요")).toBeVisible();

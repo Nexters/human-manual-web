@@ -153,6 +153,24 @@
   top: auto;
   bottom: 1cqw;
 }
+/* 빈 구역에서는 구역 이름과 질문, 배경을 하나의 초대 버튼으로 사용한다. */
+.zone button.inviteZone {
+  position: static;
+  margin: 1cqw 3cqw;
+  cursor: pointer;
+}
+.zone:has(.inviteZone) {
+  display: flex;
+}
+.zone:is([data-area="conflict"], [data-area="care"]):has(.inviteZone) {
+  justify-content: flex-end;
+}
+.zone:is([data-area="pace"], [data-area="care"]):has(.inviteZone) {
+  align-items: flex-end;
+}
+.zone button.inviteZone:before {
+  inset: 0;
+}
 .zone button:after {
   content: "";
   order: -1;
@@ -234,7 +252,7 @@
   top: 50%;
   width: 26cqw;
   aspect-ratio: 1;
-  pointer-events: none;
+  pointer-events: auto;
   display: flex;
   flex-direction: column;
   align-items: center;

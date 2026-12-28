@@ -234,9 +234,14 @@ export default function ToyMap({
                 <div key={area} className={styles.zone} data-area={area}>
                   <button
                     type="button"
-                    disabled={!count}
-                    aria-label={style.name + " " + count + "명 모두 보기"}
-                    onClick={() => openArea(area)}
+                    disabled={!count && !own}
+                    className={!count && own ? styles.inviteZone : undefined}
+                    aria-label={
+                      !count && own
+                        ? style.name + " 친구 초대하기"
+                        : style.name + " " + count + "명 모두 보기"
+                    }
+                    onClick={count ? () => openArea(area) : onInvite}
                   >
                     {style.name}
                   </button>
