@@ -26,7 +26,7 @@ export default function InvitePreviewStep({
   onViewFriendResult,
 }: InvitePreviewStepProps) {
   const previewItems = [
-    { emoji: "🧸", text: "나를 닮은 장난감과 ‘나 사용 설명서’" },
+    { emoji: "🧸", text: "나를 닮은 장난감과 나 사용 설명서" },
     { emoji: "💯", text: `${friendNickname}님과 케미 몇 점?` },
     { emoji: "✨", text: "우리는 환상의 장난감? 환장의 장난감?" },
     { emoji: "💭", text: "우리 사이에 서운함이 생기는 이유" },
