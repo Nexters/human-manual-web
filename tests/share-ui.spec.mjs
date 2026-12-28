@@ -36,14 +36,24 @@ async function seedLoggedInMine(page) {
 test("결과지 코드 UI를 제거해도 결과 공유와 케미 초대 링크는 복사한다", async ({ page }) => {
   await seedMine(page);
   await page.goto("/result/STORYMIN");
-  await page.getByRole("button", { name: "↗ 내 결과지 공유", exact: true }).click();
+  const resultShare = page.getByRole("button", { name: "↗ 내 결과지 공유", exact: true });
+  const heading = page.getByRole("heading", { name: "친구와의 진짜 케미를 알아볼까요?" });
+  await expect(heading).toBeVisible();
+  const shareBox = await resultShare.boundingBox();
+  expect(shareBox.y + shareBox.height).toBeLessThan((await heading.boundingBox()).y);
+  await resultShare.click();
   await expect
     .poll(() => page.evaluate(() => window.copiedText))
     .toBe("http://127.0.0.1:4173/result/STORYMIN?via=result");
   await expect(page.locator("body")).not.toContainText("코드");
   await expect(page.getByRole("textbox")).toHaveCount(0);
-  await expect(page.getByText("친구와의 진짜 케미를 알아볼까요?")).toBeVisible();
-  await expect(page.getByText("여기까지 했는데, 나만 보기 아깝잖아요")).toBeVisible();
+  const preview = page.getByRole("list", { name: "친구와의 케미 미리보기" });
+  await expect(preview.getByRole("listitem")).toHaveText([
+    "🧸우리는 환상의 장난감? 환장의 장난감?",
+    "💭우리 사이에 서운함이 생기는 이유",
+    "💌서로에게 꼭 필요한 한마디",
+    "🤝우리가 잘 지내려면 꼭 알아야 할 것",
+  ]);
   await page
     .getByRole("button", { name: "친구에게 케미 테스트 공유하기", exact: true })
     .first()
@@ -224,6 +234,7 @@ test("내 결과 없이 기본 친구 결과지를 열면 친구 기준의 케�
 }) => {
   await page.goto("/result/STORYFRI");
   await expect(page.getByText("선우님과 나의 케미를 알아볼까요?", { exact: true })).toBeVisible();
+  await expect(page.getByRole("list", { name: "친구와의 케미 미리보기" })).toHaveCount(0);
   await expect(
     page.getByRole("button", { name: "나도 테스트하고 케미 보기", exact: true }),
   ).toBeVisible();
@@ -277,6 +288,7 @@ test("초대받아 테스트를 마친 내 결과지에서는 기존 케미 확�
   await page.goto("/result/STORYMIN?friend=STORYFRI");
   await expect(page.getByText("두 사람의 케미 분석이 끝났어요!", { exact: true })).toBeVisible();
   await expect(page.getByText("우리 얼마나 잘 맞을까요?", { exact: true })).toBeVisible();
+  await expect(page.getByRole("list", { name: "친구와의 케미 미리보기" })).toHaveCount(0);
   await page.getByRole("button", { name: "💞 선우님과 케미 확인하기", exact: true }).click();
   await expect(page).toHaveURL("/compatibility?mine=STORYMIN&friend=STORYFRI");
 });
@@ -752,10 +764,14 @@ test("내 장난감 지도의 빈 구역 배경과 잠금 표시에서 케미 �
 
 for (const count of [0, 1, 2]) {
   test(`친구 ${count}명일 때 상단 공유 문구와 친구 라벨을 유지한다`, async ({ page }) => {
-    await openMap(page, Array.from({ length: count }, () => [92, "care"]));
+    await openMap(
+      page,
+      Array.from({ length: count }, () => [92, "care"]),
+    );
     const header = page.locator("#chemi-share");
     await expect(header).toContainText("친구와의 진짜 케미를 알아볼까요?");
-    await expect(header).toContainText("여기까지 했는데, 나만 보기 아깝잖아요");
+    await expect(header).toContainText("친구가 테스트를 마치면 둘의 케미가 공개돼요");
+    await expect(header.getByRole("list", { name: "친구와의 케미 미리보기" })).toBeVisible();
     await expect(header.getByText("친구", { exact: true })).toBeVisible();
   });
 }

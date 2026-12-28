@@ -38,13 +38,21 @@ interface ShareResultProps {
 
 // 이 구간의 섹션 헤딩은 결과지의 다른 섹션 헤딩(SectionTitle, 24px)과 달리 Figma에서
 // Pretendard Bold 20(=Typography h2)을 쓴다. 그래서 SectionTitle을 재사용하지 않는다.
-function SectionHeading({ title, subtitle }: { title: string; subtitle: string }) {
+function SectionHeading({
+  title,
+  subtitle,
+  compact,
+}: {
+  title: string;
+  subtitle: string;
+  compact: boolean;
+}) {
   return (
     <div className="flex flex-col items-center gap-[2px]">
       <Typography variant="h2" className="text-gray-09 text-center break-keep">
         {title}
       </Typography>
-      <Typography variant="sb3" className="text-gray-06 text-center break-keep">
+      <Typography variant={compact ? "sb4" : "sb3"} className="text-gray-06 text-center break-keep">
         {subtitle}
       </Typography>
     </div>
@@ -77,6 +85,7 @@ export default function ShareResult({
   const ownerLabel = nickname ? `${nickname}님` : "나";
   // 친구 링크로 들어와 테스트를 마친 경우: 첫 버튼이 케미 페이지로 바로 넘기는 버튼이 된다.
   const hasFriend = Boolean(friendNickname);
+  const showInvitePreview = !invitation && !hasFriend;
   // 상대 결과지에서는 주인이, 내 결과지에서는 초대한 친구가 케미 상대다.
   const partnerLabel = invitation
     ? invitation.hasMyResult
@@ -106,10 +115,28 @@ export default function ShareResult({
     navigate("/?start=1", { state: entryState("결과지") });
   };
 
+  const resultShareButton = (
+    <button
+      type="button"
+      onClick={handleCopyLink}
+      className="border-main-light text-main flex h-[54px] w-full items-center justify-center rounded-[10px] border-[1.5px] bg-white transition-opacity hover:opacity-90 active:opacity-80"
+    >
+      <Typography variant="h2" as="span">
+        {invitation ? "↗ 이 결과지 공유" : "↗ 내 결과지 공유"}
+      </Typography>
+    </button>
+  );
+
   return (
-    <div id="chemi-share" className="flex flex-col items-center px-5 pt-6 pb-8">
+    <div
+      id="chemi-share"
+      className={`flex flex-col items-center px-5 pb-8 ${showInvitePreview ? "-mt-5" : "pt-6"}`}
+    >
+      {showInvitePreview && <div className="mb-12 w-full">{resultShareButton}</div>}
+
       {/* ------- 1. 케미 초대 ------ */}
       <SectionHeading
+        compact={showInvitePreview}
         title={
           partnerLabel
             ? "두 사람의 케미 분석이 끝났어요!"
@@ -122,12 +149,14 @@ export default function ShareResult({
             ? "우리 얼마나 잘 맞을까요?"
             : invitation
               ? "테스트를 마치면 둘의 케미가 바로 열려요."
-              : "여기까지 했는데, 나만 보기 아깝잖아요"
+              : "친구가 테스트를 마치면 둘의 케미가 공개돼요"
         }
       />
 
       {/* 프로필 대결 — 왼쪽은 이 결과지 주인, 오른쪽은 아직 모르는 친구 자리 */}
-      <div className="mt-8 flex items-start justify-center gap-4">
+      <div
+        className={`flex items-start justify-center gap-4 ${showInvitePreview ? "mt-6" : "mt-8"}`}
+      >
         <div className="flex flex-col items-center gap-2">
           <div className="flex size-[93px] items-center justify-center rounded-full bg-white">
             <img src={imageUrl} alt="" className="size-[72px] object-contain" />
@@ -161,8 +190,29 @@ export default function ShareResult({
         </div>
       </div>
 
+      {showInvitePreview && (
+        <ul
+          aria-label="친구와의 케미 미리보기"
+          className="text-gray-08 mt-6 flex w-full flex-col gap-3 rounded-2xl bg-white p-5 text-base leading-[1.4] font-medium tracking-[-0.04em] break-keep shadow-[0_4px_16px_rgba(24,41,101,0.05)] max-[380px]:px-3 max-[380px]:text-[15px] max-[359px]:text-sm [&>li]:flex [&>li]:items-center [&>li]:gap-2.5"
+        >
+          <li>
+            <span aria-hidden="true">🧸</span>
+            <strong className="text-gray-09">우리는 환상의 장난감? 환장의 장난감?</strong>
+          </li>
+          <li>
+            <span aria-hidden="true">💭</span>우리 사이에 서운함이 생기는 이유
+          </li>
+          <li>
+            <span aria-hidden="true">💌</span>서로에게 꼭 필요한 한마디
+          </li>
+          <li>
+            <span aria-hidden="true">🤝</span>우리가 잘 지내려면 꼭 알아야 할 것
+          </li>
+        </ul>
+      )}
+
       {/* ------- 2. 행동 버튼 ------ */}
-      <div className="mt-8 flex w-full flex-col gap-3">
+      <div className={`flex w-full flex-col gap-3 ${showInvitePreview ? "mt-6" : "mt-8"}`}>
         {partnerLabel || invitation ? (
           <button
             type="button"
@@ -215,15 +265,7 @@ export default function ShareResult({
             </button>
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={handleCopyLink}
-            className="border-main-light text-main flex h-[54px] w-full items-center justify-center rounded-[10px] border-[1.5px] bg-white transition-opacity hover:opacity-90 active:opacity-80"
-          >
-            <Typography variant="h2" as="span">
-              {invitation ? "↗ 이 결과지 공유" : "↗ 내 결과지 공유"}
-            </Typography>
-          </button>
+          !showInvitePreview && resultShareButton
         )}
       </div>
     </div>
