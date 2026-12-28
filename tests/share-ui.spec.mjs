@@ -750,11 +750,21 @@ test("내 장난감 지도의 빈 구역 배경과 잠금 표시에서 케미 �
   await expect(page.getByRole("textbox", { name: "친구에게 보낼 문구" })).toBeVisible();
 });
 
+for (const count of [0, 1, 2]) {
+  test(`친구 ${count}명일 때 상단 공유 문구와 친구 라벨을 유지한다`, async ({ page }) => {
+    await openMap(page, Array.from({ length: count }, () => [92, "care"]));
+    const header = page.locator("#chemi-share");
+    await expect(header).toContainText("친구와의 진짜 케미를 알아볼까요?");
+    await expect(header).toContainText("여기까지 했는데, 나만 보기 아깝잖아요");
+    await expect(header.getByText("친구", { exact: true })).toBeVisible();
+  });
+}
+
 test("장난감 지도에서 빈 구역에만 질문을 표시하고 다음 친구를 초대한다", async ({ page }) => {
   const map = await openMap(page, [[92, "care"]]);
   const header = page.locator("#chemi-share");
   await expect(map.getByRole("button", { name: /친구 초대하기$/ })).toHaveCount(3);
-  await expect(header.getByText("다음 친구", { exact: true })).toBeVisible();
+  await expect(header.getByText("친구", { exact: true })).toBeVisible();
   await expect(header).not.toContainText(/선우님|92점|순위/);
   await expect(map.getByText(/목소리만 듣고도/)).toHaveCount(0);
   await expect(map.getByText(/반년 만에 연락해도/)).toBeVisible();

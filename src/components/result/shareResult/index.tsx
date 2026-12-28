@@ -12,7 +12,6 @@ import friendBear from "@/assets/img/result/share/bear.png";
 import questionMark from "@/assets/img/result/share/question.png";
 
 interface ShareResultProps {
-  friendCount?: number;
   /** 이 결과지 주인의 닉네임. 프로필 대결 왼쪽 라벨에 쓴다. */
   nickname: string;
   /** 내가 만든 결과인지. GA 에서 결과지 링크 복사를 나눠 본다. */
@@ -59,7 +58,6 @@ function SectionHeading({ title, subtitle }: { title: string; subtitle: string }
 // 모았다. 모달이 보내는 링크(/?friend=<내코드>)로 친구가 들어와 테스트를 마치면 그 화면에서 케미가 열린다.
 export default function ShareResult({
   nickname,
-  friendCount = 0,
   invitation,
   isMyResult = false,
   imageUrl,
@@ -88,7 +86,6 @@ export default function ShareResult({
       ? `${friendNickname}님`
       : null;
 
-  const invitingMore = isMyResult && !invitation && !hasFriend && friendCount > 0;
   const handleCopyLink = async () => {
     // 결과 코드가 경로에 담긴 실제 결과지 링크를 복사한다.
     const url = new URL(`/result/${inviteCode}`, window.location.origin);
@@ -118,20 +115,14 @@ export default function ShareResult({
             ? "두 사람의 케미 분석이 끝났어요!"
             : invitation
               ? `${ownerLabel}과 나의 케미를 알아볼까요?`
-              : invitingMore
-                ? "다음 친구와는 몇 점일까요?"
-                : "친구와의 진짜 케미를 알아볼까요?"
+              : "친구와의 진짜 케미를 알아볼까요?"
         }
         subtitle={
           partnerLabel
             ? "우리 얼마나 잘 맞을까요?"
             : invitation
               ? "테스트를 마치면 둘의 케미가 바로 열려요."
-              : invitingMore
-                ? friendCount === 1
-                  ? "친구를 초대해 둘의 케미를 확인해 보세요!"
-                  : "다른 친구도 초대해 케미 점수를 비교해 보세요!"
-                : "여기까지 했는데, 나만 보기 아깝잖아요"
+              : "여기까지 했는데, 나만 보기 아깝잖아요"
         }
       />
 
@@ -165,13 +156,7 @@ export default function ShareResult({
             )}
           </div>
           <Typography variant="sb4" className="text-gray-07">
-            {hasFriend && friendNickname
-              ? `${friendNickname}님`
-              : invitation
-                ? "나"
-                : invitingMore
-                  ? "다음 친구"
-                  : "친구"}
+            {hasFriend && friendNickname ? `${friendNickname}님` : invitation ? "나" : "친구"}
           </Typography>
         </div>
       </div>

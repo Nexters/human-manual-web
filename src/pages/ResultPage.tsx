@@ -259,7 +259,6 @@ export default function ResultPage() {
       {/* ------- 결과지 공유 UI ------ */}
       <div ref={chemiSectionRef} />
       <ShareResult
-        friendCount={mapFriends.length}
         nickname={resultNickname}
         isMyResult={isMyResult}
         imageUrl={overview.image_url}
