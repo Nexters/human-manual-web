@@ -105,6 +105,8 @@ GA4에서 상품 ID `personal-report-v1`로 케미 주문과 분리한다. 아�
 
 ## 광고와 친구 초대 성과 확인
 
+내 결과지의 케미 초대 영역은 충전 방법 아래로 옮겼다. 초대 버튼이 절반 이상 보이면 탭·결과별로 한 번 `result_early_invite_view`를 기록한다. 기존 `chemi_test_open`의 `결과지`와 `chemi_share`의 `결과지_링크복사` 또는 `결과지_문구공유` 라벨은 유지한다. 플로팅 버튼은 기존처럼 결과지 라벨을 쓰며, 별도 클릭 이벤트로 구분한다.
+
 광고 링크 예시로 `/?utm_source=instagram&utm_medium=paid_social&utm_campaign=winter&utm_content=video_a`를 사용한다.
 소재마다 utm_content를 바꾸고 광고 관리자 지출과 같은 기간·캠페인·소재로 맞춘다.
 GA4의 세션 소스/매체·캠페인으로 광고를 구분한다. 앱의 funnel_source는 paid, standard, invite로 구분하며 fbclid만으로 유료라고 판단하지 않는다.

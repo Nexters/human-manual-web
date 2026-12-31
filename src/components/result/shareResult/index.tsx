@@ -1,3 +1,5 @@
+import { motion } from "framer-motion";
+import { firstInSession } from "@/lib/google-analytics/firstInSession";
 import { useParams } from "react-router-dom";
 import Typography from "@/components/shared/Typography";
 import Spinner from "@/components/shared/Spinner";
@@ -9,6 +11,7 @@ import friendBear from "@/assets/img/result/share/bear.png";
 import questionMark from "@/assets/img/result/share/question.png";
 
 interface ShareResultProps {
+  actionRef?: React.Ref<HTMLDivElement>;
   /** 이 결과지 주인의 닉네임. 프로필 대결 왼쪽 라벨에 쓴다. */
   nickname: string;
   /** 내가 만든 결과인지. GA 에서 결과지 링크 복사를 나눠 본다. */
@@ -56,42 +59,15 @@ function SectionHeading({
   );
 }
 
-// ------- ShareResult UI ------
-// 궁합(Compatible) 데이터와 무관하게 결과 코드(id)만으로 동작하는 공유 UI라 별도 섹션으로 분리했다.
-//
-// 결과지를 케미 허브로 쓴다. 친구를 부르는 길은 "친구에게 케미 테스트 공유하기"(공유 모달) 하나로
-// 모았다. 모달이 보내는 링크(/?friend=<내코드>)로 친구가 들어와 테스트를 마치면 그 화면에서 케미가 열린다.
-export default function ShareResult({
-  nickname,
-  invitation,
-  isMyResult = false,
-  imageUrl,
-  friendNickname,
-  friendImageUrl,
-  isCheckingChemi = false,
-  onSendChemiTest,
-  onViewChemi,
-}: ShareResultProps) {
-  const { id } = useParams<{ id: string }>();
-  const inviteCode = id ?? "";
+export function ResultShareButton({
+  isMyResult,
+  other = false,
+}: {
+  isMyResult: boolean;
+  other?: boolean;
+}) {
+  const { id: inviteCode } = useParams<{ id: string }>();
   const { open: openToast } = useToast();
-
-  // 남의 결과지를 열었을 수도 있으므로 "내 것" 이라고 부르지 않는다. 주인 이름을 붙여 둔다.
-  const ownerLabel = nickname ? `${nickname}님` : "나";
-  // 친구 링크로 들어와 테스트를 마친 경우: 첫 버튼이 케미 페이지로 바로 넘기는 버튼이 된다.
-  const hasFriend = Boolean(friendNickname);
-  const shareAbove = !invitation && !hasFriend;
-  // 초대를 받아 테스트를 마친 내 결과지에서만 미리보기 없이 바로 케미로 연결한다.
-  const showChemiPreview = Boolean(invitation) || !hasFriend;
-  // 상대 결과지에서는 주인이, 내 결과지에서는 초대한 친구가 케미 상대다.
-  const partnerLabel = invitation
-    ? invitation.hasMyResult
-      ? ownerLabel
-      : null
-    : friendNickname
-      ? `${friendNickname}님`
-      : null;
-
   const handleCopyLink = async () => {
     // 결과 코드가 경로에 담긴 실제 결과지 링크를 복사한다.
     const url = new URL(`/result/${inviteCode}`, window.location.origin);
@@ -107,25 +83,55 @@ export default function ShareResult({
     openToast("결과지 링크를 복사했어요");
   };
 
-  const resultShareButton = (
+  return (
     <button
       type="button"
       onClick={handleCopyLink}
       className="border-main-light text-main flex h-[54px] w-full items-center justify-center rounded-[10px] border-[1.5px] bg-white transition-opacity hover:opacity-90 active:opacity-80"
     >
       <Typography variant="h2" as="span">
-        {invitation ? "↗ 이 결과지 공유" : "↗ 내 결과지 공유"}
+        {other ? "↗ 이 결과지 공유" : "↗ 내 결과지 공유"}
       </Typography>
     </button>
   );
+}
+
+// ------- ShareResult UI ------
+// 궁합(Compatible) 데이터와 무관하게 결과 코드(id)만으로 동작하는 공유 UI라 별도 섹션으로 분리했다.
+//
+// 결과지를 케미 허브로 쓴다. 친구를 부르는 길은 "친구에게 케미 테스트 공유하기"(공유 모달) 하나로
+// 모았다. 모달이 보내는 링크(/?friend=<내코드>)로 친구가 들어와 테스트를 마치면 그 화면에서 케미가 열린다.
+export default function ShareResult({
+  actionRef,
+  nickname,
+  invitation,
+  isMyResult = false,
+  imageUrl,
+  friendNickname,
+  friendImageUrl,
+  isCheckingChemi = false,
+  onSendChemiTest,
+  onViewChemi,
+}: ShareResultProps) {
+  const { id } = useParams<{ id: string }>();
+
+  // 남의 결과지를 열었을 수도 있으므로 "내 것" 이라고 부르지 않는다. 주인 이름을 붙여 둔다.
+  const ownerLabel = nickname ? `${nickname}님` : "나";
+  // 친구 링크로 들어와 테스트를 마친 경우: 첫 버튼이 케미 페이지로 바로 넘기는 버튼이 된다.
+  const hasFriend = Boolean(friendNickname);
+  // 초대를 받아 테스트를 마친 내 결과지에서만 미리보기 없이 바로 케미로 연결한다.
+  const showChemiPreview = Boolean(invitation) || !hasFriend;
+  // 상대 결과지에서는 주인이, 내 결과지에서는 초대한 친구가 케미 상대다.
+  const partnerLabel = invitation
+    ? invitation.hasMyResult
+      ? ownerLabel
+      : null
+    : friendNickname
+      ? `${friendNickname}님`
+      : null;
 
   return (
-    <div
-      id="chemi-share"
-      className={`flex flex-col items-center px-5 pb-8 ${shareAbove ? "-mt-5" : "pt-6"}`}
-    >
-      {shareAbove && <div className="mb-12 w-full">{resultShareButton}</div>}
-
+    <div id="chemi-share" className="flex flex-col items-center px-5 pb-8 pt-6">
       {/* ------- 1. 케미 초대 ------ */}
       <SectionHeading
         compact={showChemiPreview}
@@ -141,7 +147,7 @@ export default function ShareResult({
             ? "우리 얼마나 잘 맞을까요?"
             : invitation
               ? "테스트를 마치면 둘의 케미가 바로 열려요."
-              : "친구가 테스트를 마치면 둘의 케미가 공개돼요"
+              : "여기까지 했는데, 나만 보기 아깝잖아요"
         }
       />
 
@@ -204,7 +210,10 @@ export default function ShareResult({
       )}
 
       {/* ------- 2. 행동 버튼 ------ */}
-      <div className={`flex w-full flex-col gap-3 ${showChemiPreview ? "mt-6" : "mt-8"}`}>
+      <div
+        ref={actionRef}
+        className={`flex w-full flex-col gap-3 ${showChemiPreview ? "mt-6" : "mt-8"}`}
+      >
         {partnerLabel || invitation ? (
           <button
             type="button"
@@ -221,18 +230,26 @@ export default function ShareResult({
             )}
           </button>
         ) : (
-          <button
+          <motion.button
             type="button"
+            viewport={{ amount: 0.5, once: true }}
+            onViewportEnter={() => {
+              if (id && isMyResult && firstInSession(`early-invite:${id}`)) {
+                trackEvent({ action: "result_early_invite_view", category: "result" });
+              }
+            }}
             onClick={onSendChemiTest}
             className="bg-main flex h-[54px] w-full items-center justify-center rounded-[10px] text-white transition-opacity hover:opacity-90 active:opacity-80"
           >
             <Typography variant="h2" as="span">
               친구에게 케미 테스트 공유하기
             </Typography>
-          </button>
+          </motion.button>
         )}
 
-        {!shareAbove && resultShareButton}
+        {(invitation || hasFriend) && (
+          <ResultShareButton isMyResult={isMyResult} other={Boolean(invitation)} />
+        )}
       </div>
     </div>
   );

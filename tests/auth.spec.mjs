@@ -627,9 +627,8 @@ test("개인 설명서 구매와 재열람", async ({ page }) => {
     await expect(button.locator("span").first()).toHaveCSS("filter", "blur(4px)");
   }
   const card = page.getByRole("button", { name: "비밀 사용 설명서 구매하기 · 990원", exact: true });
-  await expect(card.locator("..").locator("xpath=preceding-sibling::*[1]")).toContainText(
-    "충전 방법",
-  );
+  const afterCard = card.locator("..").locator("xpath=following-sibling::*[1]");
+  await expect(afterCard.getByRole("region", { name: "장난감 지도" })).toBeVisible();
   const topics = card.locator("..").getByRole("listitem");
   await expect(topics).toHaveCount(11);
   for (const number of [2, 5, 6, 8]) {

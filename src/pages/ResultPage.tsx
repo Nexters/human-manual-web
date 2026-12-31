@@ -12,7 +12,7 @@ import Warning from "@/components/result/warning";
 import FriendChat from "@/components/result/friendChat";
 import Charging from "@/components/result/charging";
 import ToyMap from "@/components/result/toyMap";
-import ShareResult from "@/components/result/shareResult";
+import ShareResult, { ResultShareButton } from "@/components/result/shareResult";
 import ResultPageSkeleton from "@/components/result/skeleton";
 import FloatingChemiButton from "@/components/result/FloatingChemiButton";
 import ScrollButtons from "@/components/result/ScrollButtons";
@@ -74,7 +74,7 @@ export default function ResultPage() {
   const { ref: unboxingKitStartRef, hasPassed: isPastHero } = useScrollPassed<HTMLDivElement>({
     offset: TOP_BAR_HEIGHT,
   });
-  // 케미 섹션 윗변이 화면 아래로 들어오면 떠 있는 케미 버튼을 숨긴다.
+  // 본문의 케미 버튼까지 내려오면 플로팅 버튼을 숨긴다.
   const { ref: chemiSectionRef, hasPassed: reachedChemiSection } = useScrollPassed<HTMLDivElement>({
     offset: typeof window === "undefined" ? 0 : window.innerHeight,
   });
@@ -133,6 +133,7 @@ export default function ResultPage() {
   // 친구 초대로 들어와 방금 테스트를 마친 사람. 링크를 누른 이유가 그 친구와의 케미라,
   // 내 결과를 읽는 동안에도 첫 화면부터 케미 버튼을 띄워 둔다.
   const invitedAndTested = !viewingSomeoneElse && Boolean(friendNickname);
+  const inviteAfterCharging = !viewingSomeoneElse && !friendNickname;
   const floatingVisible = (isPastHero || invitedAndTested) && !reachedChemiSection && !cardVisible;
   const chemiMine = viewingSomeoneElse ? myResultCode : id;
   const chemiFriend = viewingSomeoneElse ? id : friendCode;
@@ -183,6 +184,28 @@ export default function ResultPage() {
   const continuation = (chapter: 1 | 7) =>
     isMyResult && id ? <PersonalContinuation result={data} chapter={chapter} /> : null;
 
+  const chemiSection = (
+    <ShareResult
+      actionRef={chemiSectionRef}
+      nickname={resultNickname}
+      isMyResult={isMyResult}
+      imageUrl={overview.image_url}
+      friendNickname={friendNickname}
+      friendImageUrl={friendImageUrl}
+      isCheckingChemi={checkingChemi || viewerLoading || primaryPending}
+      invitation={
+        viewingSomeoneElse
+          ? {
+              hasMyResult: Boolean(viewerResult),
+              onStart: startInvitedTest,
+            }
+          : undefined
+      }
+      onSendChemiTest={openChemiTestModal}
+      onViewChemi={() => void handleViewChemi()}
+    />
+  );
+
   const toyMap = rankingData && (
     <TrackOnView event={mapViewEvent} onceKey={`map:${id}:${hasRankings}`} key={id}>
       <ToyMap
@@ -229,10 +252,6 @@ export default function ResultPage() {
       {/* ------- 언박싱 키트(성향 슬라이더) UI ------ */}
       <UnboxingKit unboxingKit={unboxing_kit} />
 
-      {!viewingSomeoneElse && id && (
-        <FriendChat nickname={resultNickname} resultCode={id} key={`chat:${id}`} />
-      )}
-
       {/* ------- 이렇게 다뤄주세요 UI ------ */}
       <WhatItCanDo can_do={can_do} nickname={resultNickname} />
 
@@ -242,7 +261,7 @@ export default function ResultPage() {
       {/* ------- 충전 방법 UI ------ */}
       <Charging charging={charging} nickname={resultNickname} />
 
-      {isMyResult && id && <SecretCard result={data} onVisibility={setCardVisible} />}
+      {inviteAfterCharging && chemiSection}
 
       {/* ------- 제품 사양(한 장 요약) UI ------
           본문을 다 읽은 뒤에 한 장으로 가져가는 자리다. 심쿵버튼·AS 방법·주의사항이
@@ -257,25 +276,19 @@ export default function ResultPage() {
       />
 
       {/* ------- 결과지 공유 UI ------ */}
-      <div ref={chemiSectionRef} />
-      <ShareResult
-        nickname={resultNickname}
-        isMyResult={isMyResult}
-        imageUrl={overview.image_url}
-        friendNickname={friendNickname}
-        friendImageUrl={friendImageUrl}
-        isCheckingChemi={checkingChemi || viewerLoading || primaryPending}
-        invitation={
-          viewingSomeoneElse
-            ? {
-                hasMyResult: Boolean(viewerResult),
-                onStart: startInvitedTest,
-              }
-            : undefined
-        }
-        onSendChemiTest={openChemiTestModal}
-        onViewChemi={() => void handleViewChemi()}
-      />
+      {inviteAfterCharging ? (
+        <div className="-mt-5 px-5 pb-8">
+          <ResultShareButton isMyResult={isMyResult} />
+        </div>
+      ) : (
+        chemiSection
+      )}
+
+      {!viewingSomeoneElse && id && (
+        <FriendChat nickname={resultNickname} resultCode={id} key={`chat:${id}`} />
+      )}
+
+      {isMyResult && id && <SecretCard result={data} onVisibility={setCardVisible} />}
 
       {toyMap}
 

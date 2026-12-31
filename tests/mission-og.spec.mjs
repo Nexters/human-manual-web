@@ -123,3 +123,26 @@ test("같은 두 사람의 미션 이미지에 질문과 두 닉네임이 각각
     globalThis.fetch = original;
   }
 });
+
+test("일반 초대 링크와 지도 초대 링크는 같은 친구 부탁 문구와 새 썸네일을 쓴다", async () => {
+  const original = globalThis.fetch;
+  try {
+    globalThis.fetch = async (url) =>
+      String(url).endsWith("/index.html")
+        ? new Response(readFileSync("index.html"))
+        : Response.json({ participant: { nickname: "지은" } });
+    for (const suffix of ["", "&via=map", "&via=friend_chat"]) {
+      const response = await middleware(
+        new Request("https://pakit.kr/?friend=STORYMIN" + suffix, {
+          headers: { "user-agent": "kakaotalk-scrap" },
+        }),
+      );
+      const html = await response.text();
+      expect(html).toContain('property="og:title" content="나랑 케미 한 번 봐줄래?"');
+      expect(html).toContain("3분이면 지은님과의 케미 점수를 알 수 있어요.");
+      expect(html).toContain("/api/og/invite?code=STORYMIN&v=4");
+    }
+  } finally {
+    globalThis.fetch = original;
+  }
+});

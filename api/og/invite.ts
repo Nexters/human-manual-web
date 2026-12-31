@@ -62,8 +62,6 @@ const SHADOW = "0 12px 32px rgba(130,74,60,0.08)";
 
 function profile(side: "sender" | "receiver", nickname: string, ...children: ReactNode[]) {
   const receiver = side === "receiver";
-  const chars = Array.from(nickname.trim());
-  const name = chars.length > 6 ? chars.slice(0, 5).join("") + "…" : chars.join("");
   return h(
     "div",
     { style: { display: "flex", flexDirection: "column", alignItems: "center", width: 390 } },
@@ -96,12 +94,12 @@ function profile(side: "sender" | "receiver", nickname: string, ...children: Rea
           color: receiver ? "#263C65" : "#633636",
           minWidth: 188,
           padding: "6px 30px 9px",
-          fontSize: chars.length > 5 ? 48 : 54,
+          fontSize: Array.from(nickname).length > 5 ? 48 : 54,
           letterSpacing: -2,
           whiteSpace: "nowrap",
         },
       },
-      name,
+      nickname,
     ),
   );
 }
@@ -133,6 +131,9 @@ export async function GET(request: Request) {
   if (!data) return fallbackResponse(origin);
 
   const { overview, participant } = data;
+  const nickname = participant.nickname.trim();
+  const name = Array.from(nickname);
+  const sender = name.length > 6 ? name.slice(0, 5).join("") + "…" : nickname;
   const pretendard = await fetchFont(origin, "/og/fonts/pretendard-bold.woff");
   if (!pretendard) return fallbackResponse(origin);
 
@@ -175,15 +176,22 @@ export async function GET(request: Request) {
         }),
       h(
         "div",
-        { style: { fontSize: 76, letterSpacing: -3.5, marginBottom: 26, whiteSpace: "nowrap" } },
-        "우리 둘만의 사용설명서가 궁금해!",
+        {
+          style: {
+            fontSize: name.length > 4 ? 60 : 68,
+            letterSpacing: -3,
+            marginBottom: 26,
+            whiteSpace: "nowrap",
+          },
+        },
+        sender ? `${sender}님이 케미를 보고 싶어 해요` : "친구가 케미를 보고 싶어 해요",
       ),
       h(
         "div",
         { style: { display: "flex", alignItems: "center" } },
         profile(
           "sender",
-          participant.nickname,
+          sender || "친구",
           h("img", {
             src: overview.image_url,
             width: 268,

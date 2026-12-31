@@ -50,7 +50,9 @@ test("결과지 코드 UI를 제거해도 결과 공유와 케미 초대 링크�
   const heading = page.getByRole("heading", { name: "친구와의 진짜 케미를 알아볼까요?" });
   await expect(heading).toBeVisible();
   const shareBox = await resultShare.boundingBox();
-  expect(shareBox.y + shareBox.height).toBeLessThan((await heading.boundingBox()).y);
+  expect(shareBox.y).toBeGreaterThan(
+    (await page.getByText("언박싱 키트", { exact: true }).boundingBox()).y,
+  );
   await resultShare.click();
   await expect
     .poll(() => page.evaluate(() => window.copiedText))
@@ -71,15 +73,58 @@ test("결과지 코드 UI를 제거해도 결과 공유와 케미 초대 링크�
     .toBe("http://127.0.0.1:4173/?friend=STORYMIN");
 });
 
+test("내 결과지의 기존 케미 초대는 충전 방법 바로 아래 한 번만 표시한다", async ({ page }) => {
+  await recordAnalytics(page);
+  await seedMine(page);
+  await page.goto("/result/STORYMIN");
+  const button = page.getByRole("button", { name: "친구에게 케미 테스트 공유하기", exact: true });
+  await expect(button).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "친구에게 케미 테스트 보내기" })).toHaveCount(0);
+  await expect(page.getByRole("list", { name: "친구와의 케미 미리보기" })).toHaveCount(1);
+  await expect(button).toBeVisible();
+  const section = page.locator("#chemi-share");
+  await expect(section.locator("xpath=preceding-sibling::*[1]")).toContainText("충전 방법");
+  const share = page.getByRole("button", { name: "↗ 내 결과지 공유", exact: true });
+  expect((await button.boundingBox()).y).toBeLessThan((await share.boundingBox()).y);
+  const floating = page.getByRole("button", { name: "💞 친구랑 케미 보기" });
+  const features = page.getByRole("heading", { name: "핵심 특징", exact: true });
+  await features.evaluate((el) => el.scrollIntoView({ block: "start" }));
+  await expect(floating).toBeInViewport();
+  await button.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  await expect(floating).toHaveCount(0);
+  await expect
+    .poll(() =>
+      page.evaluate(() => window.gaEvents.filter(([n]) => n === "result_early_invite_view").length),
+    )
+    .toBe(1);
+  await button.click();
+  await page.getByRole("button", { name: "링크만 복사하기", exact: true }).click();
+  await expect
+    .poll(() => page.evaluate(() => window.copiedText))
+    .toBe("http://127.0.0.1:4173/?friend=STORYMIN");
+  expect(
+    await page.evaluate(() =>
+      window.gaEvents
+        .filter(([n]) => n === "chemi_test_open" || n === "chemi_share")
+        .map(([n, p]) => [n, p.event_label]),
+    ),
+  ).toEqual([
+    ["chemi_test_open", "결과지"],
+    ["chemi_share", "결과지_링크복사"],
+  ]);
+});
+
 test("좁은 초대 화면에서도 시작 버튼과 친구 이름을 넣은 다섯 가지 안내를 표시한다", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 480 });
   await page.goto("/?friend=STORYFRI");
-  await expect(page.getByRole("button", { name: "테스트하고 우리 케미 보기" })).toBeInViewport({
+  await expect(page.getByRole("button", { name: "테스트하고 케미 보기" })).toBeInViewport({
     ratio: 1,
   });
   const guide = page.getByRole("region", { name: "테스트하면 이런 걸 알 수 있어요" });
+  const start = await guide.getByRole("button", { name: "테스트하고 케미 보기" }).boundingBox();
+  expect(start.y + start.height).toBeLessThan((await guide.getByRole("heading").boundingBox()).y);
   await expect(guide.getByRole("img", { name: "케미 점수 미공개" })).toBeVisible();
   await expect(guide.getByRole("listitem").locator("span:not([aria-hidden])")).toHaveText([
     "나를 닮은 장난감과 나 사용 설명서",
@@ -94,13 +139,13 @@ test("좁은 초대 화면에서도 시작 버튼과 친구 이름을 넣은 다
 test("친구 초대 링크는 미리보기와 테스트 시작으로 이어진다", async ({ page }) => {
   await recordAnalytics(page);
   await page.goto("/?friend=STORYFRI");
-  await expect(page.getByText("선우님이 케미 테스트에 초대했어요")).toBeVisible();
+  await expect(page.getByText("선우님이 함께 케미를 보고 싶어 해요")).toBeVisible();
   await expect(page.getByText("약 3분 · 회원가입 없이 무료")).toBeInViewport();
   await expect(page.getByRole("textbox")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "이미 테스트 했다면?" })).toBeVisible();
-  await page.getByRole("button", { name: "테스트하고 우리 케미 보기", exact: true }).click();
+  await page.getByRole("button", { name: "테스트하고 케미 보기", exact: true }).click();
   await expect(page).toHaveURL(/friend=STORYFRI/);
-  await expect(page.getByText("선우님이 케미 테스트에 초대했어요")).toHaveCount(0);
+  await expect(page.getByText("선우님이 함께 케미를 보고 싶어 해요")).toHaveCount(0);
   await expectIntroPreview(page);
   await expect(page.getByText(/선우님과의 케미까지 알려드릴게요/)).toBeVisible();
   await page.getByRole("button", { name: "내 장난감 만들기", exact: true }).click();
@@ -251,7 +296,7 @@ test("초대 미리보기에서 친구 결과지를 구경한 뒤 테스트해�
   await expect(page.getByRole("button", { name: "↗ 이 결과지 공유", exact: true })).toBeVisible();
   await start.click();
   await expect(page).toHaveURL("/?friend=STORYFRI&start=1");
-  await expect(page.getByText("선우님이 케미 테스트에 초대했어요")).toHaveCount(0);
+  await expect(page.getByText("선우님이 함께 케미를 보고 싶어 해요")).toHaveCount(0);
 });
 
 test("내 결과 없이 기본 친구 결과지를 열면 친구 기준의 케미와 결과 공유를 안내한다", async ({
@@ -312,6 +357,7 @@ test("초대받아 테스트를 마친 내 결과지에서는 기존 케미 확�
   await seedMine(page);
   await page.goto("/result/STORYMIN?friend=STORYFRI");
   await expect(page.getByText("두 사람의 케미 분석이 끝났어요!", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "친구에게 케미 테스트 공유하기" })).toHaveCount(0);
   await expect(page.getByText("우리 얼마나 잘 맞을까요?", { exact: true })).toBeVisible();
   await expect(page.getByRole("list", { name: "친구와의 케미 미리보기" })).toHaveCount(0);
   await page.getByRole("button", { name: "💞 선우님과 케미 확인하기", exact: true }).click();
@@ -324,6 +370,7 @@ test("내 결과가 있는 친구 결과지에는 미리보기 아래 케미 확
   await seedMine(page);
   await page.goto("/result/STORYFRI?friend=STORYFRI");
   await expectChemiPreview(page);
+  await expect(page.getByRole("button", { name: "친구에게 케미 테스트 공유하기" })).toHaveCount(0);
   const section = page.locator("#chemi-share");
   const buttons = section.getByRole("button");
   await expect(buttons).toHaveText(["💞 선우님과 케미 확인하기", "↗ 이 결과지 공유"]);
@@ -354,7 +401,7 @@ test("로그인해도 보관된 결과가 없으면 초대를 유지하며 테�
   await expect(
     page.getByRole("status").filter({ hasText: "계정에 보관된 결과가 없어요." }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "테스트하고 우리 케미 보기", exact: true }).click();
+  await page.getByRole("button", { name: "테스트하고 케미 보기", exact: true }).click();
   await expect(page).toHaveURL(/friend=STORYFRI/);
 });
 
@@ -798,7 +845,7 @@ for (const count of [0, 1, 2]) {
     );
     const header = page.locator("#chemi-share");
     await expect(header).toContainText("친구와의 진짜 케미를 알아볼까요?");
-    await expect(header).toContainText("친구가 테스트를 마치면 둘의 케미가 공개돼요");
+    await expect(header).toContainText("여기까지 했는데, 나만 보기 아깝잖아요");
     await expect(header.getByRole("list", { name: "친구와의 케미 미리보기" })).toBeVisible();
     await expect(header.getByText("친구", { exact: true })).toBeVisible();
   });
@@ -1506,6 +1553,8 @@ test("단톡방은 카카오 전송 확인 전에는 잠기고 서버에서 공�
   const chat = page.locator("#friend-chat");
   const title = chat.getByRole("heading", { name: /지은님 없는 단톡방,\s*친구들은 뭐라고 할까\?/ });
   await expect(title).toBeVisible();
+  await expect(chat.locator("xpath=preceding-sibling::*[1]")).toContainText("내 결과지 공유");
+  await expect(page.locator("#friend-chat + #personal-offer")).toBeVisible();
   expect(await title.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   const button = chat.getByRole("button", { name: /카카오톡으로 공유/ });
   await expect(chat.getByRole("img")).toHaveCount(3);
@@ -1519,10 +1568,10 @@ test("단톡방은 카카오 전송 확인 전에는 잠기고 서버에서 공�
   expect(calls[0]).toMatchObject({
     objectType: "feed",
     content: {
-      title: "지은님과의 케미, 궁금하지 않아요?",
-      description: "나랑 얼마나 잘 맞을까? 지금 확인해 보세요.",
+      title: "나랑 케미 한 번 봐줄래?",
+      description: "3분이면 지은님과의 케미 점수를 알 수 있어요.",
       imageUrl: expect.stringMatching(
-        /^http:\/\/127\.0\.0\.1:4173\/api\/og\/invite\?code=STORYMIN&v=3(&theme=xmas)?$/,
+        /^http:\/\/127\.0\.0\.1:4173\/api\/og\/invite\?code=STORYMIN&v=4(&theme=xmas)?$/,
       ),
       imageWidth: 1200,
       imageHeight: 630,
@@ -1585,7 +1634,7 @@ test("카카오 단톡방 GA는 초대 유입과 시작을 구분하고 로그�
 }) => {
   await recordAnalytics(page);
   await page.goto("/?friend=STORYFRI&via=friend_chat");
-  await page.getByRole("button", { name: "테스트하고 우리 케미 보기", exact: true }).click();
+  await page.getByRole("button", { name: "테스트하고 케미 보기", exact: true }).click();
   await expectIntroPreview(page);
   const events = await page.evaluate(() => window.gaEvents);
   for (const event of ["invite_landing", "friend_chat_invite_landing", "test_start"]) {

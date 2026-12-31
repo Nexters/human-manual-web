@@ -57,15 +57,15 @@ export function invite(sdk: Kakao, resultCode: string, nickname?: string | null)
   const link = { webUrl: url.href, mobileWebUrl: url.href };
   const image = new URL("/api/og/invite", url.origin);
   image.searchParams.set("code", resultCode);
-  image.searchParams.set("v", "3");
+  image.searchParams.set("v", "4");
   if (activeSeason() === "xmas") image.searchParams.set("theme", "xmas");
 
   const shareId = crypto.randomUUID();
   sdk.Share.sendDefault({
     objectType: "feed",
     content: {
-      title: `${nickname?.trim() || "친구"}님과의 케미, 궁금하지 않아요?`,
-      description: "나랑 얼마나 잘 맞을까? 지금 확인해 보세요.",
+      title: "나랑 케미 한 번 봐줄래?",
+      description: `3분이면 ${nickname?.trim() || "친구"}님과의 케미 점수를 알 수 있어요.`,
       imageUrl: image.href,
       imageWidth: 1200,
       imageHeight: 630,

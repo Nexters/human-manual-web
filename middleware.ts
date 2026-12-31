@@ -89,9 +89,9 @@ async function resolveOgMeta(url: URL, origin: string): Promise<OgMeta | null> {
     const nickname = str(participant.nickname, "친구");
     return {
       // 카톡은 이미지를 URL 단위로 캐싱한다. 초대 카드 디자인을 바꾸면 v 도 올린다.
-      image: `${origin}/api/og/invite?code=${code}&v=3${isXmasSeason(new Date()) ? "&theme=xmas" : ""}`,
-      title: `${nickname}님과의 케미, 궁금하지 않아요?`,
-      description: "나랑 얼마나 잘 맞을까? 지금 확인해보세요",
+      image: `${origin}/api/og/invite?code=${code}&v=4${isXmasSeason(new Date()) ? "&theme=xmas" : ""}`,
+      title: "나랑 케미 한 번 봐줄래?",
+      description: `3분이면 ${nickname}님과의 케미 점수를 알 수 있어요.`,
     };
   }
 
